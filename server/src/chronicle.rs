@@ -234,7 +234,7 @@ async fn run_party(
             )
         };
         let created = time::now_str();
-        sqlx::query!(
+        let written = sqlx::query!(
             "INSERT OR IGNORE INTO chronicles (party_id, day, locale, text, source, created_at)
              VALUES (?, ?, ?, ?, ?, ?)",
             party_id,
@@ -245,7 +245,24 @@ async fn run_party(
             created
         )
         .execute(&state.db)
-        .await?;
+        .await?
+        .rows_affected()
+            == 1;
+        if written && text.is_some() {
+            let readers = sqlx::query_scalar!(
+                "SELECT id FROM users WHERE party_id = ? AND locale = ?",
+                party_id,
+                locale
+            )
+            .fetch_all(&state.db)
+            .await?;
+            crate::push::notify(
+                state,
+                readers,
+                crate::push::Kind::Chronicle,
+                ("day", today.clone()),
+            );
+        }
     }
     Ok(missing.len())
 }

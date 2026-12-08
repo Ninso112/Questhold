@@ -21,7 +21,7 @@ use crate::{
     error::{AppError, AppResult, Json, OptionalJson, Query},
     game::{self, Difficulty},
     me::nullable,
-    new_id,
+    new_id, push,
     recurrence::Rule,
     series, time,
 };
@@ -429,6 +429,7 @@ async fn create_quest(
     .await?;
     let quest = load_quest(&mut tx, party_id, &id).await?;
     tx.commit().await?;
+    notify_assigned(&state, party_id, &user.id, req.assignee_id.as_deref(), &id).await?;
     crate::story::spawn(&state, id);
     Ok((StatusCode::CREATED, axum::Json(quest)))
 }
@@ -538,6 +539,7 @@ async fn update_quest(
         }
         None => (q.difficulty, q.xp_reward),
     };
+    let old_assignee = q.assignee_id.clone();
     let assignee_id = match req.assignee_id {
         Some(Some(a)) if !is_member(&mut *tx, party_id, &a).await? => {
             return Err(AppError::invalid("assignee_id", "not_a_member"));
@@ -634,6 +636,16 @@ async fn update_quest(
     }
     let quest = load_quest(&mut tx, party_id, &quest_id).await?;
     tx.commit().await?;
+    if assignee_id != old_assignee {
+        notify_assigned(
+            &state,
+            party_id,
+            &user.id,
+            assignee_id.as_deref(),
+            &quest_id,
+        )
+        .await?;
+    }
     if retell {
         crate::story::spawn(&state, quest_id);
     }
@@ -789,6 +801,7 @@ async fn complete_quest(
     )
     .await?;
 
+    let mut leveled = Vec::new();
     let recipients = std::iter::once((user.id.as_str(), "completed"))
         .chain(helpers.iter().map(|h| (h.as_str(), "helped")));
     for (recipient, reason) in recipients {
@@ -817,6 +830,7 @@ async fn complete_quest(
         .execute(&mut *tx)
         .await?;
         if level_after > level_before {
+            leveled.push(recipient.to_owned());
             let data = json!({ "level": level_after, "title_key": game::title_key(level_after) });
             auth::add_activity(
                 &mut tx,
@@ -831,10 +845,52 @@ async fn complete_quest(
     }
     let completion = completion_json(&mut tx, &quest_id).await?;
     tx.commit().await?;
+    let others = push::members_except(&state, party_id, &user.id).await?;
+    if !leveled.is_empty() {
+        // The completer saw their own level-up in the app, but not a helper's.
+        let mut to = others.clone();
+        if leveled.iter().any(|l| *l != user.id) {
+            to.push(user.id.clone());
+        }
+        push::notify(
+            &state,
+            to,
+            push::Kind::LevelUp,
+            ("quest_id", quest_id.clone()),
+        );
+    }
+    push::notify(
+        &state,
+        others,
+        push::Kind::QuestCompleted,
+        ("quest_id", quest_id.clone()),
+    );
     if let Some((_, Some(pending))) = next {
         crate::story::spawn(&state, pending);
     }
     Ok((StatusCode::CREATED, axum::Json(completion)).into_response())
+}
+
+/// "New quest for you": to the assignee, or to everyone but the actor for quests for everyone.
+async fn notify_assigned(
+    state: &AppState,
+    party_id: &str,
+    actor: &str,
+    assignee: Option<&str>,
+    quest_id: &str,
+) -> AppResult<()> {
+    let users = match assignee {
+        Some(a) if a == actor => return Ok(()),
+        Some(a) => vec![a.to_owned()],
+        None => push::members_except(state, party_id, actor).await?,
+    };
+    push::notify(
+        state,
+        users,
+        push::Kind::QuestAssigned,
+        ("quest_id", quest_id.to_owned()),
+    );
+    Ok(())
 }
 
 #[derive(Deserialize)]

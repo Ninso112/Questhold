@@ -19,6 +19,8 @@ pub struct Config {
     pub min_app_version_code: i64,
     pub ai: AiConfig,
     pub style: StyleConfig,
+    /// Firebase service account JSON (content); push is off without it.
+    pub fcm_credentials: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -132,6 +134,17 @@ impl Config {
                 .transpose()?
                 .unwrap_or(1),
             ai: ai_from_env(&var)?,
+            fcm_credentials: match (
+                var("QUESTHOLD_FCM_CREDENTIALS_JSON"),
+                var("QUESTHOLD_FCM_CREDENTIALS"),
+            ) {
+                (Some(json), _) => Some(json),
+                (None, Some(path)) => Some(
+                    std::fs::read_to_string(&path)
+                        .map_err(|e| format!("QUESTHOLD_FCM_CREDENTIALS ({path}): {e}"))?,
+                ),
+                (None, None) => None,
+            },
             style: StyleConfig {
                 preset: var("QUESTHOLD_STYLE_PRESET").unwrap_or_else(|| "fantasy-parody".into()),
                 custom_instructions: var("QUESTHOLD_STYLE_CUSTOM"),

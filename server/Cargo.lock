@@ -1271,6 +1271,7 @@ dependencies = [
  "jiff",
  "rand",
  "reqwest",
+ "ring",
  "rustls",
  "serde",
  "serde_json",

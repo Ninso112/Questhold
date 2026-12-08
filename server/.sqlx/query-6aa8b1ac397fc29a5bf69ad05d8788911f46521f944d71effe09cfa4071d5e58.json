@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, username, email, display_name, locale, avatar_icon, party_id, party_role, xp, created_at\n         FROM users WHERE id = ?",
+  "query": "SELECT id, username, email, display_name, locale, avatar_icon, party_id, party_role, xp, created_at,\n                  notify_quest_assigned AS \"quest_assigned: bool\", notify_quest_completed AS \"quest_completed: bool\",\n                  notify_level_up AS \"level_up: bool\", notify_chronicle AS \"chronicle: bool\",\n                  notify_reminders AS \"reminders: bool\"\n           FROM users WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -112,6 +112,61 @@
             "name": "created_at"
           }
         }
+      },
+      {
+        "name": "quest_assigned: bool",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_quest_assigned"
+          }
+        }
+      },
+      {
+        "name": "quest_completed: bool",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_quest_completed"
+          }
+        }
+      },
+      {
+        "name": "level_up: bool",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_level_up"
+          }
+        }
+      },
+      {
+        "name": "chronicle: bool",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_chronicle"
+          }
+        }
+      },
+      {
+        "name": "reminders: bool",
+        "ordinal": 14,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_reminders"
+          }
+        }
       }
     ],
     "parameters": {
@@ -127,8 +182,13 @@
       true,
       true,
       false,
+      false,
+      false,
+      false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "a0155b680a0235d03c3be6dc594019c3924360fded4347040f3879e37b99b5ad"
+  "hash": "6aa8b1ac397fc29a5bf69ad05d8788911f46521f944d71effe09cfa4071d5e58"
 }

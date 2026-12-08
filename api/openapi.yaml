@@ -35,6 +35,12 @@ tags:
     description: Narrative style of the AI stories
   - name: chronicle
     description: The nightly chronicle of the party's day
+  - name: devices
+    description: |
+      Push registration. Pushes are data-only "something changed" signals; the app fetches the
+      details through the API and builds the notification itself, in the user's language. The
+      `data` of each push: `type` (a `NotificationSettings` key except `reminders`) plus `quest_id` for
+      quest events or `day` for `chronicle`.
 
 paths:
   /healthz:
@@ -881,6 +887,43 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/QuestCompleted" }
 
+  /api/v1/devices:
+    post:
+      tags: [devices]
+      operationId: registerDevice
+      summary: Register this device for push notifications
+      description: |
+        Idempotent per token: a token that is already registered (also by another account on the
+        same device) moves to the signed-in user. Only providers listed in `Meta.push_providers`
+        are accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceRegistration" }
+      responses:
+        "200":
+          description: The registered device
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Device" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/devices/{device_id}:
+    parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    delete:
+      tags: [devices]
+      operationId: unregisterDevice
+      summary: Stop pushes to a device of the signed-in user (before signing out)
+      responses:
+        "204":
+          description: Device removed
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/feed:
     get:
       tags: [feed]
@@ -1047,7 +1090,7 @@ components:
 
     Meta:
       type: object
-      required: [api_version, server_version, min_app_version_code, registration, setup_required, languages, difficulties]
+      required: [api_version, server_version, min_app_version_code, registration, setup_required, languages, difficulties, push_providers]
       properties:
         api_version:
           type: string
@@ -1070,6 +1113,12 @@ components:
         difficulties:
           type: array
           items: { $ref: "#/components/schemas/DifficultyInfo" }
+        push_providers:
+          type: array
+          description: Push channels the server can send to; empty when push is off (the app then polls)
+          items:
+            type: string
+            enum: [fcm]
     DifficultyInfo:
       type: object
       required: [difficulty, xp_min, xp_max, xp_default]
@@ -1182,9 +1231,10 @@ components:
       allOf:
         - $ref: "#/components/schemas/Character"
         - type: object
-          required: [username, email, locale, party_id, party_role, created_at]
+          required: [username, email, locale, party_id, party_role, notifications, created_at]
           properties:
             username: { $ref: "#/components/schemas/Username" }
+            notifications: { $ref: "#/components/schemas/NotificationSettings" }
             email:
               type: [string, "null"]
               format: email
@@ -1214,7 +1264,61 @@ components:
         avatar_icon:
           type: [string, "null"]
         locale: { $ref: "#/components/schemas/Locale" }
+        notifications:
+          description: Only the given types change
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            quest_assigned: { type: boolean }
+            quest_completed: { type: boolean }
+            level_up: { type: boolean }
+            chronicle: { type: boolean }
+            reminders: { type: boolean }
 
+    NotificationSettings:
+      type: object
+      description: Which notifications the user wants; all on by default. Pushes respect them on the server.
+      required: [quest_assigned, quest_completed, level_up, chronicle, reminders]
+      properties:
+        quest_assigned:
+          type: boolean
+          description: A quest for this user or for everyone was created or assigned by someone else
+        quest_completed:
+          type: boolean
+          description: A party member completed a quest
+        level_up:
+          type: boolean
+          description: A party member (or this user, as a helper) reached a new level
+        chronicle:
+          type: boolean
+          description: The nightly chronicle is written
+        reminders:
+          type: boolean
+          description: Local reminders at a quest's due time (the app schedules them; never pushed)
+    DeviceRegistration:
+      type: object
+      required: [platform, token]
+      additionalProperties: false
+      properties:
+        platform:
+          type: string
+          enum: [fcm]
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+    Device:
+      type: object
+      required: [id, platform, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        platform:
+          type: string
+          enum: [fcm]
+        created_at:
+          type: string
+          format: date-time
     Member:
       allOf:
         - $ref: "#/components/schemas/Character"

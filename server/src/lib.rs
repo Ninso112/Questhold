@@ -12,6 +12,7 @@ pub mod game;
 pub mod i18n;
 pub mod me;
 pub mod party;
+pub mod push;
 pub mod quests;
 pub mod ratelimit;
 pub mod recurrence;
@@ -47,6 +48,8 @@ pub struct AppState {
     pub limiter: Arc<RateLimiter>,
     pub ai: Arc<ai::Ai>,
     pub styles: Arc<Styles>,
+    /// None when push is not configured: apps then poll.
+    pub push: Option<Arc<dyn push::PushSender>>,
 }
 
 impl AppState {
@@ -56,6 +59,10 @@ impl AppState {
             db,
             ai: Arc::new(ai::Ai::new(config.ai.clone())),
             styles: Arc::new(Styles::load(&config.style)?),
+            push: match &config.fcm_credentials {
+                Some(json) => Some(Arc::new(push::fcm::Fcm::new(json)?)),
+                None => None,
+            },
             config: Arc::new(config),
             limiter: Arc::default(),
         })
@@ -104,7 +111,8 @@ pub fn app(state: AppState) -> Router {
         .nest("/me", me::routes())
         .nest("/party", party::routes())
         .nest("/quests", quests::routes())
-        .nest("/feed", quests::feed_routes());
+        .nest("/feed", quests::feed_routes())
+        .nest("/devices", push::routes());
     Router::new()
         .route("/healthz", get(healthz))
         .nest("/api/v1", api)
@@ -136,5 +144,6 @@ async fn meta(State(state): State<AppState>) -> AppResult<impl IntoResponse> {
         "setup_required": users == 0,
         "languages": i18n::languages(),
         "difficulties": difficulties,
+        "push_providers": state.push.iter().map(|p| p.platform()).collect::<Vec<_>>(),
     })))
 }

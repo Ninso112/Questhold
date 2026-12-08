@@ -48,8 +48,11 @@ pub fn character_json(
 
 pub async fn load_me<'e>(db: impl sqlx::SqliteExecutor<'e>, user_id: &str) -> AppResult<Value> {
     let u = sqlx::query!(
-        "SELECT id, username, email, display_name, locale, avatar_icon, party_id, party_role, xp, created_at
-         FROM users WHERE id = ?",
+        r#"SELECT id, username, email, display_name, locale, avatar_icon, party_id, party_role, xp, created_at,
+                  notify_quest_assigned AS "quest_assigned: bool", notify_quest_completed AS "quest_completed: bool",
+                  notify_level_up AS "level_up: bool", notify_chronicle AS "chronicle: bool",
+                  notify_reminders AS "reminders: bool"
+           FROM users WHERE id = ?"#,
         user_id
     )
     .fetch_optional(db)
@@ -62,6 +65,16 @@ pub async fn load_me<'e>(db: impl sqlx::SqliteExecutor<'e>, user_id: &str) -> Ap
     obj.insert("locale".into(), json!(u.locale));
     obj.insert("party_id".into(), json!(u.party_id));
     obj.insert("party_role".into(), json!(u.party_role));
+    obj.insert(
+        "notifications".into(),
+        json!({
+            "quest_assigned": u.quest_assigned,
+            "quest_completed": u.quest_completed,
+            "level_up": u.level_up,
+            "chronicle": u.chronicle,
+            "reminders": u.reminders,
+        }),
+    );
     obj.insert("created_at".into(), json!(u.created_at));
     Ok(me)
 }
@@ -85,6 +98,18 @@ struct MeUpdate {
     #[serde(default, deserialize_with = "nullable")]
     avatar_icon: Option<Option<String>>,
     locale: Option<String>,
+    notifications: Option<NotificationUpdate>,
+}
+
+/// Only the given notification types change.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NotificationUpdate {
+    quest_assigned: Option<bool>,
+    quest_completed: Option<bool>,
+    level_up: Option<bool>,
+    chronicle: Option<bool>,
+    reminders: Option<bool>,
 }
 
 fn validate_avatar(icon: Option<&str>) -> AppResult<()> {
@@ -109,6 +134,7 @@ async fn update_me(
         && req.email.is_none()
         && req.avatar_icon.is_none()
         && req.locale.is_none()
+        && req.notifications.is_none()
     {
         return Err(AppError::invalid("body", "empty"));
     }
@@ -147,6 +173,24 @@ async fn update_me(
     )
     .execute(&mut *tx)
     .await?;
+    if let Some(n) = req.notifications {
+        sqlx::query!(
+            "UPDATE users SET notify_quest_assigned = COALESCE(?, notify_quest_assigned),
+                              notify_quest_completed = COALESCE(?, notify_quest_completed),
+                              notify_level_up = COALESCE(?, notify_level_up),
+                              notify_chronicle = COALESCE(?, notify_chronicle),
+                              notify_reminders = COALESCE(?, notify_reminders)
+             WHERE id = ?",
+            n.quest_assigned,
+            n.quest_completed,
+            n.level_up,
+            n.chronicle,
+            n.reminders,
+            user.id
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
     let me = load_me(&mut *tx, &user.id).await?;
     tx.commit().await?;
     Ok(axum::Json(me))

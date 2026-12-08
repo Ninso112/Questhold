@@ -21,9 +21,12 @@ use questhold_server::{
     ai::{Ai, AiError, MockFn},
     app, chronicle,
     config::{AiConfig, Config, StyleConfig},
-    connect, series,
+    connect,
+    push::{BoxFuture, Delivery, PushSender},
+    series,
 };
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use tower::ServiceExt;
 
 const SETUP: &str = "TEST-SETUP";
@@ -64,6 +67,7 @@ impl Api {
             min_app_version_code: 1,
             ai: ai.clone(),
             style: StyleConfig::default(),
+            fcm_credentials: None,
         };
         let mut state = AppState::new(db, config).unwrap();
         if let Some(mock) = mock {
@@ -1048,8 +1052,19 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
         }
         .to_string())
     });
-    let api = Api::with_ai(Some(mock), AiConfig::default()).await;
+    let mut api = Api::with_ai(Some(mock), AiConfig::default()).await;
+    let recorder = Arc::new(Recorder::default());
+    api.state.push = Some(recorder.clone());
+    api.app = app(api.state.clone());
     let ((alice, _), (bob, _)) = api.party_of_two().await;
+    for (token, device) in [(&alice, "alice-phone"), (&bob, "bob-phone")] {
+        api.post(
+            "/api/v1/devices",
+            Some(token),
+            json!({ "platform": "fcm", "token": device }),
+        )
+        .await;
+    }
     api.call(
         Method::PATCH,
         "/api/v1/me",
@@ -1087,8 +1102,17 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
 
     // One chronicle per language; a second run (e.g. after a restart) writes nothing.
     let now = jiff::Timestamp::now();
+    recorder.take(1).await; // the completion
     assert_eq!(chronicle::run_due(&api.state, now).await.unwrap(), 2);
     assert_eq!(chronicle::run_due(&api.state, now).await.unwrap(), 0);
+    // Each reader is told once, whatever their language.
+    assert_eq!(
+        recorder.take(2).await,
+        [
+            ("alice-phone".into(), "chronicle".into()),
+            ("bob-phone".into(), "chronicle".into())
+        ]
+    );
     let chronicle_prompts: Vec<_> = prompts
         .lock()
         .unwrap()
@@ -1183,4 +1207,170 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
 async fn bob_id(api: &Api, token: &str) -> String {
     let (_, me) = api.get("/api/v1/me", token).await;
     me["user_id"].as_str().unwrap().to_owned()
+}
+
+/// Records pushes instead of sending them; the token "gone" is reported as unregistered.
+#[derive(Default)]
+struct Recorder(Mutex<Vec<(String, BTreeMap<String, String>)>>);
+
+impl PushSender for Recorder {
+    fn platform(&self) -> &'static str {
+        "fcm"
+    }
+
+    fn send<'a>(
+        &'a self,
+        token: &'a str,
+        data: &'a BTreeMap<String, String>,
+    ) -> BoxFuture<'a, Delivery> {
+        self.0
+            .lock()
+            .unwrap()
+            .push((token.to_owned(), data.clone()));
+        Box::pin(async move {
+            if token == "gone" {
+                Delivery::Unregistered
+            } else {
+                Delivery::Sent
+            }
+        })
+    }
+}
+
+impl Recorder {
+    /// Waits for the background sends, then returns (token, type) pairs sorted.
+    async fn take(&self, count: usize) -> Vec<(String, String)> {
+        for _ in 0..200 {
+            if self.0.lock().unwrap().len() >= count {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        let mut sent: Vec<_> = self
+            .0
+            .lock()
+            .unwrap()
+            .drain(..)
+            .map(|(token, data)| (token, data["type"].clone()))
+            .collect();
+        sent.sort();
+        sent
+    }
+}
+
+#[tokio::test]
+async fn pushes_respect_settings_and_drop_dead_tokens() {
+    let mut api = Api::new().await;
+    let ((alice, _), (bob, bob_id)) = api.party_of_two().await;
+    let (_, meta) = api.get("/api/v1/meta", &alice).await;
+    assert_eq!(meta["push_providers"], json!([]));
+    let (status, _) = api
+        .post(
+            "/api/v1/devices",
+            Some(&bob),
+            json!({ "platform": "fcm", "token": "t" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "push is off");
+
+    let recorder = Arc::new(Recorder::default());
+    api.state.push = Some(recorder.clone());
+    api.app = app(api.state.clone());
+    let (_, meta) = api.get("/api/v1/meta", &alice).await;
+    assert_eq!(meta["push_providers"], json!(["fcm"]));
+    let (status, device) = api
+        .post(
+            "/api/v1/devices",
+            Some(&bob),
+            json!({ "platform": "fcm", "token": "bob-phone" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    api.post(
+        "/api/v1/devices",
+        Some(&alice),
+        json!({ "platform": "fcm", "token": "alice-phone" }),
+    )
+    .await;
+    api.post(
+        "/api/v1/devices",
+        Some(&alice),
+        json!({ "platform": "fcm", "token": "gone" }),
+    )
+    .await;
+
+    // A quest for Bob: only Bob hears of it. A quest for everyone: everyone but the creator.
+    let (_, quest) = api
+        .post(
+            "/api/v1/quests",
+            Some(&alice),
+            json!({ "title": "Dishes", "difficulty": "easy", "assignee_id": bob_id }),
+        )
+        .await;
+    assert_eq!(
+        recorder.take(1).await,
+        [("bob-phone".into(), "quest_assigned".into())]
+    );
+    let (_, shared) = api
+        .post(
+            "/api/v1/quests",
+            Some(&bob),
+            json!({ "title": "Laundry", "difficulty": "trivial" }),
+        )
+        .await;
+    assert_eq!(
+        recorder.take(2).await,
+        [
+            ("alice-phone".into(), "quest_assigned".into()),
+            ("gone".into(), "quest_assigned".into())
+        ]
+    );
+
+    // Bob completes: Alice hears it; the dead token was removed by the previous push.
+    let (status, _) = api
+        .post(
+            &format!("/api/v1/quests/{}/complete", quest["id"].as_str().unwrap()),
+            Some(&bob),
+            json!({}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let sent = recorder.take(1).await;
+    assert!(
+        sent.contains(&("alice-phone".into(), "quest_completed".into())),
+        "{sent:?}"
+    );
+    assert!(sent.iter().all(|(token, _)| token != "gone"), "{sent:?}");
+
+    // Alice turns completions off; Bob's next completion stays silent for her.
+    let (status, me) = api
+        .call(
+            Method::PATCH,
+            "/api/v1/me",
+            Some(&alice),
+            Some(json!({ "notifications": { "quest_completed": false } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(me["notifications"]["quest_completed"], false);
+    assert_eq!(me["notifications"]["chronicle"], true);
+    api.post(
+        &format!("/api/v1/quests/{}/complete", shared["id"].as_str().unwrap()),
+        Some(&bob),
+        json!({}),
+    )
+    .await;
+    let sent = recorder.take(0).await;
+    assert!(
+        sent.iter().all(|(_, kind)| kind != "quest_completed"),
+        "{sent:?}"
+    );
+
+    // Signing out on a device removes it; someone else cannot remove it.
+    let path = format!("/api/v1/devices/{}", device["id"].as_str().unwrap());
+    let (status, _) = api.call(Method::DELETE, &path, Some(&alice), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = api.call(Method::DELETE, &path, Some(&bob), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
 }
