@@ -35,6 +35,7 @@ jobs:
               - '.github/workflows/ci-android.yml'
 
   check:
+    name: android-check
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
@@ -65,4 +66,38 @@ jobs:
         with:
           name: questhold-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+  # Compose UI tests on an emulator: only on main (and in nightly), to keep pull requests fast.
+  ui-test:
+    needs: changes
+    if: needs.changes.outputs.android == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          working-directory: android
+          disable-animations: true
+          script: ./gradlew connectedDebugAndroidTest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ui-test-report
+          path: android/app/build/reports/androidTests/
           retention-days: 14

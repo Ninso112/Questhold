@@ -38,6 +38,7 @@ jobs:
               - '.github/workflows/ci-server.yml'
 
   check:
+    name: server-check
     needs: changes
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
