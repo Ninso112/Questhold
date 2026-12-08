@@ -45,6 +45,7 @@ enum class Channel(
     QuestCompleted("quest_completed", R.string.channel_quest_completed, R.string.channel_quest_completed_text),
     LevelUp("level_up", R.string.channel_level_up, R.string.channel_level_up_text),
     Chronicle("chronicle", R.string.channel_chronicle, R.string.channel_chronicle_text),
+    Updates("updates", R.string.channel_updates, R.string.channel_updates_text),
 }
 
 /** Resources in the app language, also outside activities (workers, receivers). */

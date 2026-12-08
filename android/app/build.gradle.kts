@@ -35,6 +35,12 @@ android {
                     .orEmpty()
                     .map { it.name.removePrefix("values-").replace("-r", "-") }
                     .sorted()
+        // GitHub repository of the in-app updater; forks set -PupdateRepo=owner/repo.
+        buildConfigField(
+            "String",
+            "UPDATE_REPO",
+            "\"${providers.gradleProperty("updateRepo").orNull ?: "Ninso112/Questhold"}\"",
+        )
         buildConfigField("String[]", "LANGUAGES", languages.joinToString(prefix = "{", postfix = "}") { "\"$it\"" })
 
         // Firebase (push) from app/google-services.json when present (never committed, CI writes it
@@ -68,7 +74,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug builds carry another signature: updates from GitHub could not be installed.
+            buildConfigField("boolean", "UPDATES_ENABLED", "false")
+        }
         release {
+            buildConfigField("boolean", "UPDATES_ENABLED", "true")
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -78,6 +89,19 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true // Robolectric (screenshots)
+        unitTests.all { test ->
+            // -Pquesthold.liveTest: also run the test against the real GitHub release.
+            if (providers.gradleProperty("questhold.liveTest").isPresent) {
+                test.systemProperty("questhold.liveTest", "true")
+            }
+            // -Pquesthold.screenshots: record the README screenshots into docs/screenshots.
+            if (providers.gradleProperty("questhold.screenshots").isPresent) {
+                test.systemProperty("roborazzi.test.record", "true")
+            } else {
+                test.exclude("**/ScreenshotTest*")
+            }
+        }
     }
 
     buildFeatures {
@@ -136,6 +160,15 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.hilt.android.testing)
+    testImplementation(libs.androidx.work.testing)
+    kspTest(libs.hilt.compiler)
+    kspTest(libs.kotlin.metadata.jvm)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)

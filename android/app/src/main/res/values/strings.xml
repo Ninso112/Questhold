@@ -234,4 +234,36 @@
     <string name="notify_permission_text">Questhold can remind you when quests are due and tell you when your party gets things done. You choose which ones in your profile.</string>
     <string name="notify_permission_allow">Allow notifications</string>
     <string name="notify_permission_later">Not now</string>
+    <!-- App updates -->
+    <string name="channel_updates">App updates</string>
+    <string name="channel_updates_text">When a new version of Questhold is available.</string>
+    <string name="update_settings">App updates</string>
+    <string name="update_version">Installed: %1$s</string>
+    <string name="update_auto_check">Check for updates automatically</string>
+    <string name="update_channel_stable">Stable releases</string>
+    <string name="update_channel_nightly">Nightly builds (newest, may break)</string>
+    <string name="update_wifi_only">Only on Wi-Fi</string>
+    <string name="update_auto_download">Download updates automatically</string>
+    <string name="update_check_now">Check for updates now</string>
+    <string name="update_checking">Checking …</string>
+    <string name="update_up_to_date">Questhold is up to date.</string>
+    <string name="update_check_failed">Could not check right now. Questhold tries again later.</string>
+    <string name="update_available_title">Questhold %1$s is available</string>
+    <string name="update_ready_title">Questhold %1$s is ready to install</string>
+    <string name="update_tap_to_install">Open Questhold to install it.</string>
+    <string name="update_no_notes">No release notes.</string>
+    <string name="update_install">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading Questhold %1$s</string>
+    <string name="update_verified">The download is complete and its checksum is verified.</string>
+    <string name="update_failed">Update failed</string>
+    <string name="update_checksum_failed">The download does not match its checksum, so it was not installed. Please try again later.</string>
+    <string name="update_install_failed">Android did not install the update. Try again, or download it from the release page.</string>
+    <string name="update_permission_title">Allow Questhold to install updates</string>
+    <string name="update_permission_text">Questhold is not in the Play Store, so it updates itself from its GitHub releases. Android asks you once to allow this: turn on \"Allow from this source\" in the next screen, then come back and tap Update again.</string>
+    <string name="update_permission_open">Open settings</string>
+    <string name="compat_app_title">Please update the app</string>
+    <string name="compat_app_text">Your Questhold server is newer than this app and needs a newer version to work properly.</string>
+    <string name="compat_server_title">The server is out of date</string>
+    <string name="compat_server_text">Your Questhold server is older than this app. Some things may not work until your admin updates it, for example by running the installer again.</string>
 </resources>

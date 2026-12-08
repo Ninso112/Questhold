@@ -52,6 +52,7 @@ import app.questhold.ui.LanguageMenu
 import app.questhold.ui.LevelProgress
 import app.questhold.ui.UiError
 import app.questhold.ui.error
+import app.questhold.update.UpdateSection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -245,6 +246,8 @@ fun ProfileTab(
             busy = status.busy,
             onChange = viewModel::setNotification,
         )
+        HorizontalDivider()
+        UpdateSection()
         HorizontalDivider()
         TextButton(onClick = viewModel::signOut) { Text(stringResource(R.string.home_sign_out)) }
     }

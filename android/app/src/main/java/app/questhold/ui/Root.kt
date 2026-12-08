@@ -27,6 +27,7 @@ import app.questhold.ui.main.MainScreen
 import app.questhold.ui.onboarding.LoginScreen
 import app.questhold.ui.onboarding.RegisterScreen
 import app.questhold.ui.onboarding.ServerSetupScreen
+import app.questhold.update.UpdatePrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +85,7 @@ fun QuestholdRoot(viewModel: RootViewModel = hiltViewModel()) {
         AppState.SignedOut -> SignedOutNavigation()
         is AppState.SignedIn -> MainScreen()
     }
+    UpdatePrompt()
 }
 
 @Composable
