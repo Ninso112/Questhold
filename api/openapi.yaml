@@ -31,6 +31,8 @@ tags:
     description: Quests, accepting and completing
   - name: feed
     description: Party activity feed
+  - name: styles
+    description: Narrative style of the AI stories
 
 paths:
   /healthz:
@@ -489,6 +491,149 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/v1/styles:
+    get:
+      tags: [styles]
+      operationId: listStylePresets
+      summary: List narrative style presets
+      description: Names and descriptions in the language of `Accept-Language`, plus the server default.
+      responses:
+        "200":
+          description: Presets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, default]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/StylePreset" }
+                  default: { $ref: "#/components/schemas/Style" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/party/style:
+    get:
+      tags: [styles]
+      operationId: getPartyStyle
+      summary: The party's narrative style
+      responses:
+        "200":
+          description: Current style
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartyStyle" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    put:
+      tags: [styles]
+      operationId: setPartyStyle
+      summary: Set the party's narrative style (admin)
+      description: Applies to stories generated from now on; stores a new version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StyleInput" }
+      responses:
+        "200":
+          description: New current style
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartyStyle" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    delete:
+      tags: [styles]
+      operationId: resetPartyStyle
+      summary: Reset to the server default (admin)
+      description: Stores a version that follows the server default.
+      responses:
+        "200":
+          description: New current style
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartyStyle" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/party/style/history:
+    get:
+      tags: [styles]
+      operationId: listPartyStyleVersions
+      summary: Style changes, newest first (at most 50)
+      responses:
+        "200":
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/StyleVersion" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/style/preview:
+    post:
+      tags: [styles]
+      operationId: previewPartyStyle
+      summary: Generate a sample quest story (admin)
+      description: |
+        Tells a sample chore in the caller's language, with the given style or, without one, the
+        party's current style. Nothing is saved. Counts towards the AI limits.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                style:
+                  oneOf:
+                    - $ref: "#/components/schemas/StyleInput"
+                    - type: "null"
+      responses:
+        "200":
+          description: Sample story
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StylePreview" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: "`ai_limit_reached`: the party's AI limit is used up for now"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/style/retell:
+    post:
+      tags: [styles]
+      operationId: retellOpenQuests
+      summary: Re-generate the stories of all open quests (admin)
+      description: |
+        Sets every open quest back to `story_status: pending` and tells it again with the current
+        style. Each quest is one AI request; once a limit is reached, quests get template stories.
+      responses:
+        "200":
+          description: Number of quests queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [queued]
+                properties:
+                  queued: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/quests:
     get:
       tags: [quests]
@@ -530,7 +675,7 @@ paths:
       summary: Create a quest
       description: |
         Returns immediately with `story_status: pending`; the story is generated asynchronously
-        in the creator's language. With `recurrence`, a series is created and this is its first
+        in the creator's language and may adjust `xp_reward` within the difficulty's range. With `recurrence`, a series is created and this is its first
         occurrence (recurrence is implemented in phase 5).
       requestBody:
         required: true
@@ -1206,6 +1351,84 @@ components:
           type: [string, "null"]
           description: Shown after completion
         locale: { $ref: "#/components/schemas/Locale" }
+    StylePreset:
+      type: object
+      required: [id, name, description]
+      properties:
+        id:
+          type: string
+          examples: [fantasy-parody]
+        name: { type: string }
+        description: { type: string }
+    Style:
+      type: object
+      required: [preset_id, custom_instructions, custom_mode]
+      properties:
+        preset_id: { type: string }
+        custom_instructions:
+          type: [string, "null"]
+          maxLength: 2000
+          description: Own style instructions, in any language
+        custom_mode:
+          description: "`append` to the preset's style or `replace` it; `null` without instructions"
+          oneOf:
+            - type: string
+              enum: [append, replace]
+            - type: "null"
+    StyleInput:
+      type: object
+      required: [preset_id]
+      additionalProperties: false
+      properties:
+        preset_id: { type: string }
+        custom_instructions:
+          type: [string, "null"]
+          maxLength: 2000
+        custom_mode:
+          type: string
+          enum: [append, replace]
+          default: append
+    PartyStyle:
+      allOf:
+        - $ref: "#/components/schemas/Style"
+        - type: object
+          required: [inherited, updated_by, updated_at]
+          properties:
+            inherited:
+              type: boolean
+              description: The party follows the server default
+            updated_by: { $ref: "#/components/schemas/NullableUserId" }
+            updated_at:
+              type: [string, "null"]
+              format: date-time
+    StyleVersion:
+      type: object
+      required: [id, preset_id, custom_instructions, custom_mode, created_by, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        preset_id:
+          type: [string, "null"]
+          description: "`null`: reset to the server default"
+        custom_instructions: { type: [string, "null"] }
+        custom_mode:
+          oneOf:
+            - type: string
+              enum: [append, replace]
+            - type: "null"
+        created_by: { $ref: "#/components/schemas/NullableUserId" }
+        created_at:
+          type: string
+          format: date-time
+    StylePreview:
+      type: object
+      required: [story, xp_reward, source]
+      properties:
+        story: { $ref: "#/components/schemas/Story" }
+        xp_reward: { type: integer }
+        source:
+          type: string
+          enum: [ai, fallback]
+          description: "`fallback`: template text because the AI is disabled or failed"
     QuestCreate:
       type: object
       required: [title, difficulty]
@@ -1241,7 +1464,9 @@ components:
     QuestUpdate:
       type: object
       minProperties: 1
-      description: Changing title or description regenerates the story.
+      description: |
+        Changing title or description regenerates the story (`story_status` goes back to
+        `pending`); the new story may adjust `xp_reward` within the difficulty's range.
       properties:
         title:
           type: string
