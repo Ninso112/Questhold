@@ -73,6 +73,7 @@ QUESTHOLD_KEEP_DATA (yes|no). See docs/installer.md."
   [language]="Default language (en, de)"
   [time_zone]="Time zone"
   [downloading]="Downloading %s ..."
+  [no_release]="There is no stable release yet: installing the nightly build."
   [checksum_ok]="Checksum verified."
   [checksum_bad]="Checksum mismatch for %s. The download is not trustworthy; nothing was installed."
   [checksum_missing]="No checksum for %s in SHA256SUMS."
@@ -152,6 +153,7 @@ Variablen siehe englische Hilfe (LANG=C) und docs/installer.md."
   [language]="Standardsprache (en, de)"
   [time_zone]="Zeitzone"
   [downloading]="Lade %s herunter ..."
+  [no_release]="Es gibt noch kein stabiles Release: installiere den Nightly-Build."
   [checksum_ok]="Prüfsumme stimmt."
   [checksum_bad]="Prüfsumme von %s stimmt nicht. Der Download ist nicht vertrauenswürdig; es wurde nichts installiert."
   [checksum_missing]="Keine Prüfsumme für %s in SHA256SUMS."
@@ -215,13 +217,14 @@ die() {
 UNATTENDED=false
 
 # ask VAR key default: sets VAR from the environment (unattended) or the terminal.
+# ask VAR key default [args]: args fill the question's placeholders.
 ask() {
   local var=$1 key=$2 default=${!1:-$3} answer
   if $UNATTENDED; then
     printf -v "$var" '%s' "$default"
     return
   fi
-  read -r -p "$(t "$key") [${default}]: " answer </dev/tty
+  read -r -p "$(t "$key" "${@:4}") [${default}]: " answer </dev/tty
   printf -v "$var" '%s' "${answer:-$default}"
 }
 
@@ -383,6 +386,14 @@ download_binary() {
   ok checksum_ok
   install -m 755 "$tmp/$asset" "$target"
   rm -rf "$tmp"
+}
+
+# Before the first release `latest` does not exist: take the nightly build instead of failing later.
+resolve_version() {
+  [[ $VERSION == latest && -z ${QUESTHOLD_RELEASE_URL:-} ]] || return 0
+  curl -fsIL -o /dev/null "https://github.com/$REPO/releases/latest/download/SHA256SUMS" && return 0
+  warn no_release
+  VERSION=nightly
 }
 
 image_tag() { echo "${QUESTHOLD_IMAGE:-$IMAGE_REPO:$VERSION}"; }
@@ -772,6 +783,8 @@ summary() {
 
 do_install() {
   VERSION=${QUESTHOLD_VERSION:-latest}
+  ensure_commands curl
+  resolve_version
   choose_mode
   ensure_commands ss
   choose_port
