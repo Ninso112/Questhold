@@ -13,3 +13,4 @@ format: Context, Decision, Consequences. Superseded ADRs stay and link to their 
 | [0006](0006-api-conventions.md) | API conventions | Accepted |
 | [0007](0007-ai-stories.md) | AI stories | Accepted |
 | [0008](0008-recurring-quests-and-chronicle.md) | Recurring quests and nightly chronicle | Accepted |
+| [0009](0009-android-architecture.md) | Android app architecture | Accepted |

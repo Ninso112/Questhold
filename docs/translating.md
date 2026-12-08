@@ -26,4 +26,5 @@ The server picks up every directory under `server/locales/` automatically and re
 2. Keep placeholders such as `%1$s` and every plural quantity your language needs.
 3. Check: `python3 scripts/check-android-translations.py android`
 
-The in-app language list is generated from the resource folders.
+The in-app language list is generated from the resource folders at build time
+(`BuildConfig.LANGUAGES`), and so is Android's per-app language list (`generateLocaleConfig`).

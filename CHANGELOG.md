@@ -21,3 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   next occurrence appears on completion, missed ones are moved forward by the scheduler.
 - Nightly chronicle per party and language at a configurable local time, in the party's
   narrative style, with template fallback, an optional skip on empty days, history and preview.
+- Android app foundation: Material 3 Expressive theme with dynamic color, server setup with
+  compatibility check, sign-in and registration with invite or setup code, encrypted session with
+  automatic token rotation, per-app language (English, German).

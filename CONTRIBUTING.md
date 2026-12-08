@@ -56,6 +56,9 @@ cd android
 ./gradlew lint ktlintCheck detekt testDebugUnitTest
 ```
 
+Release builds only talk to servers over HTTPS. Debug builds also accept plain HTTP, so the
+emulator can reach a local server at `http://10.0.2.2:8080`.
+
 ## Repository checks
 
 ```sh
