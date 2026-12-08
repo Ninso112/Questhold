@@ -36,10 +36,22 @@ android {
                     .map { it.name.removePrefix("values-").replace("-r", "-") }
                     .sorted()
         buildConfigField("String[]", "LANGUAGES", languages.joinToString(prefix = "{", postfix = "}") { "\"$it\"" })
+
+        // Firebase (push) from app/google-services.json when present (never committed, CI writes it
+        // from a secret). Without it the fields stay empty and the app polls instead.
+        val firebase = firebaseConfig(file("google-services.json"), "app.questhold")
+        listOf("APP_ID", "API_KEY", "PROJECT_ID", "SENDER_ID").forEach { key ->
+            buildConfigField("String", "FIREBASE_$key", "\"${firebase[key].orEmpty()}\"")
+        }
     }
 
     androidResources {
         generateLocaleConfig = true
+    }
+
+    // The language is chosen in the app (also for notifications): every bundle needs all of them.
+    bundle {
+        language { enableSplit = false }
     }
 
     // Release signing comes from the environment (CI secrets, see docs/ci.md); without it the APK is unsigned.
@@ -109,6 +121,8 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.hilt.work)
     ksp(libs.hilt.androidx.compiler)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
@@ -128,4 +142,27 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+/** Reads the values the app needs from a google-services.json, without the Google services plugin. */
+@Suppress("UNCHECKED_CAST")
+fun firebaseConfig(
+    file: File,
+    packageName: String,
+): Map<String, String> {
+    if (!file.isFile) return emptyMap()
+    val root = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
+    val project = root["project_info"] as Map<String, Any?>
+    val client =
+        (root["client"] as List<Map<String, Any?>>).firstOrNull {
+            val info = it["client_info"] as Map<String, Any?>
+            (info["android_client_info"] as Map<String, Any?>)["package_name"] == packageName
+        } ?: return emptyMap()
+    val apiKey = (client["api_key"] as List<Map<String, Any?>>).first()["current_key"] as String
+    return mapOf(
+        "APP_ID" to (client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String,
+        "API_KEY" to apiKey,
+        "PROJECT_ID" to project["project_id"] as String,
+        "SENDER_ID" to project["project_number"] as String,
+    )
 }

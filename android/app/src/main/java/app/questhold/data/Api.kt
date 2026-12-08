@@ -151,6 +151,16 @@ interface Api {
         @Body body: StylePreviewRequest,
     ): ChroniclePreview
 
+    @POST("api/v1/devices")
+    suspend fun registerDevice(
+        @Body body: DeviceRegistration,
+    ): Device
+
+    @DELETE("api/v1/devices/{id}")
+    suspend fun unregisterDevice(
+        @Path("id") id: String,
+    )
+
     @POST("api/v1/party/style/retell")
     suspend fun retell(): Retell
 }

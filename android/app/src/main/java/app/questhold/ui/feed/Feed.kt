@@ -3,6 +3,7 @@
 
 package app.questhold.ui.feed
 
+import android.content.res.Resources
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -130,9 +132,10 @@ fun FeedTab(viewModel: FeedViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { viewModel.refreshFeed() }
     val state by viewModel.feed.collectAsStateWithLifecycle()
     val (activities, names) = state.value
+    val resources = LocalResources.current
     RefreshList(state, activities, R.string.feed_empty, viewModel::refreshFeed, { it.id }) { activity ->
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(describe(activity, names), style = MaterialTheme.typography.bodyLarge)
+            Text(resources.describe(activity, names), style = MaterialTheme.typography.bodyLarge)
             Text(
                 DateUtils
                     .getRelativeTimeSpanString(Instant.parse(activity.createdAt).toEpochMilli())
@@ -144,43 +147,41 @@ fun FeedTab(viewModel: FeedViewModel = hiltViewModel()) {
     }
 }
 
-/** Feed events are structured; the text is built here in the reader's language. */
-@Composable
-private fun describe(
+/** Feed events are structured; the text is built here in the reader's language (also for notifications). */
+fun Resources.describe(
     activity: Activity,
     names: Map<String, String>,
 ): String {
-    val actor = activity.actorId?.let { names[it] } ?: stringResource(R.string.feed_someone)
+    val actor = activity.actorId?.let { names[it] } ?: getString(R.string.feed_someone)
     val data = activity.data
     val title = data["story_title"]?.jsonPrimitive?.contentOrNull ?: data["title"]?.jsonPrimitive?.contentOrNull ?: ""
     return when (activity.type) {
-        "member_joined" -> stringResource(R.string.feed_joined, actor)
-        "member_left" -> stringResource(R.string.feed_left, actor)
-        "quest_created" -> stringResource(R.string.feed_created, actor, title)
-        "quest_completed" -> {
-            val xp = data["xp"]?.jsonPrimitive?.intOrNull ?: 0
-            val helpers = (data["helper_ids"] as? JsonArray).orEmpty().mapNotNull { names[it.jsonPrimitive.content] }
-            val streak = data["streak"]?.jsonPrimitive?.intOrNull
-            buildString {
-                append(stringResource(R.string.feed_completed, actor, title, xp))
-                if (helpers.isNotEmpty()) {
-                    append(
-                        ' ',
-                    ).append(stringResource(R.string.feed_helped, helpers.joinToString()))
-                }
-                if (streak != null &&
-                    streak > 1
-                ) {
-                    append(' ').append(pluralStringResource(R.plurals.feed_streak, streak, streak))
-                }
-            }
-        }
+        "member_joined" -> getString(R.string.feed_joined, actor)
+        "member_left" -> getString(R.string.feed_left, actor)
+        "quest_created" -> getString(R.string.feed_created, actor, title)
+        "quest_completed" -> completed(data, names, actor, title)
         "level_up" -> {
             val level = data["level"]?.jsonPrimitive?.intOrNull ?: 0
             val titleKey = data["title_key"]?.jsonPrimitive?.contentOrNull.orEmpty()
-            stringResource(R.string.feed_level_up, actor, level, stringResource(titleName(titleKey)))
+            getString(R.string.feed_level_up, actor, level, getString(titleName(titleKey)))
         }
         else -> actor
+    }
+}
+
+private fun Resources.completed(
+    data: JsonObject,
+    names: Map<String, String>,
+    actor: String,
+    title: String,
+): String {
+    val xp = data["xp"]?.jsonPrimitive?.intOrNull ?: 0
+    val helpers = (data["helper_ids"] as? JsonArray).orEmpty().mapNotNull { names[it.jsonPrimitive.content] }
+    val streak = data["streak"]?.jsonPrimitive?.intOrNull ?: 0
+    return buildString {
+        append(getString(R.string.feed_completed, actor, title, xp))
+        if (helpers.isNotEmpty()) append(' ').append(getString(R.string.feed_helped, helpers.joinToString()))
+        if (streak > 1) append(' ').append(getQuantityString(R.plurals.feed_streak, streak, streak))
     }
 }
 

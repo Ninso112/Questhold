@@ -13,6 +13,7 @@ data class Meta(
     @SerialName("min_app_version_code") val minAppVersionCode: Int,
     val registration: String,
     @SerialName("setup_required") val setupRequired: Boolean,
+    @SerialName("push_providers") val pushProviders: List<String> = emptyList(),
 )
 
 @Serializable
@@ -70,7 +71,29 @@ data class Me(
     @SerialName("level_xp_next") override val levelXpNext: Int = 1,
     @SerialName("party_id") val partyId: String? = null,
     @SerialName("party_role") val partyRole: String? = null,
+    val notifications: NotificationSettings = NotificationSettings(),
 ) : Character
+
+/** Which notifications the user wants; stored on the server, so pushes respect them too. */
+@Serializable
+data class NotificationSettings(
+    @SerialName("quest_assigned") val questAssigned: Boolean = true,
+    @SerialName("quest_completed") val questCompleted: Boolean = true,
+    @SerialName("level_up") val levelUp: Boolean = true,
+    val chronicle: Boolean = true,
+    val reminders: Boolean = true,
+)
+
+@Serializable
+data class DeviceRegistration(
+    val platform: String,
+    val token: String,
+)
+
+@Serializable
+data class Device(
+    val id: String,
+)
 
 @Serializable
 data class Member(
@@ -172,6 +195,8 @@ data class Quest(
     val story: Story?,
     val recurrence: Recurrence?,
     val completion: Completion?,
+    @SerialName("series_id") val seriesId: String? = null,
+    @SerialName("created_by") val createdBy: String? = null,
 ) {
     val isOpen get() = status == "open"
 

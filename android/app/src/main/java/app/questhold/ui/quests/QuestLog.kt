@@ -3,6 +3,7 @@
 
 package app.questhold.ui.quests
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,11 +27,18 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
@@ -39,12 +47,14 @@ import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
 import app.questhold.data.QuestItem
 import app.questhold.data.QuestRepository
+import app.questhold.notify.canNotify
 import app.questhold.ui.ErrorText
 import app.questhold.ui.UiError
 import app.questhold.ui.difficultyName
 import app.questhold.ui.error
 import app.questhold.ui.formatDue
 import app.questhold.ui.isOverdue
+import app.questhold.ui.profile.NotificationPermissionCard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -150,6 +160,7 @@ fun QuestLogContent(
                 contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                item { PermissionPrompt() }
                 item { Filters(state.filter, onFilter) }
                 item { ErrorText(state.error) }
                 if (state.items.isEmpty()) {
@@ -238,3 +249,20 @@ private fun QuestCard(
         }
     }
 }
+
+/** Asks once, in friendly words, for the notification permission; "Not now" is remembered. */
+@Composable
+private fun PermissionPrompt() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    var dismissed by remember { mutableStateOf(prefs.getBoolean(PERMISSION_DISMISSED, false)) }
+    var allowed by remember { mutableStateOf(canNotify(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowed = canNotify(context) }
+    if (allowed || dismissed) return
+    NotificationPermissionCard(onDismiss = {
+        prefs.edit { putBoolean(PERMISSION_DISMISSED, true) }
+        dismissed = true
+    })
+}
+
+private const val PERMISSION_DISMISSED = "notification_prompt_dismissed"

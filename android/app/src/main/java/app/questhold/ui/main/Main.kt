@@ -38,8 +38,10 @@ import app.questhold.data.Me
 import app.questhold.data.Outcome
 import app.questhold.data.Party
 import app.questhold.data.PartyRepository
-import app.questhold.data.QuestRepository
 import app.questhold.data.supportedLanguage
+import app.questhold.notify.Notifier
+import app.questhold.notify.NotifyScheduler
+import app.questhold.notify.PushRegistration
 import app.questhold.ui.feed.ChronicleTab
 import app.questhold.ui.feed.FeedTab
 import app.questhold.ui.profile.ProfileTab
@@ -62,20 +64,25 @@ class MainViewModel
     @Inject
     constructor(
         private val party: PartyRepository,
-        private val quests: QuestRepository,
+        private val notifier: Notifier,
+        private val push: PushRegistration,
+        private val scheduler: NotifyScheduler,
     ) : ViewModel() {
         val me: StateFlow<Me?> = party.me.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         val currentParty: StateFlow<Party?> = party.party.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-        /** Sends anything queued, then loads the latest state; the cache shows meanwhile. */
+        /**
+         * Sends anything queued and loads the latest state (the cache shows meanwhile), registers
+         * for pushes or falls back to polling. What is on screen now counts as seen.
+         */
         fun refresh() {
             viewModelScope.launch {
                 val me = (party.refreshMe() as? Outcome.Ok)?.value
                 // Chronicles and notifications come in the stored language: keep it in step with the app.
                 val language = supportedLanguage()
                 if (me != null && me.locale != language) party.updateMe(buildJsonObject { put("locale", language) })
-                party.refreshParty()
-                quests.sync()
+                notifier.check(post = false)
+                scheduler.poll(push.register())
             }
         }
     }

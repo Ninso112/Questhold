@@ -42,6 +42,9 @@ import app.questhold.data.AuthRepository
 import app.questhold.data.ChronicleSettings
 import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
+import app.questhold.notify.Notifier
+import app.questhold.notify.PushRegistration
+import app.questhold.notify.Reminders
 import app.questhold.ui.AVATARS
 import app.questhold.ui.Avatar
 import app.questhold.ui.ErrorText
@@ -77,7 +80,31 @@ class ProfileViewModel
     constructor(
         private val repository: PartyRepository,
         private val auth: AuthRepository,
+        push: PushRegistration,
+        private val reminders: Reminders,
+        private val notifier: Notifier,
     ) : ViewModel() {
+        val pushActive = push.active.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+        fun exactAllowed() = reminders.exactAllowed()
+
+        /** Reminders are scheduled on the device: apply a change right away. */
+        fun setNotification(
+            key: String,
+            on: Boolean,
+        ) = run {
+            val result =
+                repository.updateMe(
+                    JsonObject(
+                        mapOf(
+                            "notifications" to JsonObject(mapOf(key to JsonPrimitive(on))),
+                        ),
+                    ),
+                )
+            if (result is Outcome.Ok && key == "reminders") notifier.check(post = false)
+            result
+        }
+
         val me = repository.me.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         val party = repository.party.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val mutableStatus = MutableStateFlow(ProfileStatus())
@@ -206,6 +233,15 @@ fun ProfileTab(
                 OutlinedButton(onClick = openStyle) { Text(stringResource(R.string.style_title)) }
             }
         }
+        HorizontalDivider()
+        val pushActive by viewModel.pushActive.collectAsStateWithLifecycle()
+        NotificationSection(
+            settings = character.notifications,
+            pushActive = pushActive,
+            exactAllowed = viewModel::exactAllowed,
+            busy = status.busy,
+            onChange = viewModel::setNotification,
+        )
         HorizontalDivider()
         TextButton(onClick = viewModel::signOut) { Text(stringResource(R.string.home_sign_out)) }
     }

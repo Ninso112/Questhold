@@ -210,4 +210,28 @@
         <item quantity="one">%1$d quest is being retold.</item>
         <item quantity="other">%1$d quests are being retold.</item>
     </plurals>
+    <!-- Notifications -->
+    <string name="channel_reminders">Due-date reminders</string>
+    <string name="channel_reminders_text">When one of your quests is due.</string>
+    <string name="channel_quest_assigned">New quests for you</string>
+    <string name="channel_quest_assigned_text">Someone gave you a quest, or one for everyone.</string>
+    <string name="channel_quest_completed">Quests completed</string>
+    <string name="channel_quest_completed_text">When someone in your party completes a quest.</string>
+    <string name="channel_level_up">Level-ups</string>
+    <string name="channel_level_up_text">When someone in your party reaches a new level.</string>
+    <string name="channel_chronicle">Evening chronicle</string>
+    <string name="channel_chronicle_text">When the day\'s chronicle has been written.</string>
+    <string name="notify_assigned_title">A new quest awaits you</string>
+    <string name="notify_reminder_title">Quest due</string>
+    <string name="notify_chronicle_title">Chronicle of %1$s</string>
+    <string name="notify_settings">Notifications</string>
+    <string name="notify_push_active">Delivered right away by push.</string>
+    <string name="notify_polling">This device checks for news about every 30 minutes.</string>
+    <string name="notify_exact_hint">Reminders may come a few minutes late. Allow exact alarms to get them on time.</string>
+    <string name="notify_exact_allow">Allow exact alarms</string>
+    <string name="notify_system_settings">More options in the system settings</string>
+    <string name="notify_permission_title">Stay in the loop?</string>
+    <string name="notify_permission_text">Questhold can remind you when quests are due and tell you when your party gets things done. You choose which ones in your profile.</string>
+    <string name="notify_permission_allow">Allow notifications</string>
+    <string name="notify_permission_later">Not now</string>
 </resources>

@@ -95,8 +95,12 @@ fun formatDue(quest: Quest): String? {
 fun isOverdue(quest: Quest): Boolean = quest.isOpen && quest.dueAt?.let { Instant.parse(it) < Instant.now() } == true
 
 @Composable
-fun formatDay(day: String): String =
-    LocalDate.parse(day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()))
+fun formatDay(day: String): String = formatDay(day, appLocale())
+
+fun formatDay(
+    day: String,
+    locale: Locale,
+): String = LocalDate.parse(day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
 
 /** Avatar icon, or the name's initials on a colored circle. */
 @Composable

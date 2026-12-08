@@ -117,6 +117,8 @@ class AuthRepository
 
         /** Ends the session on the server (best effort) and forgets it locally. */
         suspend fun logout() {
+            // No more pushes for this account on this device (best effort, as the sign-out itself).
+            cache.entry("device").first()?.let { outcome { api.unregisterDevice(it.json) } }
             tokens.current()?.let { outcome { api.logout(RefreshRequest(it.refreshToken)) } }
             tokens.clear()
             cache.clear()

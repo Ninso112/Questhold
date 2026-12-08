@@ -208,4 +208,28 @@
         <item quantity="one">%1$d Quest wird neu erzählt.</item>
         <item quantity="other">%1$d Quests werden neu erzählt.</item>
     </plurals>
+    <!-- Notifications -->
+    <string name="channel_reminders">Fälligkeits-Erinnerungen</string>
+    <string name="channel_reminders_text">Wenn eine deiner Quests fällig ist.</string>
+    <string name="channel_quest_assigned">Neue Quests für dich</string>
+    <string name="channel_quest_assigned_text">Jemand hat dir eine Quest gegeben, oder eine für alle.</string>
+    <string name="channel_quest_completed">Erledigte Quests</string>
+    <string name="channel_quest_completed_text">Wenn jemand aus deiner Party eine Quest erledigt.</string>
+    <string name="channel_level_up">Levelaufstiege</string>
+    <string name="channel_level_up_text">Wenn jemand aus deiner Party ein neues Level erreicht.</string>
+    <string name="channel_chronicle">Abendchronik</string>
+    <string name="channel_chronicle_text">Wenn die Chronik des Tages geschrieben ist.</string>
+    <string name="notify_assigned_title">Eine neue Quest wartet auf dich</string>
+    <string name="notify_reminder_title">Quest fällig</string>
+    <string name="notify_chronicle_title">Chronik vom %1$s</string>
+    <string name="notify_settings">Benachrichtigungen</string>
+    <string name="notify_push_active">Kommen per Push sofort an.</string>
+    <string name="notify_polling">Dieses Gerät schaut etwa alle 30 Minuten nach Neuigkeiten.</string>
+    <string name="notify_exact_hint">Erinnerungen können ein paar Minuten zu spät kommen. Erlaube exakte Wecker, damit sie pünktlich sind.</string>
+    <string name="notify_exact_allow">Exakte Wecker erlauben</string>
+    <string name="notify_system_settings">Weitere Optionen in den Systemeinstellungen</string>
+    <string name="notify_permission_title">Auf dem Laufenden bleiben?</string>
+    <string name="notify_permission_text">Questhold kann dich an fällige Quests erinnern und dir sagen, wenn deine Party etwas geschafft hat. Welche Benachrichtigungen du willst, wählst du in deinem Profil.</string>
+    <string name="notify_permission_allow">Benachrichtigungen erlauben</string>
+    <string name="notify_permission_later">Später</string>
 </resources>
