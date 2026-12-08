@@ -6,7 +6,7 @@
 
 use std::{collections::BTreeMap, sync::LazyLock};
 
-use fluent_bundle::{FluentResource, concurrent::FluentBundle};
+use fluent_bundle::{FluentArgs, FluentResource, FluentValue, concurrent::FluentBundle};
 use include_dir::{Dir, include_dir};
 use unic_langid::LanguageIdentifier;
 
@@ -80,6 +80,12 @@ pub fn negotiate(accept_language: Option<&str>) -> &'static str {
 
 /// Translated message, falling back to English and then to the id itself.
 pub fn message(lang: &str, id: &str) -> String {
+    message_with(lang, id, &[])
+}
+
+/// Like [`message`], with Fluent variables (`$name`).
+pub fn message_with(lang: &str, id: &str, args: &[(&str, FluentValue<'_>)]) -> String {
+    let args: FluentArgs = args.iter().cloned().collect();
     [lang, DEFAULT_LANGUAGE]
         .iter()
         .filter_map(|l| BUNDLES.get(*l))
@@ -88,7 +94,7 @@ pub fn message(lang: &str, id: &str) -> String {
             let mut errors = vec![];
             Some(
                 bundle
-                    .format_pattern(pattern, None, &mut errors)
+                    .format_pattern(pattern, Some(&args), &mut errors)
                     .into_owned(),
             )
         })

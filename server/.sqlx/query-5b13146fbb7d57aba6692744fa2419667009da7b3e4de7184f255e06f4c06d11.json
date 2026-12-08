@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT story_status FROM quests WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "story_status",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5b13146fbb7d57aba6692744fa2419667009da7b3e4de7184f255e06f4c06d11"
+}

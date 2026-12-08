@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, title, description, difficulty, xp_reward, assignee_id, accepted_by, due_date, due_time, due_at,\n                status, story_status, story_title, story_text, completion_story, story_locale,\n                created_by, created_at, updated_at\n         FROM quests WHERE id = ? AND party_id = ?",
+  "query": "SELECT q.id, q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by,\n                  q.due_date, q.due_time, q.due_at, q.status, q.story_status, q.story_title, q.story_text,\n                  q.completion_story, q.story_locale, q.created_by, q.created_at, q.updated_at, q.series_id,\n                  s.rrule AS \"rrule?\", s.active AS \"active?\", s.streak AS \"streak?\", s.best_streak AS \"best_streak?\"\n           FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id\n           WHERE q.id = ? AND q.party_id = ?",
   "describe": {
     "columns": [
       {
@@ -211,6 +211,61 @@
             "name": "updated_at"
           }
         }
+      },
+      {
+        "name": "series_id",
+        "ordinal": 19,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "series_id"
+          }
+        }
+      },
+      {
+        "name": "rrule?",
+        "ordinal": 20,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "rrule"
+          }
+        }
+      },
+      {
+        "name": "active?",
+        "ordinal": 21,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "name": "streak?",
+        "ordinal": 22,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "streak"
+          }
+        }
+      },
+      {
+        "name": "best_streak?",
+        "ordinal": 23,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "best_streak"
+          }
+        }
       }
     ],
     "parameters": {
@@ -235,8 +290,13 @@
       true,
       true,
       false,
-      false
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
     ]
   },
-  "hash": "ab1c688f8315d5c3857c96ac6796497301669146aed16902b2af9cb401365dca"
+  "hash": "5650b63ccaaaa9bd2e145aede17dbf475b77ab45a29ccc3314837cfa14a582e2"
 }

@@ -172,7 +172,7 @@ pub fn fallback_story(
 }
 
 /// Counts one AI request against the party's limits; false if a limit is reached.
-async fn reserve(state: &AppState, party_id: &str) -> AppResult<bool> {
+pub(crate) async fn reserve(state: &AppState, party_id: &str) -> AppResult<bool> {
     let key = format!("ai:{party_id}");
     if state
         .limiter

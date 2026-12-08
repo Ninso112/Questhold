@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE parties SET chronicle_time = COALESCE(?, chronicle_time),\n                            chronicle_when_empty = COALESCE(?, chronicle_when_empty) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "58d5e53733e27705d0b8ccd541313bdc33928ce4ee8ea887b7c2e0141fd12aa7"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quest_series SET dtstart = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "737dd379e33a88b401268c8da72c787d3da233b003fc04e80e6dd05038ec236b"
+}

@@ -263,6 +263,7 @@ pub fn routes() -> Router<AppState> {
         .route("/", get(get_style).put(set_style).delete(reset_style))
         .route("/history", get(history))
         .route("/preview", post(preview))
+        .route("/preview-chronicle", post(preview_chronicle))
         .route("/retell", post(retell))
 }
 
@@ -370,6 +371,47 @@ async fn history(State(state): State<AppState>, user: AuthUser) -> AppResult<imp
         })
         .collect();
     Ok(axum::Json(json!({ "items": items })))
+}
+
+/// A sample chronicle: the asking admin finished two quests today.
+async fn preview_chronicle(
+    State(state): State<AppState>,
+    user: AuthUser,
+    OptionalJson(req): OptionalJson<PreviewRequest>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.admin_party()?;
+    let style = match req.style {
+        Some(input) => state.styles.check(input)?,
+        None => party_style(&state, party_id).await?.style,
+    };
+    let me = sqlx::query!(
+        "SELECT display_name, locale FROM users WHERE id = ?",
+        user.id
+    )
+    .fetch_one(&state.db)
+    .await?;
+    let quests: Vec<_> = ["preview-chore", "preview-chronicle-quest"]
+        .iter()
+        .map(|id| json!({ "title": i18n::message(&me.locale, id), "xp": 25 }))
+        .collect();
+    let day = crate::chronicle::Day {
+        data: json!({ "heroes": [{ "name": me.display_name, "quests": quests, "level_reached": null }] }),
+        names: vec![me.display_name],
+        quests: 2,
+    };
+    let (text, source) =
+        crate::chronicle::write(&state, party_id, &style, &me.locale, &day).await?;
+    if source == Source::LimitReached {
+        return Err(AppError::new(
+            axum::http::StatusCode::TOO_MANY_REQUESTS,
+            "ai_limit_reached",
+        ));
+    }
+    Ok(axum::Json(json!({
+        "text": text,
+        "locale": me.locale,
+        "source": if source == Source::Ai { "ai" } else { "fallback" },
+    })))
 }
 
 #[derive(Default, Deserialize)]

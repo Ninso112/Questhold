@@ -1,0 +1,117 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.user_id, u.display_name, a.reason, a.amount, a.level_before, a.level_after, q.id AS quest_id,\n                  COALESCE(q.story_title, q.title) AS \"title!: String\", s.streak AS \"streak?\"\n           FROM xp_awards a JOIN users u ON u.id = a.user_id JOIN quests q ON q.id = a.quest_id\n           LEFT JOIN quest_series s ON s.id = q.series_id\n           WHERE q.party_id = ? AND a.created_at >= ? AND a.created_at < ?\n           ORDER BY a.created_at, a.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "display_name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "reason",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "name": "amount",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "name": "level_before",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "level_before"
+          }
+        }
+      },
+      {
+        "name": "level_after",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "level_after"
+          }
+        }
+      },
+      {
+        "name": "quest_id",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title!: String",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "streak?",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "streak"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "58a632c74c344f24abd5aa2cf61f8dad3d3ef072a4b187da2bae261a8eeb8663"
+}

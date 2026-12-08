@@ -5,6 +5,7 @@
 
 pub mod ai;
 pub mod auth;
+pub mod chronicle;
 pub mod config;
 pub mod error;
 pub mod game;
@@ -13,6 +14,8 @@ pub mod me;
 pub mod party;
 pub mod quests;
 pub mod ratelimit;
+pub mod recurrence;
+pub mod series;
 pub mod story;
 pub mod style;
 pub mod time;
@@ -57,6 +60,23 @@ impl AppState {
             limiter: Arc::default(),
         })
     }
+}
+
+/// Background jobs, once a minute: moves overdue recurring quests and writes due chronicles.
+pub fn spawn_scheduler(state: AppState) {
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(60));
+        loop {
+            tick.tick().await;
+            let now = jiff::Timestamp::now();
+            if let Err(e) = series::roll_forward(&state, now).await {
+                tracing::error!(error = ?e, "moving recurring quests failed");
+            }
+            if let Err(e) = chronicle::run_due(&state, now).await {
+                tracing::error!(error = ?e, "nightly chronicles failed");
+            }
+        }
+    });
 }
 
 pub fn new_id() -> String {

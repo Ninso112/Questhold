@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT locale FROM users WHERE party_id = ?\n         AND locale NOT IN (SELECT locale FROM chronicles WHERE party_id = ? AND day = ?)",
+  "describe": {
+    "columns": [
+      {
+        "name": "locale",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "locale"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8b9f0e7467d4965f65ea00f8ec196f850445ecb936bb2c69cb03dff9b6077989"
+}

@@ -3,7 +3,7 @@
 
 use std::{io::IsTerminal, net::SocketAddr};
 
-use questhold_server::{AppState, app, auth, config::Config, connect, story};
+use questhold_server::{AppState, app, auth, config::Config, connect, spawn_scheduler, story};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -41,6 +41,7 @@ async fn run() -> Result<(), String> {
     story::resume(&state)
         .await
         .map_err(|e| format!("resuming stories: {e}"))?;
+    spawn_scheduler(state.clone());
 
     let bind = state.config.bind;
     let listener = tokio::net::TcpListener::bind(bind)

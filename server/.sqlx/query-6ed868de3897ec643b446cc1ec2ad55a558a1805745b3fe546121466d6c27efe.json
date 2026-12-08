@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quest_series (id, party_id, rrule, dtstart, created_at) VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "6ed868de3897ec643b446cc1ec2ad55a558a1805745b3fe546121466d6c27efe"
+}

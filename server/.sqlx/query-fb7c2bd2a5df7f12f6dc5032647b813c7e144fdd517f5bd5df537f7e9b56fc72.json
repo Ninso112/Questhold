@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, name, time_zone, created_at FROM parties WHERE id = ?",
+  "query": "SELECT id, name, time_zone, chronicle_time, chronicle_when_empty, created_at FROM parties WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -37,8 +37,30 @@
         }
       },
       {
-        "name": "created_at",
+        "name": "chronicle_time",
         "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "chronicle_time"
+          }
+        }
+      },
+      {
+        "name": "chronicle_when_empty",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "chronicle_when_empty"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 5,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -55,8 +77,10 @@
       false,
       false,
       false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "2fab121a588fe9bd94c27ae81f177f52bb4994c4d0ec6916bbf6926adbc31d1e"
+  "hash": "fb7c2bd2a5df7f12f6dc5032647b813c7e144fdd517f5bd5df537f7e9b56fc72"
 }

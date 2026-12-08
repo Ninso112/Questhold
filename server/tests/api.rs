@@ -19,9 +19,9 @@ use http_body_util::BodyExt;
 use questhold_server::{
     AppState,
     ai::{Ai, AiError, MockFn},
-    app,
+    app, chronicle,
     config::{AiConfig, Config, StyleConfig},
-    connect,
+    connect, series,
 };
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -31,6 +31,7 @@ const PW: &str = "correct horse battery";
 
 struct Api {
     app: Router,
+    state: AppState,
     path: std::path::PathBuf,
 }
 
@@ -69,7 +70,8 @@ impl Api {
             state.ai = Arc::new(Ai::mock(ai, mock));
         }
         Self {
-            app: app(state),
+            app: app(state.clone()),
+            state,
             path,
         }
     }
@@ -891,4 +893,294 @@ async fn narrative_style_is_versioned_previewable_and_limited() {
         (StatusCode::TOO_MANY_REQUESTS, Some("ai_limit_reached"))
     );
     assert_eq!(prompts.lock().unwrap().len(), 3);
+}
+
+/// Today and an offset day in the test party's time zone (Europe/Berlin), as YYYY-MM-DD.
+fn local_day(offset: i64) -> String {
+    let tz = jiff::tz::TimeZone::get("Europe/Berlin").unwrap();
+    let today = jiff::Timestamp::now().to_zoned_datetime(tz).date();
+    today
+        .checked_add(jiff::Span::new().days(offset))
+        .unwrap()
+        .to_string()
+}
+
+/// Open quests of a series.
+async fn occurrences(api: &Api, token: &str, series_id: &Value) -> Vec<Value> {
+    let (_, list) = api.get("/api/v1/quests?status=open", token).await;
+    list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|q| q["series_id"] == *series_id)
+        .cloned()
+        .collect()
+}
+
+#[tokio::test]
+async fn recurring_quests_roll_on_with_streaks() {
+    let api = Api::new().await;
+    let ((alice, _), _) = api.party_of_two().await;
+    let (status, err) = api
+        .post("/api/v1/quests", Some(&alice), json!({ "title": "Plants", "difficulty": "easy", "recurrence": { "rrule": "FREQ=DAILY" } }))
+        .await;
+    assert_eq!(
+        (
+            status,
+            err["error"]["details"]["fields"]["recurrence"].clone()
+        ),
+        (StatusCode::BAD_REQUEST, json!("requires_due_date")),
+        "{err}"
+    );
+    let (status, err) = api
+        .post("/api/v1/quests", Some(&alice), json!({ "title": "Plants", "difficulty": "easy", "due_date": local_day(0), "recurrence": { "rrule": "FREQ=YEARLY" } }))
+        .await;
+    assert_eq!(
+        (
+            status,
+            err["error"]["details"]["fields"]["recurrence"].clone()
+        ),
+        (StatusCode::BAD_REQUEST, json!("unsupported_freq")),
+        "{err}"
+    );
+
+    // Completing an occurrence creates the next one (story copied) and grows the streak.
+    let quest = api
+        .quest(&alice, json!({ "title": "Plants", "difficulty": "easy", "due_date": local_day(0), "due_time": "09:00", "recurrence": { "rrule": "freq=daily" } }))
+        .await;
+    let series = quest["series_id"].clone();
+    assert_eq!(
+        quest["recurrence"],
+        json!({ "rrule": "FREQ=DAILY;INTERVAL=1", "streak": 0, "best_streak": 0 })
+    );
+    let first = api.settled(&alice, quest["id"].as_str().unwrap()).await;
+    let uri = format!("/api/v1/quests/{}/complete", quest["id"].as_str().unwrap());
+    let (status, _) = api.post(&uri, Some(&alice), json!({})).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let next = occurrences(&api, &alice, &series).await;
+    assert_eq!(next.len(), 1);
+    assert_eq!(
+        (next[0]["due_date"].clone(), next[0]["due_time"].clone()),
+        (json!(local_day(1)), json!("09:00"))
+    );
+    assert_eq!(
+        (
+            next[0]["recurrence"]["streak"].clone(),
+            next[0]["story"].clone()
+        ),
+        (json!(1), first["story"].clone())
+    );
+
+    // Missed occurrences: the open quest moves to the latest due date and the streak breaks.
+    let missed = api
+        .quest(&alice, json!({ "title": "Bins", "difficulty": "easy", "due_date": local_day(-10), "recurrence": { "rrule": "FREQ=DAILY;INTERVAL=3" } }))
+        .await;
+    assert_eq!(
+        series::roll_forward(&api.state, jiff::Timestamp::now())
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        series::roll_forward(&api.state, jiff::Timestamp::now())
+            .await
+            .unwrap(),
+        0
+    );
+    let (_, moved) = api
+        .get(
+            &format!("/api/v1/quests/{}", missed["id"].as_str().unwrap()),
+            &alice,
+        )
+        .await;
+    assert_eq!(moved["due_date"], json!(local_day(-1)));
+
+    // Ending the series keeps the quest as a one-off; deleting an occurrence ends its series.
+    let id = next[0]["id"].as_str().unwrap();
+    let (status, ended) = api
+        .call(
+            Method::PATCH,
+            &format!("/api/v1/quests/{id}"),
+            Some(&alice),
+            Some(json!({ "recurrence": null })),
+        )
+        .await;
+    assert_eq!(
+        (status, ended["recurrence"].clone()),
+        (StatusCode::OK, Value::Null)
+    );
+    api.post(
+        &format!("/api/v1/quests/{id}/complete"),
+        Some(&alice),
+        json!({}),
+    )
+    .await;
+    assert!(occurrences(&api, &alice, &series).await.is_empty());
+    let (status, _) = api
+        .call(
+            Method::DELETE,
+            &format!("/api/v1/quests/{}", missed["id"].as_str().unwrap()),
+            Some(&alice),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        series::roll_forward(&api.state, jiff::Timestamp::now())
+            .await
+            .unwrap(),
+        0
+    );
+}
+
+#[tokio::test]
+async fn nightly_chronicle_is_idempotent_and_per_language() {
+    let prompts: Prompts = Arc::default();
+    let seen = prompts.clone();
+    let mock: MockFn = Arc::new(move |system: &str, user: &str| {
+        seen.lock()
+            .unwrap()
+            .push((system.to_owned(), user.to_owned()));
+        Ok(if system.contains("chronicle of the day") {
+            json!({ "text": "The heroes triumphed." })
+        } else {
+            json!({ "title": "T", "story": "S.", "completion_story": "C.", "xp": 20 })
+        }
+        .to_string())
+    });
+    let api = Api::with_ai(Some(mock), AiConfig::default()).await;
+    let ((alice, _), (bob, _)) = api.party_of_two().await;
+    api.call(
+        Method::PATCH,
+        "/api/v1/me",
+        Some(&bob),
+        Some(json!({ "locale": "de" })),
+    )
+    .await;
+    let (status, party) = api
+        .call(
+            Method::PATCH,
+            "/api/v1/party",
+            Some(&alice),
+            Some(json!({ "chronicle": { "time": "00:00" } })),
+        )
+        .await;
+    assert_eq!(
+        (status, party["chronicle"].clone()),
+        (
+            StatusCode::OK,
+            json!({ "time": "00:00", "when_empty": "encourage" })
+        )
+    );
+
+    let quest = api
+        .quest(&alice, json!({ "title": "Dishes", "difficulty": "easy" }))
+        .await;
+    let id = quest["id"].as_str().unwrap();
+    api.settled(&alice, id).await;
+    api.post(
+        &format!("/api/v1/quests/{id}/complete"),
+        Some(&alice),
+        json!({ "helper_ids": [] }),
+    )
+    .await;
+
+    // One chronicle per language; a second run (e.g. after a restart) writes nothing.
+    let now = jiff::Timestamp::now();
+    assert_eq!(chronicle::run_due(&api.state, now).await.unwrap(), 2);
+    assert_eq!(chronicle::run_due(&api.state, now).await.unwrap(), 0);
+    let chronicle_prompts: Vec<_> = prompts
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|p| p.0.contains("chronicle of the day"))
+        .cloned()
+        .collect();
+    assert_eq!(chronicle_prompts.len(), 2);
+    assert!(
+        chronicle_prompts
+            .iter()
+            .any(|p| p.0.contains("BCP 47 tag `de`"))
+    );
+    assert!(
+        chronicle_prompts[0].1.contains("\"name\":\"alice\"")
+            && chronicle_prompts[0].1.contains("\"xp\":20")
+    );
+    let (_, list) = api.get("/api/v1/party/chronicles", &bob).await;
+    assert_eq!(list["items"][0]["locale"], "de", "{list}");
+    assert_eq!(list["items"][0]["day"], json!(local_day(0)));
+    assert_eq!(list["items"][0]["text"], "The heroes triumphed.");
+
+    // Without AI: template texts; an empty day either encourages or is skipped.
+    let api = Api::new().await;
+    let ((alice, _), _) = api.party_of_two().await;
+    api.call(
+        Method::PATCH,
+        "/api/v1/party",
+        Some(&alice),
+        Some(json!({ "chronicle": { "time": "00:00", "when_empty": "skip" } })),
+    )
+    .await;
+    assert_eq!(
+        chronicle::run_due(&api.state, jiff::Timestamp::now())
+            .await
+            .unwrap(),
+        1
+    );
+    let (_, list) = api.get("/api/v1/party/chronicles", &alice).await;
+    assert_eq!(list["items"], json!([]));
+    let (status, err) = api
+        .call(
+            Method::PATCH,
+            "/api/v1/party",
+            Some(&alice),
+            Some(json!({ "chronicle": { "time": "25:00" } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{err}");
+
+    let api = Api::new().await;
+    let ((alice, _), (bob, _)) = api.party_of_two().await;
+    api.call(
+        Method::PATCH,
+        "/api/v1/party",
+        Some(&alice),
+        Some(json!({ "chronicle": { "time": "00:00" } })),
+    )
+    .await;
+    let quest = api
+        .quest(&alice, json!({ "title": "Dishes", "difficulty": "easy" }))
+        .await;
+    let id = quest["id"].as_str().unwrap();
+    api.post(
+        &format!("/api/v1/quests/{id}/complete"),
+        Some(&alice),
+        json!({ "helper_ids": [bob_id(&api, &bob).await] }),
+    )
+    .await;
+    chronicle::run_due(&api.state, jiff::Timestamp::now())
+        .await
+        .unwrap();
+    let (_, list) = api.get("/api/v1/party/chronicles", &alice).await;
+    let text = list["items"][0]["text"].as_str().unwrap();
+    assert!(
+        text.contains("alice, bob") && text.contains("One quest"),
+        "{text}"
+    );
+    let (status, preview) = api
+        .post(
+            "/api/v1/party/style/preview-chronicle",
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        (status, preview["source"].clone()),
+        (StatusCode::OK, json!("fallback"))
+    );
+}
+
+async fn bob_id(api: &Api, token: &str) -> String {
+    let (_, me) = api.get("/api/v1/me", token).await;
+    me["user_id"].as_str().unwrap().to_owned()
 }

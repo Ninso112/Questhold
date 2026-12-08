@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT day AS \"day!\", locale AS \"locale!\", text AS \"text!\", source AS \"source!\", created_at AS \"created_at!\"\n           FROM (SELECT *, ROW_NUMBER() OVER (\n                     PARTITION BY day ORDER BY locale = ?1 DESC, locale = 'en' DESC, locale) AS rank\n                 FROM chronicles\n                 WHERE party_id = ?2 AND source != 'skipped' AND (?3 IS NULL OR day < ?3))\n           WHERE rank = 1 ORDER BY day DESC LIMIT ?4",
+  "describe": {
+    "columns": [
+      {
+        "name": "day!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chronicles",
+            "name": "day"
+          }
+        }
+      },
+      {
+        "name": "locale!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chronicles",
+            "name": "locale"
+          }
+        }
+      },
+      {
+        "name": "text!",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chronicles",
+            "name": "text"
+          }
+        }
+      },
+      {
+        "name": "source!",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chronicles",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "name": "created_at!",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "chronicles",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "5e0afaf0c5af5350ac14ba1592c2760dea9ef61278397354ee934f8a85fefa31"
+}

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT due_date, due_time FROM quests WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "due_date",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_date"
+          }
+        }
+      },
+      {
+        "name": "due_time",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_time"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "2daf70eeaa93ce7cbe7b331b9662df147c358076c775c82a4393c5470d0ed8cc"
+}

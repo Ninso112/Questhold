@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quest_series SET streak = ?, best_streak = MAX(best_streak, ?) WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "84ca291545653677f67726b84837bf00becbb202f82a71f27741239435ebdf31"
+}

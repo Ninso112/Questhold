@@ -21,7 +21,9 @@ use crate::{
     error::{AppError, AppResult, Json, OptionalJson, Query},
     game::{self, Difficulty},
     me::nullable,
-    new_id, time,
+    new_id,
+    recurrence::Rule,
+    series, time,
 };
 
 const DEFAULT_LIMIT: i64 = 50;
@@ -92,10 +94,12 @@ async fn load_quest(
     quest_id: &str,
 ) -> AppResult<Value> {
     let q = sqlx::query!(
-        "SELECT id, title, description, difficulty, xp_reward, assignee_id, accepted_by, due_date, due_time, due_at,
-                status, story_status, story_title, story_text, completion_story, story_locale,
-                created_by, created_at, updated_at
-         FROM quests WHERE id = ? AND party_id = ?",
+        r#"SELECT q.id, q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by,
+                  q.due_date, q.due_time, q.due_at, q.status, q.story_status, q.story_title, q.story_text,
+                  q.completion_story, q.story_locale, q.created_by, q.created_at, q.updated_at, q.series_id,
+                  s.rrule AS "rrule?", s.active AS "active?", s.streak AS "streak?", s.best_streak AS "best_streak?"
+           FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id
+           WHERE q.id = ? AND q.party_id = ?"#,
         quest_id,
         party_id
     )
@@ -122,8 +126,11 @@ async fn load_quest(
         "status": q.status,
         "story_status": q.story_status,
         "story": story,
-        "series_id": null,
-        "recurrence": null,
+        "series_id": q.series_id,
+        "recurrence": match (q.rrule, q.active) {
+            (Some(rrule), Some(1)) => json!({ "rrule": rrule, "streak": q.streak, "best_streak": q.best_streak }),
+            _ => Value::Null,
+        },
         "completion": completion_json(conn, &q.id).await?,
         "created_by": q.created_by,
         "created_at": q.created_at,
@@ -161,7 +168,7 @@ fn decode_cursor(cursor: &str) -> AppResult<(String, String)> {
         .ok_or_else(|| AppError::invalid("cursor", "invalid"))
 }
 
-fn check_limit(limit: Option<i64>) -> AppResult<i64> {
+pub(crate) fn check_limit(limit: Option<i64>) -> AppResult<i64> {
     let limit = limit.unwrap_or(DEFAULT_LIMIT);
     if (1..=MAX_LIMIT).contains(&limit) {
         Ok(limit)
@@ -171,7 +178,7 @@ fn check_limit(limit: Option<i64>) -> AppResult<i64> {
 }
 
 /// Turns `limit + 1` fetched rows into a page and its next cursor.
-fn page<T>(
+pub(crate) fn page<T>(
     mut rows: Vec<T>,
     limit: i64,
     cursor_of: impl Fn(&T) -> String,
@@ -329,7 +336,28 @@ struct QuestCreate {
     assignee_id: Option<String>,
     due_date: Option<String>,
     due_time: Option<String>,
-    recurrence: Option<Value>,
+    recurrence: Option<RecurrenceInput>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RecurrenceInput {
+    rrule: String,
+}
+
+/// Parses a recurrence; it needs a due date (the first occurrence).
+fn parse_recurrence(input: &RecurrenceInput, due_date: Option<&str>) -> AppResult<Rule> {
+    if due_date.is_none() {
+        return Err(AppError::invalid("recurrence", "requires_due_date"));
+    }
+    Rule::parse(&input.rrule).map_err(|reason| AppError::invalid("recurrence", reason))
+}
+
+/// The first occurrence on or after `due_date` (a weekly rule may skip the given day).
+fn first_occurrence(rule: &Rule, due_date: &str) -> String {
+    due_date
+        .parse()
+        .map_or_else(|_| due_date.to_owned(), |d| rule.first(d).to_string())
 }
 
 async fn create_quest(
@@ -342,10 +370,15 @@ async fn create_quest(
     let description = validate_description(req.description.as_deref())?;
     let difficulty = parse_difficulty(&req.difficulty)?;
     validate_due(req.due_date.as_deref(), req.due_time.as_deref())?;
-    if req.recurrence.as_ref().is_some_and(|r| !r.is_null()) {
-        // Recurring quests arrive in phase 5 (quest series + scheduler).
-        return Err(AppError::invalid("recurrence", "not_supported_yet"));
-    }
+    let rule = req
+        .recurrence
+        .as_ref()
+        .map(|r| parse_recurrence(r, req.due_date.as_deref()))
+        .transpose()?;
+    let due_date = match (&rule, &req.due_date) {
+        (Some(rule), Some(date)) => Some(first_occurrence(rule, date)),
+        _ => req.due_date.clone(),
+    };
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     if let Some(assignee) = &req.assignee_id
         && !is_member(&mut *tx, party_id, assignee).await?
@@ -353,27 +386,31 @@ async fn create_quest(
         return Err(AppError::invalid("assignee_id", "not_a_member"));
     }
     let tz = party_time_zone(&mut tx, party_id).await?;
-    let due_at = req
-        .due_date
+    let due_at = due_date
         .as_deref()
         .and_then(|d| time::due_at(d, req.due_time.as_deref(), &tz));
+    let series_id = match (&rule, &due_date) {
+        (Some(rule), Some(start)) => Some(series::create(&mut tx, party_id, rule, start).await?),
+        _ => None,
+    };
     let id = new_id();
     let now = time::now_str();
     let xp_reward = difficulty.xp_range().2;
     let difficulty = difficulty.as_str();
     sqlx::query!(
-        "INSERT INTO quests (id, party_id, created_by, title, description, difficulty, xp_reward, assignee_id,
-                             due_date, due_time, due_at, status, story_status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?)",
+        "INSERT INTO quests (id, party_id, series_id, created_by, title, description, difficulty, xp_reward,
+                             assignee_id, due_date, due_time, due_at, status, story_status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?)",
         id,
         party_id,
+        series_id,
         user.id,
         title,
         description,
         difficulty,
         xp_reward,
         req.assignee_id,
-        req.due_date,
+        due_date,
         req.due_time,
         due_at,
         now,
@@ -420,6 +457,9 @@ struct QuestUpdate {
     due_date: Option<Option<String>>,
     #[serde(default, deserialize_with = "nullable")]
     due_time: Option<Option<String>>,
+    /// `null` ends the series; an object starts or changes it.
+    #[serde(default, deserialize_with = "nullable")]
+    recurrence: Option<Option<RecurrenceInput>>,
 }
 
 /// Loads an open quest for changing it; 404 if missing, 409 if completed.
@@ -430,8 +470,10 @@ async fn open_quest(
 ) -> AppResult<OpenQuest> {
     let q = sqlx::query_as!(
         OpenQuest,
-        "SELECT title, description, difficulty, xp_reward, assignee_id, accepted_by, due_date, due_time, status
-         FROM quests WHERE id = ? AND party_id = ?",
+        r#"SELECT q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by, q.due_date,
+                  q.due_time, q.status, s.id AS "series_id?"
+           FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id AND s.active = 1
+           WHERE q.id = ? AND q.party_id = ?"#,
         quest_id,
         party_id
     )
@@ -454,6 +496,8 @@ struct OpenQuest {
     due_date: Option<String>,
     due_time: Option<String>,
     status: String,
+    /// The active series this quest is the current occurrence of.
+    series_id: Option<String>,
 }
 
 async fn update_quest(
@@ -468,7 +512,8 @@ async fn update_quest(
         && req.difficulty.is_none()
         && req.assignee_id.is_none()
         && req.due_date.is_none()
-        && req.due_time.is_none();
+        && req.due_time.is_none()
+        && req.recurrence.is_none();
     if empty {
         return Err(AppError::invalid("body", "empty"));
     }
@@ -511,6 +556,19 @@ async fn update_quest(
         req.due_time.unwrap_or(q.due_time)
     };
     validate_due(due_date.as_deref(), due_time.as_deref())?;
+    // A series is anchored at its current due date: moving the date moves the series.
+    let rule = match &req.recurrence {
+        Some(Some(r)) => Some(parse_recurrence(r, due_date.as_deref())?),
+        Some(None) => None,
+        None if q.series_id.is_some() && due_date.is_none() => {
+            return Err(AppError::invalid("due_date", "required_by_recurrence"));
+        }
+        None => None,
+    };
+    let due_date = match (&rule, due_date) {
+        (Some(rule), Some(date)) => Some(first_occurrence(rule, &date)),
+        (_, date) => date,
+    };
     let tz = party_time_zone(&mut tx, party_id).await?;
     let due_at = due_date
         .as_deref()
@@ -540,6 +598,40 @@ async fn update_quest(
     )
     .execute(&mut *tx)
     .await?;
+    match (&rule, &q.series_id, &due_date) {
+        (Some(rule), Some(id), Some(start)) => {
+            let rrule = rule.to_rrule();
+            sqlx::query!(
+                "UPDATE quest_series SET rrule = ?, dtstart = ? WHERE id = ?",
+                rrule,
+                start,
+                id
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        (Some(rule), None, Some(start)) => {
+            let id = series::create(&mut tx, party_id, rule, start).await?;
+            sqlx::query!("UPDATE quests SET series_id = ? WHERE id = ?", id, quest_id)
+                .execute(&mut *tx)
+                .await?;
+        }
+        (None, Some(id), _) if matches!(req.recurrence, Some(None)) => {
+            sqlx::query!("UPDATE quest_series SET active = 0 WHERE id = ?", id)
+                .execute(&mut *tx)
+                .await?;
+        }
+        (None, Some(id), Some(start)) => {
+            sqlx::query!(
+                "UPDATE quest_series SET dtstart = ? WHERE id = ?",
+                start,
+                id
+            )
+            .execute(&mut *tx)
+            .await?;
+        }
+        _ => {}
+    }
     let quest = load_quest(&mut tx, party_id, &quest_id).await?;
     tx.commit().await?;
     if retell {
@@ -555,7 +647,13 @@ async fn delete_quest(
 ) -> AppResult<StatusCode> {
     let party_id = user.party()?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
-    open_quest(&mut tx, party_id, &quest_id).await?;
+    let q = open_quest(&mut tx, party_id, &quest_id).await?;
+    // Deleting the current occurrence ends the series (it would have no open quest).
+    if let Some(id) = &q.series_id {
+        sqlx::query!("UPDATE quest_series SET active = 0 WHERE id = ?", id)
+            .execute(&mut *tx)
+            .await?;
+    }
     sqlx::query!("DELETE FROM quests WHERE id = ?", quest_id)
         .execute(&mut *tx)
         .await?;
@@ -678,13 +776,16 @@ async fn complete_quest(
     )
     .execute(&mut *tx)
     .await?;
+    let next = series::on_completed(&mut tx, &quest_id).await?;
+    let streak = next.as_ref().map(|(streak, _)| *streak);
     auth::add_activity(
         &mut tx,
         party_id,
         &user.id,
         "quest_completed",
         Some(&quest_id),
-        json!({ "title": q.title, "story_title": q.story_title, "xp": q.xp_reward, "helper_ids": helpers }),
+        json!({ "title": q.title, "story_title": q.story_title, "xp": q.xp_reward, "helper_ids": helpers,
+                "streak": streak }),
     )
     .await?;
 
@@ -730,6 +831,9 @@ async fn complete_quest(
     }
     let completion = completion_json(&mut tx, &quest_id).await?;
     tx.commit().await?;
+    if let Some((_, Some(pending))) = next {
+        crate::story::spawn(&state, pending);
+    }
     Ok((StatusCode::CREATED, axum::Json(completion)).into_response())
 }
 

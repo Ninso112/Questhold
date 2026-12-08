@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET due_date = ?, accepted_by = NULL, updated_at = ?\n             WHERE id = ? AND status = 'open' AND due_date = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "5a258fb2d29c969ab83dd799eca751e99df1335c3e47dd5219dd900cca19854c"
+}

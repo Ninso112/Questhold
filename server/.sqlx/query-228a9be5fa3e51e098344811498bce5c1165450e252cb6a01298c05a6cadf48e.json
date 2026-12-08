@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT s.id AS \"id!\", s.rrule, s.dtstart, s.streak, q.due_date AS \"due_date!\", p.time_zone\n           FROM quests q JOIN quest_series s ON s.id = q.series_id JOIN parties p ON p.id = q.party_id\n           WHERE q.id = ? AND s.active = 1 AND q.due_date IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "rrule",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "rrule"
+          }
+        }
+      },
+      {
+        "name": "dtstart",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "dtstart"
+          }
+        }
+      },
+      {
+        "name": "streak",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "streak"
+          }
+        }
+      },
+      {
+        "name": "due_date!",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_date"
+          }
+        }
+      },
+      {
+        "name": "time_zone",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "time_zone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "228a9be5fa3e51e098344811498bce5c1165450e252cb6a01298c05a6cadf48e"
+}

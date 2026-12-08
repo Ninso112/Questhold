@@ -40,11 +40,12 @@ pub fn routes() -> Router<AppState> {
         .route("/invites", get(list_invites).post(create_invite))
         .route("/invites/{invite_id}", delete(revoke_invite))
         .nest("/style", crate::style::routes())
+        .nest("/chronicles", crate::chronicle::routes())
 }
 
 pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Value> {
     let party = sqlx::query!(
-        "SELECT id, name, time_zone, created_at FROM parties WHERE id = ?",
+        "SELECT id, name, time_zone, chronicle_time, chronicle_when_empty, created_at FROM parties WHERE id = ?",
         party_id
     )
     .fetch_optional(db)
@@ -71,6 +72,7 @@ pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Valu
         "id": party.id,
         "name": party.name,
         "time_zone": party.time_zone,
+        "chronicle": { "time": party.chronicle_time, "when_empty": party.chronicle_when_empty },
         "members": members,
         "created_at": party.created_at,
     }))
@@ -228,6 +230,14 @@ async fn create_party(
 struct PartyUpdate {
     name: Option<String>,
     time_zone: Option<String>,
+    chronicle: Option<ChronicleSettings>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChronicleSettings {
+    time: Option<String>,
+    when_empty: Option<String>,
 }
 
 async fn update_party(
@@ -236,8 +246,26 @@ async fn update_party(
     Json(req): Json<PartyUpdate>,
 ) -> AppResult<impl IntoResponse> {
     let party_id = user.admin_party()?;
-    if req.name.is_none() && req.time_zone.is_none() {
+    if req.name.is_none() && req.time_zone.is_none() && req.chronicle.is_none() {
         return Err(AppError::invalid("body", "empty"));
+    }
+    let chronicle = req.chronicle.unwrap_or(ChronicleSettings {
+        time: None,
+        when_empty: None,
+    });
+    if chronicle
+        .time
+        .as_deref()
+        .is_some_and(|t| !time::valid_time(t))
+    {
+        return Err(AppError::invalid("chronicle.time", "invalid"));
+    }
+    if chronicle
+        .when_empty
+        .as_deref()
+        .is_some_and(|w| !matches!(w, "encourage" | "skip"))
+    {
+        return Err(AppError::invalid("chronicle.when_empty", "invalid"));
     }
     let name = req.name.as_deref().map(validate_party_name).transpose()?;
     if let Some(tz) = &req.time_zone {
@@ -249,6 +277,15 @@ async fn update_party(
             .execute(&mut *tx)
             .await?;
     }
+    sqlx::query!(
+        "UPDATE parties SET chronicle_time = COALESCE(?, chronicle_time),
+                            chronicle_when_empty = COALESCE(?, chronicle_when_empty) WHERE id = ?",
+        chronicle.time,
+        chronicle.when_empty,
+        party_id
+    )
+    .execute(&mut *tx)
+    .await?;
     if let Some(tz) = &req.time_zone {
         sqlx::query!(
             "UPDATE parties SET time_zone = ? WHERE id = ?",
