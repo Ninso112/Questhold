@@ -12,6 +12,7 @@ path = [
   "api/**",
   "server/.sqlx/**",
   "android/**/*.png",
+  "docs/screenshots/*.png",
   "android/**/*.webp",
   "android/**/*.json",
   "android/gradle/wrapper/gradle-wrapper.properties",
