@@ -34,5 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   quests, completions, level-ups and the evening chronicle, each with its own Android channel and
   switch in the profile. Pushes through Firebase Cloud Messaging when the server and the APK are
   configured for it, otherwise the app polls in the background; device registration API.
+- `installer.sh`: guided server setup on Debian/Ubuntu, Fedora and Arch (native with a hardened
+  systemd unit and checksum-verified binary, or Docker Compose), free-port detection, DNS check,
+  Caddy with HTTPS or a snippet for an existing nginx/Caddy, firewall, generated secrets, AI and
+  Firebase settings, first admin account; update with database backup and rollback, uninstall,
+  unattended mode, English and German. Tested in containers in CI.
 - Nightly workflow: a signed release APK of every `main` commit under the `nightly` tag; CodeQL
   analysis for Rust and the workflows; Compose UI tests on an emulator on `main`.

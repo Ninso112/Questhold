@@ -42,7 +42,24 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for build, test and lint commands.
 
 ## Self-hosting
 
-A guided installer and Docker images will follow before the first release.
+On a fresh Debian, Ubuntu, Fedora or Arch server, the installer sets up everything: the server
+(native with systemd, or Docker Compose), HTTPS with Caddy, the firewall and the first admin.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Ninso112/Questhold/main/installer.sh | sudo bash
+```
+
+Safer: download it from a release with its checksum, check it, read it, then run it.
+
+```sh
+base=https://github.com/Ninso112/Questhold/releases/latest/download   # before v0.1.0: …/download/nightly
+curl -fsSLO "$base/installer.sh" -O "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS
+less installer.sh
+sudo bash installer.sh
+```
+
+Updates, uninstalling and unattended installs: see [docs/installer.md](docs/installer.md).
 
 ## License
 

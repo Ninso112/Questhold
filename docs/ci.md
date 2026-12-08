@@ -9,7 +9,8 @@ the version as a comment; Dependabot keeps them up to date.
 | `ci-android.yml` | pull requests, pushes to `main` (changes under `android/`) | wrapper validation, translation check, ktlint, detekt, unit tests, Android Lint (SARIF), debug APK artifact (14 days); Compose UI tests on an emulator on `main` only |
 | `ci-repo.yml` | pull requests, pushes to `main` | ShellCheck, REUSE, OpenAPI lint, gitleaks, Conventional Commits PR title |
 | `codeql.yml` | pull requests, pushes to `main`, weekly | CodeQL for Rust and the workflows; Kotlin follows once CodeQL supports Kotlin 2.5 (it stops below 2.4.30) |
-| `nightly.yml` | pushes to `main` that touch `android/`, manually | signed release APK, published as pre-release under the fixed `nightly` tag |
+| `ci-installer.yml` | pull requests, pushes to `main` (changes to `installer.sh` or `server/`) | `installer.sh --unattended` in systemd containers (Debian, Ubuntu, Fedora, Arch) and in Docker mode on the runner: install, health check, first admin, update, uninstall |
+| `nightly.yml` | pushes to `main` that touch `android/` or `server/`, manually | signed release APK, server binaries (x86_64, aarch64) with `SHA256SUMS` as pre-release under the fixed `nightly` tag; image `ghcr.io/<owner>/questhold-server:nightly` |
 
 Jobs skipped by a path filter count as successful, so a documentation-only change still passes
 every required check.
@@ -20,6 +21,8 @@ The nightly APK has `versionName` `<latest tag>-nightly+<short SHA>` (`0.0.0` be
 tag) and the workflow run number as `versionCode`, so each nightly installs over the previous one.
 The `nightly` release and tag are replaced on every run; the latest APK is always at
 `https://github.com/Ninso112/Questhold/releases/download/nightly/questhold-nightly.apk`.
+The same release carries the server binaries the installer uses with `QUESTHOLD_VERSION=nightly`.
+The installer test only uses path filters on the workflow itself (it is not a required check).
 
 Without the signing secrets (for example in a fork) the workflow builds a debug APK and keeps it
 as a workflow artifact instead of publishing a release.
