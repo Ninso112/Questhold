@@ -1,0 +1,22 @@
+version = 1
+
+# Files that cannot carry an SPDX header themselves.
+[[annotations]]
+path = [
+  "**/*.md",
+  "**/Cargo.lock",
+  "**/.dockerignore",
+  ".gitignore",
+  "**/.gitignore",
+  ".github/**",
+  "api/**",
+  "android/**/*.png",
+  "android/**/*.webp",
+  "android/**/*.json",
+  "android/gradle/wrapper/**",
+  "android/gradlew",
+  "android/gradlew.bat",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Questhold contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"

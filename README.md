@@ -1,1 +1,47 @@
 # Questhold
+
+[![Server CI](https://github.com/Ninso112/Questhold/actions/workflows/ci-server.yml/badge.svg)](https://github.com/Ninso112/Questhold/actions/workflows/ci-server.yml)
+[![Android CI](https://github.com/Ninso112/Questhold/actions/workflows/ci-android.yml/badge.svg)](https://github.com/Ninso112/Questhold/actions/workflows/ci-android.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+
+**An AI-powered to-do RPG for households.** Add your chores, and Questhold turns them into
+quests with short, funny stories. Complete quests, earn XP, level up, and see how the rest of
+your party is doing.
+
+> Status: early development. Nothing to install yet.
+
+## Features (planned for v0.1)
+
+- One-off and recurring tasks, turned into quests by an AI storyteller
+- XP, levels, titles and streaks for every household member
+- Shared party with invite codes, activity feed and a nightly "Chronicle of the Day"
+- Configurable narration style (presets or your own instructions)
+- Push notifications, offline support, Material 3 Expressive Android app
+- Self-hosted server (Rust, SQLite) with a one-command installer
+- English and German, easy to add more languages
+
+## Screenshots
+
+_Coming soon._
+
+## Repository layout
+
+| Path       | Contents                                      |
+|------------|-----------------------------------------------|
+| `server/`  | Backend (Rust, Axum, SQLx, SQLite)            |
+| `android/` | Android client (Kotlin, Jetpack Compose)      |
+| `api/`     | OpenAPI specification, the API contract       |
+| `docs/`    | Architecture, decisions (ADRs), guides        |
+
+## Building
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for build, test and lint commands.
+
+## Self-hosting
+
+A guided installer and Docker images will follow before the first release.
+
+## License
+
+Questhold is free software, licensed under the
+[GNU General Public License v3.0 or later](LICENSE).

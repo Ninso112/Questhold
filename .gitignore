@@ -1,0 +1,28 @@
+# Rust
+target/
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+google-services.json
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Secrets and local config
+.env
+*.env
+!.env.example
+firebase-service-account*.json
+
+# IDEs and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.swp
