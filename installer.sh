@@ -313,7 +313,7 @@ ensure_commands() {
       *) packages+=(docker-compose) ;;
     esac
   fi
-  [[ ${#packages[@]} -eq 0 ]] && return
+  [[ ${#packages[@]} -eq 0 ]] && return 0
   info packages "${packages[*]}"
   confirm continue y || die aborted
   install_packages "${packages[@]}"
@@ -646,7 +646,7 @@ PROXY=none
 running() { has_systemd && systemctl is-active --quiet "$1" 2>/dev/null; }
 
 setup_proxy() {
-  [[ -z $DOMAIN ]] && return
+  [[ -z $DOMAIN ]] && return 0
   local snippet
   if running nginx; then
     warn proxy_existing nginx
@@ -695,7 +695,7 @@ EOF
 
 setup_firewall() {
   local ports
-  if [[ -n $DOMAIN ]]; then ports="80/tcp 443/tcp"; elif [[ $LISTEN == lan ]]; then ports="$PORT/tcp"; else return; fi
+  if [[ -n $DOMAIN ]]; then ports="80/tcp 443/tcp"; elif [[ $LISTEN == lan ]]; then ports="$PORT/tcp"; else return 0; fi
   local want=${QUESTHOLD_FIREWALL:-yes} p
   if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
     if [[ $want == yes ]] && confirm firewall y ufw "$ports"; then
