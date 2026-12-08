@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Questhold contributors
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="app_name" translatable="false">Questhold</string>
+    <string name="welcome_title">Welcome, hero!</string>
+    <string name="welcome_body">Your household quests will appear here soon.</string>
+</resources>

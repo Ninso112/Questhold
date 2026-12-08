@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Questhold contributors
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="welcome_title">Willkommen, Held!</string>
+    <string name="welcome_body">Hier erscheinen bald die Quests eures Haushalts.</string>
+</resources>
