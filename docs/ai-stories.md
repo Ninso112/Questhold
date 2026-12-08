@@ -53,6 +53,16 @@ Each new quest, each change of a quest's title or description, each preview and 
 On top of that a party can make at most 20 requests per minute. Over a limit, quests get template
 stories and previews are refused until the limit resets.
 
+## Nightly chronicle
+
+Every evening at the party's `chronicle.time` (default 20:00, party time zone) the server writes
+"the chronicle of the day": one or two sentences about what each hero finished, in the party's
+narrative style, once per language spoken in the party. The prompt
+([`server/prompts/chronicle.v1.md`](../server/prompts/chronicle.v1.md)) gets only a compact summary
+(quest titles, XP, helping, streaks, level-ups), never the whole stories. Each chronicle counts as one
+AI request; without AI it is a template from `server/locales/*/stories.ftl`. On a day without
+finished quests the party gets a playful sentence or, with `when_empty: skip`, nothing.
+
 ## Narrative style
 
 The prompt has a fixed part (output format, XP rules, language, lengths, safety rules) and a style

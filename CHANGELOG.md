@@ -17,3 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI quest stories with Anthropic or any OpenAI-compatible endpoint (OpenRouter, Ollama, …),
   generated in the background with retries, validation, XP clamping, template fallback and daily
   limits; six narrative style presets, per-party styles with history, preview and retelling.
+- Recurring quests (RRULE subset: daily, weekly with weekdays, monthly, every N) with streaks; the
+  next occurrence appears on completion, missed ones are moved forward by the scheduler.
+- Nightly chronicle per party and language at a configurable local time, in the party's
+  narrative style, with template fallback, an optional skip on empty days, history and preview.

@@ -31,7 +31,7 @@ erDiagram
     quest_completion ||--|{ xp_award : grants
     user ||--o{ xp_award : earns
     quest_series |o--o{ quest : "generates occurrences"
-    party ||--o{ chronicle : "phase 5"
+    party ||--o{ chronicle : "nightly"
     user ||--o{ device : "phase 8"
     party ||--o{ party_style_version : "narrated in"
     party ||--o{ ai_usage : "counts AI requests"
@@ -40,6 +40,8 @@ erDiagram
         text id PK
         text name
         text time_zone "IANA, e.g. Europe/Berlin"
+        text chronicle_time "local HH:MM, default 20:00"
+        text chronicle_when_empty "encourage | skip"
         text created_at
     }
     user {
@@ -121,9 +123,19 @@ erDiagram
     quest_series {
         text id PK
         text party_id FK
-        text rrule "RFC 5545 subset"
-        text dtstart "local date"
-        text active
+        text rrule "RFC 5545 subset, canonical"
+        text dtstart "local date, anchor"
+        int active
+        int streak
+        int best_streak
+    }
+    chronicle {
+        text party_id PK
+        text day PK "party-local date"
+        text locale PK
+        text text "null if skipped"
+        text source "ai | fallback | skipped"
+        text created_at
     }
     activity {
         text id PK
@@ -174,8 +186,12 @@ erDiagram
   See [ADR 0005](decisions/0005-quest-completion-and-helpers.md).
 - `xp_reward` is set to the default of its difficulty on creation, so a quest is usable at once;
   the AI story may later adjust it within the range (server-side clamping).
-- Recurring tasks: a `quest_series` holds the RRULE and the template; the scheduler creates one `quest`
-  per occurrence (phase 5). Streaks live on the series.
+- Recurring tasks: a `quest_series` holds the RRULE (anchored at `dtstart`, the current due date).
+  An active series has exactly one open quest, its current occurrence. Completing it creates the next
+  occurrence as a copy (story included) and grows `streak`; if it is still open when a later
+  occurrence is due, the scheduler moves it there and resets `streak`. Ending the series or deleting
+  the current occurrence sets `active = 0`; completed occurrences keep their `series_id`.
+  See [ADR 0008](decisions/0008-recurring-quests-and-chronicle.md).
 
 ### Stories and styles
 
@@ -186,6 +202,13 @@ erDiagram
 - `party_style_version` is append-only: the newest row is the party's style; a row without preset
   means "server default". See [AI stories](ai-stories.md) and
   [ADR 0007](decisions/0007-ai-stories.md).
+
+### Nightly chronicle
+
+- One `chronicle` row per party, party-local day and language spoken in the party; the primary key
+  makes the scheduler job idempotent across restarts. It summarises the day's `xp_award`s per
+  hero (quest titles, XP, helping, streaks, level-ups), never whole stories.
+- `skipped` rows (empty day with `chronicle_when_empty = skip`) only mark the day as done.
 
 ### Feed
 
