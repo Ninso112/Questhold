@@ -10,6 +10,7 @@ path = [
   "**/.gitignore",
   ".github/**",
   "api/**",
+  "server/.sqlx/**",
   "android/**/*.png",
   "android/**/*.webp",
   "android/**/*.json",

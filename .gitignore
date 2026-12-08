@@ -26,3 +26,8 @@ firebase-service-account*.json
 .vscode/
 .DS_Store
 *.swp
+
+# Server development database
+server/*.db
+server/*.db-shm
+server/*.db-wal
