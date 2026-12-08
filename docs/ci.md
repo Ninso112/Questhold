@@ -8,7 +8,7 @@ the version as a comment; Dependabot keeps them up to date.
 | `ci-server.yml` | pull requests, pushes to `main` (changes under `server/`) | fmt, clippy, tests, `cargo deny`, sqlx metadata check, static musl builds (x86_64, aarch64), Docker build |
 | `ci-android.yml` | pull requests, pushes to `main` (changes under `android/`) | wrapper validation, translation check, ktlint, detekt, unit tests, Android Lint (SARIF), debug APK artifact (14 days); Compose UI tests on an emulator on `main` only |
 | `ci-repo.yml` | pull requests, pushes to `main` | ShellCheck, REUSE, OpenAPI lint, gitleaks, Conventional Commits PR title |
-| `codeql.yml` | pull requests, pushes to `main`, weekly | CodeQL for Kotlin/Java, Rust and the workflows |
+| `codeql.yml` | pull requests, pushes to `main`, weekly | CodeQL for Rust and the workflows; Kotlin follows once CodeQL supports Kotlin 2.5 (it stops below 2.4.30) |
 | `nightly.yml` | pushes to `main` that touch `android/`, manually | signed release APK, published as pre-release under the fixed `nightly` tag |
 
 Jobs skipped by a path filter count as successful, so a documentation-only change still passes
@@ -68,7 +68,7 @@ These checks should be required on `main`:
 - `server-check`, `deny`, `build (x86_64-unknown-linux-musl)`, `build (aarch64-unknown-linux-musl)`, `docker`
 - `android-check`
 - `shellcheck`, `reuse`, `openapi`, `gitleaks`, `pr-title`
-- `analyze (java-kotlin)`, `analyze (rust)`, `analyze (actions)`
+- `analyze (rust)`, `analyze (actions)`
 
 To set them up with `gh`:
 
@@ -81,7 +81,7 @@ gh api -X PUT repos/Ninso112/Questhold/branches/main/protection --input - <<'JSO
       "server-check", "deny", "build (x86_64-unknown-linux-musl)",
       "build (aarch64-unknown-linux-musl)", "docker", "android-check",
       "shellcheck", "reuse", "openapi", "gitleaks", "pr-title",
-      "analyze (java-kotlin)", "analyze (rust)", "analyze (actions)"
+      "analyze (rust)", "analyze (actions)"
     ]
   },
   "enforce_admins": false,

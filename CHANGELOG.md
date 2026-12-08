@@ -31,4 +31,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Offline cache (Room) for quests, profile, feed and chronicles; quests completed offline are
   queued and sent by WorkManager once the device is online again.
 - Nightly workflow: a signed release APK of every `main` commit under the `nightly` tag; CodeQL
-  analysis for Kotlin, Rust and the workflows; Compose UI tests on an emulator on `main`.
+  analysis for Rust and the workflows; Compose UI tests on an emulator on `main`.
