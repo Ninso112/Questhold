@@ -39,5 +39,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Caddy with HTTPS or a snippet for an existing nginx/Caddy, firewall, generated secrets, AI and
   Firebase settings, first admin account; update with database backup and rollback, uninstall,
   unattended mode, English and German. Tested in containers in CI.
-- Nightly workflow: a signed release APK of every `main` commit under the `nightly` tag; CodeQL
-  analysis for Rust and the workflows; Compose UI tests on an emulator on `main`.
+- In-app updates from GitHub releases: stable or nightly channel, release notes, download with
+  progress, SHA-256 check against the release's `SHA256SUMS`, installation through the package
+  installer (without a confirmation on Android 12+ where allowed), background checks on Wi-Fi,
+  optional automatic download; the app warns when it is too old for the server or the server is
+  too old for it.
+- Release workflow: every `main` commit as the `nightly` pre-release, every tag `vX.Y.Z` as a
+  release after all checks passed, with a signed APK, server binaries, `installer.sh`,
+  `SHA256SUMS`, build provenance, the CHANGELOG section as notes and the multi-arch image
+  `ghcr.io/ninso112/questhold-server`; CodeQL analysis for Rust and the workflows; Compose UI tests
+  on an emulator on `main`.
+- Documentation for self-hosting, app updates and releases; README screenshots recorded from the
+  real app (Robolectric and Roborazzi).
+
+### Fixed
+
+- The party list in the profile shows each member's name.
