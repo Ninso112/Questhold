@@ -39,6 +39,7 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/invites", get(list_invites).post(create_invite))
         .route("/invites/{invite_id}", delete(revoke_invite))
+        .nest("/style", crate::style::routes())
 }
 
 pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Value> {

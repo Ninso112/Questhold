@@ -392,6 +392,7 @@ async fn create_quest(
     .await?;
     let quest = load_quest(&mut tx, party_id, &id).await?;
     tx.commit().await?;
+    crate::story::spawn(&state, id);
     Ok((StatusCode::CREATED, axum::Json(quest)))
 }
 
@@ -473,6 +474,7 @@ async fn update_quest(
     }
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let q = open_quest(&mut tx, party_id, &quest_id).await?;
+    let old_text = (q.title.clone(), q.description.clone());
 
     let title = req
         .title
@@ -514,9 +516,13 @@ async fn update_quest(
         .as_deref()
         .and_then(|d| time::due_at(d, due_time.as_deref(), &tz));
     let now = time::now_str();
+    // A new title or description gets a new story.
+    let retell = (&title, &description) != (&old_text.0, &old_text.1);
     sqlx::query!(
         "UPDATE quests SET title = ?, description = ?, difficulty = ?, xp_reward = ?, assignee_id = ?, accepted_by = ?,
-                           due_date = ?, due_time = ?, due_at = ?, updated_at = ?
+                           due_date = ?, due_time = ?, due_at = ?, updated_at = ?,
+                           story_status = CASE WHEN ? THEN 'pending' ELSE story_status END,
+                           story_rev = story_rev + ?
          WHERE id = ?",
         title,
         description,
@@ -528,12 +534,17 @@ async fn update_quest(
         due_time,
         due_at,
         now,
+        retell,
+        retell,
         quest_id
     )
     .execute(&mut *tx)
     .await?;
     let quest = load_quest(&mut tx, party_id, &quest_id).await?;
     tx.commit().await?;
+    if retell {
+        crate::story::spawn(&state, quest_id);
+    }
     Ok(axum::Json(quest))
 }
 

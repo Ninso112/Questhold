@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Questhold contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Narrative style preset; see fantasy-parody.toml for the format.
+# Without [fallback.*] texts the default style's fallback texts are used.
+
+[name]
+en = "Sci-fi"
+de = "Sci-Fi"
+
+[description]
+en = "Missions aboard a starship with a slightly overdramatic onboard computer."
+de = "Missionen an Bord eines Raumschiffs mit leicht überdramatischem Bordcomputer."
+
+[style]
+text = """
+The household is the crew of a starship. Chores are missions, briefings or system alerts announced by a slightly overdramatic onboard computer. Rooms are decks, appliances are ship systems, dust is a space anomaly. Friendly, adventurous, a little nerdy.
+"""

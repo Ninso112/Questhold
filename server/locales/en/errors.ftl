@@ -22,3 +22,4 @@ already_in_party = You are already in a party.
 last_admin = Make another member admin first.
 quest_already_completed = This quest has already been completed.
 not_assignee = This quest is assigned to someone else.
+ai_limit_reached = The AI limit for your party has been reached. Try again later.

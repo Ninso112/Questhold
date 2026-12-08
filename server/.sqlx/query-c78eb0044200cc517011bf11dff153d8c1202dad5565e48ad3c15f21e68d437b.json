@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT preset_id, custom_instructions, custom_mode, created_by, created_at\n         FROM party_style_versions WHERE party_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "preset_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "party_style_versions",
+            "name": "preset_id"
+          }
+        }
+      },
+      {
+        "name": "custom_instructions",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "party_style_versions",
+            "name": "custom_instructions"
+          }
+        }
+      },
+      {
+        "name": "custom_mode",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "party_style_versions",
+            "name": "custom_mode"
+          }
+        }
+      },
+      {
+        "name": "created_by",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "party_style_versions",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "party_style_versions",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "c78eb0044200cc517011bf11dff153d8c1202dad5565e48ad3c15f21e68d437b"
+}

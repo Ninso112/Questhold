@@ -3,7 +3,7 @@
 
 use std::{io::IsTerminal, net::SocketAddr};
 
-use questhold_server::{AppState, app, auth, config::Config, connect};
+use questhold_server::{AppState, app, auth, config::Config, connect, story};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -37,14 +37,19 @@ async fn run() -> Result<(), String> {
         config.setup_code = Some(code);
     }
 
-    let bind = config.bind;
+    let state = AppState::new(db, config)?;
+    story::resume(&state)
+        .await
+        .map_err(|e| format!("resuming stories: {e}"))?;
+
+    let bind = state.config.bind;
     let listener = tokio::net::TcpListener::bind(bind)
         .await
         .map_err(|e| format!("bind {bind}: {e}"))?;
     tracing::info!(%bind, "questhold-server listening");
     axum::serve(
         listener,
-        app(AppState::new(db, config)).into_make_service_with_connect_info::<SocketAddr>(),
+        app(state).into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(async {
         let _ = tokio::signal::ctrl_c().await;

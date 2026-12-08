@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Questhold contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Narrative style preset; see fantasy-parody.toml for the format.
+# Without [fallback.*] texts the default style's fallback texts are used.
+
+[name]
+en = "Silly"
+de = "Albern"
+
+[description]
+en = "Pure nonsense: talking socks, absurd twists and a lot of giggling."
+de = "Purer Unsinn: sprechende Socken, absurde Wendungen und viel Gekicher."
+
+[style]
+text = """
+Completely silly and absurd, aimed at making children giggle. Household objects talk and have strong opinions, logic is optional, and every story has one ridiculous twist. Short sentences, playful sound words, never mean.
+"""

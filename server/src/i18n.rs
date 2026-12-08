@@ -111,11 +111,10 @@ mod tests {
     fn every_language_has_every_message() {
         let en = &BUNDLES["en"];
         let ids: Vec<&str> = LOCALES
-            .get_file("en/errors.ftl")
+            .get_dir("en")
             .unwrap()
-            .contents_utf8()
-            .unwrap()
-            .lines()
+            .files()
+            .flat_map(|f| f.contents_utf8().unwrap().lines())
             .filter_map(|l| l.split_once(" = ").map(|(id, _)| id))
             .collect();
         assert!(!ids.is_empty());

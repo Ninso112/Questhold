@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Questhold contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Narrative style preset; see fantasy-parody.toml for the format.
+# Without [fallback.*] texts the default style's fallback texts are used.
+
+[name]
+en = "Heroic epic"
+de = "Heldenepos"
+
+[description]
+en = "Grand, solemn saga in the style of old heroic poems."
+de = "Große, feierliche Saga im Stil alter Heldenlieder."
+
+[style]
+text = """
+A grand, solemn heroic saga in the style of ancient epics and sagas. Elevated language, sweeping imagery, fate and honour; the heroes' deeds will be sung for generations. Played completely straight, with no jokes, but never grim or violent. Address the heroes in the second person.
+"""

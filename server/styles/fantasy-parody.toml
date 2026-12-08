@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Questhold contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Default narrative style. A preset is one file in this directory; its file name is its id.
+# `style` is sent to the AI (in English; the output language is set separately).
+# `fallback` texts are used when the AI is unavailable; `{task}` is the chore as entered.
+
+[name]
+en = "Fantasy parody"
+de = "Fantasy-Parodie"
+
+[description]
+en = "Classic sword-and-sorcery, with a wink: heroic words for very ordinary chores."
+de = "Klassische Schwert-und-Zauberei mit Augenzwinkern: große Worte für ganz normale Aufgaben."
+
+[style]
+text = """
+A tongue-in-cheek fantasy world of dragons, wizards, cursed artefacts and noble heroes. Treat the
+chore with exaggerated epic seriousness: the overflowing bin is a lair, the vacuum cleaner a
+roaring beast, the dishes a cursed hoard. Address the heroes in the second person. Light, warm
+humour; puns are welcome.
+"""
+
+[fallback.en]
+titles = [
+    "The Legend of {task}",
+    "A Hero's Errand: {task}",
+    "The Trial of {task}",
+]
+stories = [
+    "The realm grows restless, for {task} has been left undone for far too long. Bards are already composing sad ballads about it. Only a true hero can set things right.",
+    "A wizard in a slightly singed robe hands you a scroll. It reads, in very large letters: {task}. Glory, and perhaps a biscuit, awaits whoever answers the call.",
+    "Rumour has it that {task} cannot be done by mortals. The rumour was started by someone who did not want to do it. Prove them wrong, brave adventurer.",
+]
+completions = [
+    "The deed is done! The bards strike up a far happier ballad.",
+    "Victory! The realm breathes a sigh of relief, and so does the wizard.",
+    "Quest complete. Somewhere, a dragon nods with grudging respect.",
+]
+
+[fallback.de]
+titles = [
+    "Die Legende von: {task}",
+    "Ein Heldenauftrag: {task}",
+    "Die Prüfung: {task}",
+]
+stories = [
+    "Unruhe liegt über dem Reich, denn „{task}“ wartet schon viel zu lange. Die Barden dichten bereits traurige Balladen darüber. Nur wahre Heldinnen und Helden können das ändern.",
+    "Ein Zauberer in leicht angesengter Robe überreicht dir eine Schriftrolle. Darauf steht in sehr großen Buchstaben: „{task}“. Ruhm und vielleicht ein Keks erwarten alle, die dem Ruf folgen.",
+    "Man munkelt, „{task}“ sei für Sterbliche unmöglich. Das Gerücht stammt von jemandem, der keine Lust darauf hatte. Beweise das Gegenteil, tapfere Abenteuerseele.",
+]
+completions = [
+    "Vollbracht! Die Barden stimmen eine deutlich fröhlichere Ballade an.",
+    "Sieg! Das Reich atmet auf, und der Zauberer auch.",
+    "Quest erfüllt. Irgendwo nickt ein Drache anerkennend.",
+]

@@ -1,0 +1,28 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COALESCE(SUM(calls), 0) AS \"total!: i64\",\n                  COALESCE(SUM(CASE WHEN party_id = ? THEN calls END), 0) AS \"party!: i64\"\n           FROM ai_usage WHERE day = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "total!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "party!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d5e8a2978e5f90aa08e73c438a7277b96d359fdef9e1b6d7eff0c21609d31662"
+}

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Questhold contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Narrative style preset; see fantasy-parody.toml for the format.
+# Without [fallback.*] texts the default style's fallback texts are used.
+
+[name]
+en = "Cozy"
+de = "Gemütlich"
+
+[description]
+en = "Warm, calm little tales of tea, blankets and a tidy home."
+de = "Warme, ruhige kleine Geschichten von Tee, Decken und einem aufgeräumten Zuhause."
+
+[style]
+text = """
+A warm, calm and cozy tone, like a bedtime story. Gentle woodland creatures, steaming tea, soft blankets and the quiet satisfaction of a tidy home. No drama and no urgency; kind encouragement and small comforts.
+"""

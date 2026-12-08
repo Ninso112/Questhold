@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET story_status = 'pending', story_rev = story_rev + 1\n         WHERE party_id = ? AND status = 'open' RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bb6130bdcc929c7821650895b8f4ffcd03cc6fee7bfe299c06ac503c037c9ec2"
+}

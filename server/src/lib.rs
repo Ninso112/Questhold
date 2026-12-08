@@ -3,6 +3,7 @@
 
 //! Questhold server: HTTP API for the household quest RPG.
 
+pub mod ai;
 pub mod auth;
 pub mod config;
 pub mod error;
@@ -12,6 +13,8 @@ pub mod me;
 pub mod party;
 pub mod quests;
 pub mod ratelimit;
+pub mod story;
+pub mod style;
 pub mod time;
 
 use std::{str::FromStr, sync::Arc, time::Duration};
@@ -28,6 +31,7 @@ use crate::{
     error::{AppError, AppResult},
     game::Difficulty,
     ratelimit::RateLimiter,
+    style::Styles,
 };
 
 /// API version reported by `/api/v1/meta`.
@@ -38,15 +42,20 @@ pub struct AppState {
     pub db: SqlitePool,
     pub config: Arc<Config>,
     pub limiter: Arc<RateLimiter>,
+    pub ai: Arc<ai::Ai>,
+    pub styles: Arc<Styles>,
 }
 
 impl AppState {
-    pub fn new(db: SqlitePool, config: Config) -> Self {
-        Self {
+    /// Fails if a narrative style preset or the default style is invalid.
+    pub fn new(db: SqlitePool, config: Config) -> Result<Self, String> {
+        Ok(Self {
             db,
+            ai: Arc::new(ai::Ai::new(config.ai.clone())),
+            styles: Arc::new(Styles::load(&config.style)?),
             config: Arc::new(config),
             limiter: Arc::default(),
-        }
+        })
     }
 }
 
@@ -70,6 +79,7 @@ pub async fn connect(url: &str) -> Result<SqlitePool, sqlx::Error> {
 pub fn app(state: AppState) -> Router {
     let api = Router::new()
         .route("/meta", get(meta))
+        .route("/styles", get(style::list_presets))
         .nest("/auth", auth::routes())
         .nest("/me", me::routes())
         .nest("/party", party::routes())

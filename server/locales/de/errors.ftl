@@ -21,3 +21,4 @@ already_in_party = Du bist schon in einer Party.
 last_admin = Mach zuerst ein anderes Mitglied zum Admin.
 quest_already_completed = Diese Quest wurde schon abgeschlossen.
 not_assignee = Diese Quest ist jemand anderem zugewiesen.
+ai_limit_reached = Das KI-Limit deiner Party ist erreicht. Versuche es später noch einmal.

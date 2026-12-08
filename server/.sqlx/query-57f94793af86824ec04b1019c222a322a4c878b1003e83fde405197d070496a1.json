@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO party_style_versions (id, party_id, preset_id, custom_instructions, custom_mode, created_by, created_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "57f94793af86824ec04b1019c222a322a4c878b1003e83fde405197d070496a1"
+}

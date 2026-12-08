@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO ai_usage (day, party_id, calls) VALUES (?, ?, 1)\n         ON CONFLICT (day, party_id) DO UPDATE SET calls = calls + 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "06931c59175504d60ca575b88c6c278d7214d5825f933257c51812dd9737c1d9"
+}

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Questhold contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Narrative style preset; see fantasy-parody.toml for the format.
+# Without [fallback.*] texts the default style's fallback texts are used.
+
+[name]
+en = "Pirates"
+de = "Piraten"
+
+[description]
+en = "Ahoy! Chores become treasure hunts on the high seas."
+de = "Ahoi! Aufgaben werden zu Schatzsuchen auf hoher See."
+
+[style]
+text = """
+A cheerful pirate crew on the high seas. Chores are treasure hunts, deck duties or daring raids, told by a boisterous captain with plenty of pirate slang (arr, ahoy, landlubber). Treasure, parrots and sea shanties; adventurous but harmless.
+"""

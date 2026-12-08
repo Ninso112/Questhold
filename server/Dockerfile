@@ -9,6 +9,8 @@ COPY Cargo.toml Cargo.lock ./
 COPY .sqlx ./.sqlx
 COPY migrations ./migrations
 COPY locales ./locales
+COPY prompts ./prompts
+COPY styles ./styles
 COPY src ./src
 ENV SQLX_OFFLINE=true
 RUN cargo build --release --locked && mkdir /data

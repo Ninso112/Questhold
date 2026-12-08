@@ -28,6 +28,11 @@ allow = [
 ]
 confidence-threshold = 0.9
 
+# Mozilla's CA certificate list (data, used by reqwest's TLS verifier); permissive data license.
+[[licenses.exceptions]]
+crate = "webpki-root-certs"
+allow = ["CDLA-Permissive-2.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
