@@ -14,3 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Server: accounts with invite codes and setup code, rotating refresh tokens, parties with
   admin roles and password-reset codes, quests with optional accepting, completion with
   helpers, XP and levels, activity feed, localized error messages (English, German).
+- AI quest stories with Anthropic or any OpenAI-compatible endpoint (OpenRouter, Ollama, …),
+  generated in the background with retries, validation, XP clamping, template fallback and daily
+  limits; six narrative style presets, per-party styles with history, preview and retelling.

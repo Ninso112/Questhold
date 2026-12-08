@@ -1,0 +1,97 @@
+# AI stories and narrative style
+
+Every quest gets a short story: a quest title, two to four sentences and a line for when it is
+done. The server writes it in the background in the language of the quest's creator. Without an
+AI provider, or when the AI fails, the quest gets a template story instead; nothing else changes.
+
+How it works is described in [ADR 0007](decisions/0007-ai-stories.md).
+
+## Configuration
+
+All variables are listed in [`server/.env.example`](../server/.env.example).
+
+### Anthropic
+
+```sh
+QUESTHOLD_AI_API_KEY=sk-ant-...
+# QUESTHOLD_AI_MODEL=claude-opus-5-5   # default; a smaller model costs less
+```
+
+### OpenRouter
+
+```sh
+QUESTHOLD_AI_PROVIDER=openai
+QUESTHOLD_AI_BASE_URL=https://openrouter.ai/api/v1
+QUESTHOLD_AI_API_KEY=sk-or-...
+QUESTHOLD_AI_MODEL=anthropic/claude-opus-5-5
+QUESTHOLD_AI_HTTP_REFERER=https://quest.example.org   # optional
+QUESTHOLD_AI_TITLE=Questhold                          # optional
+```
+
+### Ollama (local model)
+
+```sh
+QUESTHOLD_AI_PROVIDER=openai
+QUESTHOLD_AI_BASE_URL=http://localhost:11434/v1
+QUESTHOLD_AI_MODEL=llama3.2
+```
+
+llama.cpp (`llama-server`) and vLLM work the same way with their `/v1` base URL. Models without
+JSON-schema support are detected automatically (`QUESTHOLD_AI_STRUCTURED_OUTPUT=auto`); the
+server then asks for plain JSON and validates it.
+
+### Costs
+
+Each new quest, each change of a quest's title or description, each preview and each quest in
+"retell open quests" is one AI request. Two daily limits (UTC days) cap the cost:
+
+| Variable | Default |
+|----------|---------|
+| `QUESTHOLD_AI_DAILY_LIMIT_PER_PARTY` | 100 |
+| `QUESTHOLD_AI_DAILY_LIMIT` (all parties) | 1000 |
+
+On top of that a party can make at most 20 requests per minute. Over a limit, quests get template
+stories and previews are refused until the limit resets.
+
+## Narrative style
+
+The prompt has a fixed part (output format, XP rules, language, lengths, safety rules) and a style
+part. Only the style part can be changed, so a style can never break the output.
+
+- **Presets** ship as files in [`server/styles/`](../server/styles/): Fantasy parody (default),
+  Heroic epic, Silly, Sci-fi, Pirates and Cozy.
+- **Own instructions** (up to 2000 characters, in any language) are added to a preset or replace
+  its style. Stories are still written in the player's language.
+- **Levels:** the server default comes from `QUESTHOLD_STYLE_PRESET`, `QUESTHOLD_STYLE_CUSTOM` and
+  `QUESTHOLD_STYLE_CUSTOM_MODE`. Party admins can override it in the app; every change is kept as
+  a version, and "reset" returns to the server default.
+- **Preview** generates a sample quest with a style before saving it; it counts towards the limits.
+- A new style applies to new stories. "Retell open quests" re-generates all open quests.
+
+### Adding a preset
+
+Create `<id>.toml` next to the other presets (or in the directory set by `QUESTHOLD_STYLES_DIR`,
+no rebuild needed) with this structure:
+
+```toml
+[name]
+en = "Detective noir"
+de = "Detektiv-Noir"
+
+[description]
+en = "Rainy streets, a tired detective and the case of the missing socks."
+de = "Verregnete Straßen, ein müder Detektiv und der Fall der verschwundenen Socken."
+
+[style]
+text = """
+Written in English, describing tone, setting, perspective and humour.
+"""
+
+# Optional template texts for when the AI is unavailable; {task} is the chore.
+[fallback.en]
+titles = ["The Case of {task}"]
+stories = ["..."]
+completions = ["..."]
+```
+
+Without `[fallback.*]` the default style's templates are used. Restart the server to load it.

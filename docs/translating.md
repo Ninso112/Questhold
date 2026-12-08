@@ -12,6 +12,10 @@ Server texts (API error messages, later push notifications and fallback stories)
 2. Translate every message. Keep the message ids (left of `=`) unchanged.
 3. Build and test: `cargo test` checks that every language has every message.
 
+Narrative style presets in `server/styles/*.toml` have a `name` and `description` per language;
+add yours. Template stories (`[fallback.<lang>]`) are needed at least in `fantasy-parody.toml`;
+other presets fall back to it.
+
 The server picks up every directory under `server/locales/` automatically and reports it in
 `GET /api/v1/meta` (`languages`). Users can then choose it as their locale.
 

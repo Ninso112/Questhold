@@ -11,3 +11,4 @@ format: Context, Decision, Consequences. Superseded ADRs stay and link to their 
 | [0004](0004-authentication-and-registration.md) | Authentication and registration | Accepted |
 | [0005](0005-quest-completion-and-helpers.md) | Quest completion, helpers and accepting | Accepted |
 | [0006](0006-api-conventions.md) | API conventions | Accepted |
+| [0007](0007-ai-stories.md) | AI stories | Accepted |

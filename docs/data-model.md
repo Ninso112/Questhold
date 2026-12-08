@@ -33,7 +33,8 @@ erDiagram
     quest_series |o--o{ quest : "generates occurrences"
     party ||--o{ chronicle : "phase 5"
     user ||--o{ device : "phase 8"
-    party ||--o{ party_style_version : "phase 4"
+    party ||--o{ party_style_version : "narrated in"
+    party ||--o{ ai_usage : "counts AI requests"
 
     party {
         text id PK
@@ -100,6 +101,7 @@ erDiagram
         text story_text
         text completion_story
         text story_locale
+        int story_rev "bumped per story request"
         text created_at
         text updated_at
     }
@@ -132,6 +134,20 @@ erDiagram
         text data "JSON"
         text created_at
     }
+    party_style_version {
+        text id PK
+        text party_id FK
+        text preset_id "null = server default"
+        text custom_instructions "max 2000 chars"
+        text custom_mode "append | replace"
+        text created_by FK
+        text created_at
+    }
+    ai_usage {
+        text day PK "UTC date"
+        text party_id PK
+        int calls
+    }
 ```
 
 ## Rules
@@ -160,6 +176,16 @@ erDiagram
   the AI story may later adjust it within the range (server-side clamping).
 - Recurring tasks: a `quest_series` holds the RRULE and the template; the scheduler creates one `quest`
   per occurrence (phase 5). Streaks live on the series.
+
+### Stories and styles
+
+- A quest's story is written in the background (`story_status`: `pending` → `ready`, or
+  `fallback` for template text). A new title or description bumps `story_rev` and starts over; a
+  result is only stored if `story_rev` is unchanged. Only open quests take the story's suggested
+  XP (clamped to the difficulty's range).
+- `party_style_version` is append-only: the newest row is the party's style; a row without preset
+  means "server default". See [AI stories](ai-stories.md) and
+  [ADR 0007](decisions/0007-ai-stories.md).
 
 ### Feed
 
