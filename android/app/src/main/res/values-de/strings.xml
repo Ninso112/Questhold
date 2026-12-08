@@ -2,6 +2,50 @@
 <!-- SPDX-FileCopyrightText: 2026 Questhold contributors
      SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="welcome_title">Willkommen, Held!</string>
-    <string name="welcome_body">Hier erscheinen bald die Quests eures Haushalts.</string>
+    <string name="action_back">Zurück</string>
+    <string name="field_password">Passwort</string>
+    <string name="error_offline">Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="error_unexpected">Da ist etwas schiefgelaufen. Bitte versuche es erneut.</string>
+
+    <string name="language_current">Sprache: %1$s</string>
+    <string name="language_system">Systemsprache</string>
+
+    <string name="server_title">Finde dein Reich</string>
+    <string name="server_subtitle">Questhold läuft auf eurem eigenen Server. Gib die Adresse ein, die du von eurem Admin bekommen hast.</string>
+    <string name="server_address">Serveradresse</string>
+    <string name="server_address_example">questhold.example.org</string>
+    <string name="server_connect">Verbinden</string>
+    <string name="server_invalid_url">Das ist keine gültige Adresse.</string>
+    <string name="server_https_required">Der Server muss eine sichere Verbindung (https) nutzen.</string>
+    <string name="server_unreachable">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="server_not_questhold">Unter dieser Adresse läuft kein Questhold-Server.</string>
+    <string name="server_app_too_old">Dieser Server braucht eine neuere App-Version. Bitte aktualisiere Questhold.</string>
+    <string name="server_too_old">Dieser Server ist zu alt für diese App. Bitte deinen Server-Admin, ihn zu aktualisieren.</string>
+
+    <string name="login_title">Willkommen zurück, Held!</string>
+    <string name="login_subtitle">Melde dich an, um die Quests deines Haushalts zu sehen.</string>
+    <string name="login_name">Benutzername oder E-Mail</string>
+    <string name="login_action">Anmelden</string>
+    <string name="login_missing">Bitte gib Benutzername und Passwort ein.</string>
+    <string name="login_to_register">Neu hier? Konto erstellen</string>
+    <string name="login_change_server">Anderen Server verwenden</string>
+
+    <string name="register_title">Erschaffe deinen Helden</string>
+    <string name="register_subtitle">Zum Beitreten brauchst du einen Code von eurem Admin.</string>
+    <string name="register_setup_code">Einrichtungscode</string>
+    <string name="register_invite_code">Einladungscode</string>
+    <string name="register_invite_code_optional">Einladungscode (optional)</string>
+    <string name="register_code_missing">Bitte gib den Code ein.</string>
+    <string name="register_username">Benutzername</string>
+    <string name="register_username_rule">3 bis 32 Buchstaben, Ziffern, Punkte, Binde- oder Unterstriche.</string>
+    <string name="register_display_name">Heldenname</string>
+    <string name="register_display_name_rule">Bitte gib einen Namen mit bis zu 40 Zeichen ein.</string>
+    <string name="register_password_rule">Mindestens 10 Zeichen.</string>
+    <string name="register_email">E-Mail (optional)</string>
+    <string name="register_email_rule">Das sieht nicht nach einer E-Mail-Adresse aus.</string>
+    <string name="register_action">Konto erstellen</string>
+
+    <string name="home_title">Hallo, %1$s!</string>
+    <string name="home_body">Die Quests deines Haushalts erscheinen bald hier.</string>
+    <string name="home_sign_out">Abmelden</string>
 </resources>

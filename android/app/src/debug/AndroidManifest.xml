@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Questhold contributors
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Debug builds may talk to a local server over plain HTTP (e.g. http://10.0.2.2:8080). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>

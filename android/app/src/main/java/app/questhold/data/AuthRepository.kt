@@ -1,0 +1,129 @@
+// SPDX-FileCopyrightText: 2026 Questhold contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.questhold.data
+
+import app.questhold.BuildConfig
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Result of a server call: the value or something the UI can explain. */
+sealed interface Outcome<out T> {
+    data class Ok<T>(
+        val value: T,
+    ) : Outcome<T>
+
+    /** The server refused; [message] is already in the app's language. */
+    data class Refused(
+        val code: String,
+        val message: String,
+    ) : Outcome<Nothing>
+
+    data object Offline : Outcome<Nothing>
+
+    data object Unexpected : Outcome<Nothing>
+}
+
+/** Runs [block] and maps network and server errors to an [Outcome]. */
+suspend fun <T> outcome(block: suspend () -> T): Outcome<T> =
+    try {
+        Outcome.Ok(block())
+    } catch (e: HttpException) {
+        val body = e.response()?.errorBody()?.string()
+        val error = body?.let { runCatching { json.decodeFromString<ErrorBody>(it).error }.getOrNull() }
+        error?.let { Outcome.Refused(it.code, it.message) } ?: Outcome.Unexpected
+    } catch (ignored: IOException) {
+        Outcome.Offline
+    } catch (ignored: SerializationException) {
+        Outcome.Unexpected
+    }
+
+sealed interface ServerCheck {
+    data class Ok(
+        val url: String,
+        val meta: Meta,
+    ) : ServerCheck
+
+    data object InvalidUrl : ServerCheck
+
+    data object HttpsRequired : ServerCheck
+
+    data object Unreachable : ServerCheck
+
+    data object NotQuesthold : ServerCheck
+
+    data object AppTooOld : ServerCheck
+
+    data object ServerTooOld : ServerCheck
+}
+
+@Singleton
+class AuthRepository
+    @Inject
+    constructor(
+        private val api: Api,
+        private val tokens: TokenStore,
+        private val server: ServerStore,
+    ) {
+        val serverUrl: Flow<String?> = server.url
+        val session: Flow<Session?> = tokens.session
+
+        /** Checks a server address and its compatibility with this app, without saving it. */
+        suspend fun checkServer(input: String): ServerCheck {
+            val url =
+                normalizeServerUrl(input, allowHttp = BuildConfig.DEBUG)
+                    ?: return if (normalizeServerUrl(input, allowHttp = true) != null) {
+                        ServerCheck.HttpsRequired
+                    } else {
+                        ServerCheck.InvalidUrl
+                    }
+            val meta =
+                when (val result = outcome { api.meta(url.resolve("api/v1/meta").toString()) }) {
+                    is Outcome.Ok -> result.value
+                    Outcome.Offline -> return ServerCheck.Unreachable
+                    else -> return ServerCheck.NotQuesthold
+                }
+            val apiVersion = meta.apiVersion.toIntOrNull() ?: return ServerCheck.NotQuesthold
+            return when {
+                apiVersion > API_VERSION || meta.minAppVersionCode > BuildConfig.VERSION_CODE -> ServerCheck.AppTooOld
+                apiVersion < API_VERSION -> ServerCheck.ServerTooOld
+                else -> ServerCheck.Ok(url.toString(), meta)
+            }
+        }
+
+        /** Checks the saved server again, e.g. for its registration settings. */
+        suspend fun checkCurrentServer(): ServerCheck = checkServer(currentServer().orEmpty())
+
+        suspend fun useServer(url: String) {
+            if (url != currentServer()) tokens.clear()
+            server.save(url)
+        }
+
+        suspend fun login(
+            login: String,
+            password: String,
+        ): Outcome<Unit> = signIn { api.login(LoginRequest(login.trim(), password)) }
+
+        suspend fun register(request: RegisterRequest): Outcome<Unit> = signIn { api.register(request) }
+
+        /** Ends the session on the server (best effort) and forgets it locally. */
+        suspend fun logout() {
+            tokens.current()?.let { outcome { api.logout(RefreshRequest(it.refreshToken)) } }
+            tokens.clear()
+        }
+
+        private suspend fun currentServer(): String? = server.url.first()
+
+        private suspend fun signIn(call: suspend () -> AuthResponse): Outcome<Unit> =
+            when (val result = outcome(call)) {
+                is Outcome.Ok -> Outcome.Ok(tokens.save(result.value.toSession()))
+                is Outcome.Refused -> result
+                Outcome.Offline -> Outcome.Offline
+                Outcome.Unexpected -> Outcome.Unexpected
+            }
+    }

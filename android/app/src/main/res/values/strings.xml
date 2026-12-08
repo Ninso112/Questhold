@@ -3,6 +3,51 @@
      SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="app_name" translatable="false">Questhold</string>
-    <string name="welcome_title">Welcome, hero!</string>
-    <string name="welcome_body">Your household quests will appear here soon.</string>
+
+    <string name="action_back">Back</string>
+    <string name="field_password">Password</string>
+    <string name="error_offline">No connection to the server. Check your internet connection and try again.</string>
+    <string name="error_unexpected">Something went wrong. Please try again.</string>
+
+    <string name="language_current">Language: %1$s</string>
+    <string name="language_system">System language</string>
+
+    <string name="server_title">Find your realm</string>
+    <string name="server_subtitle">Questhold runs on your own server. Enter the address your household admin gave you.</string>
+    <string name="server_address">Server address</string>
+    <string name="server_address_example">questhold.example.org</string>
+    <string name="server_connect">Connect</string>
+    <string name="server_invalid_url">This is not a valid address.</string>
+    <string name="server_https_required">The server must use a secure connection (https).</string>
+    <string name="server_unreachable">The server could not be reached. Check the address and your connection.</string>
+    <string name="server_not_questhold">There is no Questhold server at this address.</string>
+    <string name="server_app_too_old">This server needs a newer version of the app. Please update Questhold.</string>
+    <string name="server_too_old">This server is too old for this app. Please ask your server admin to update it.</string>
+
+    <string name="login_title">Welcome back, hero!</string>
+    <string name="login_subtitle">Sign in to see your household\'s quests.</string>
+    <string name="login_name">Username or email</string>
+    <string name="login_action">Sign in</string>
+    <string name="login_missing">Please enter your username and password.</string>
+    <string name="login_to_register">New here? Create an account</string>
+    <string name="login_change_server">Use a different server</string>
+
+    <string name="register_title">Create your hero</string>
+    <string name="register_subtitle">You need a code from your household admin to join.</string>
+    <string name="register_setup_code">Setup code</string>
+    <string name="register_invite_code">Invite code</string>
+    <string name="register_invite_code_optional">Invite code (optional)</string>
+    <string name="register_code_missing">Please enter the code.</string>
+    <string name="register_username">Username</string>
+    <string name="register_username_rule">3 to 32 letters, digits, dots, dashes or underscores.</string>
+    <string name="register_display_name">Hero name</string>
+    <string name="register_display_name_rule">Please enter a name of up to 40 characters.</string>
+    <string name="register_password_rule">At least 10 characters.</string>
+    <string name="register_email">Email (optional)</string>
+    <string name="register_email_rule">This does not look like an email address.</string>
+    <string name="register_action">Create account</string>
+
+    <string name="home_title">Hello, %1$s!</string>
+    <string name="home_body">Your household quests will appear here soon.</string>
+    <string name="home_sign_out">Sign out</string>
 </resources>

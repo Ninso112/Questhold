@@ -5,3 +5,12 @@
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
+  # A screen file holds its state, ViewModel and composables together.
+  MatchingDeclarationName:
+    active: false
+
+style:
+  # Early returns for invalid input read better than nested branches.
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true
