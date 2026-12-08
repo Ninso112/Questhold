@@ -54,6 +54,7 @@ Requirements: JDK 21 and the Android SDK (`ANDROID_HOME` set).
 cd android
 ./gradlew assembleDebug
 ./gradlew lint ktlintCheck detekt testDebugUnitTest
+./gradlew connectedDebugAndroidTest   # Compose UI tests, needs a running emulator or device
 ```
 
 Release builds only talk to servers over HTTPS. Debug builds also accept plain HTTP, so the

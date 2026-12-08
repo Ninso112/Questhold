@@ -24,3 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Android app foundation: Material 3 Expressive theme with dynamic color, server setup with
   compatibility check, sign-in and registration with invite or setup code, encrypted session with
   automatic token rotation, per-app language (English, German).
+- Android app features: party setup (found or join), quest log with filters, quest editor with
+  difficulty, assignee, due date and repeat rules, quest detail with story, accepting, completion
+  with helpers and a level-up celebration, profile with avatar and level, party feed, chronicle,
+  chronicle settings and narrative style settings with previews (party admins).
+- Offline cache (Room) for quests, profile, feed and chronicles; quests completed offline are
+  queued and sent by WorkManager once the device is online again.
+- Nightly workflow: a signed release APK of every `main` commit under the `nightly` tag; CodeQL
+  analysis for Kotlin, Rust and the workflows; Compose UI tests on an emulator on `main`.

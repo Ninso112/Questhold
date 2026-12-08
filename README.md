@@ -2,13 +2,16 @@
 
 [![Server CI](https://github.com/Ninso112/Questhold/actions/workflows/ci-server.yml/badge.svg)](https://github.com/Ninso112/Questhold/actions/workflows/ci-server.yml)
 [![Android CI](https://github.com/Ninso112/Questhold/actions/workflows/ci-android.yml/badge.svg)](https://github.com/Ninso112/Questhold/actions/workflows/ci-android.yml)
+[![Nightly](https://github.com/Ninso112/Questhold/actions/workflows/nightly.yml/badge.svg)](https://github.com/Ninso112/Questhold/releases/tag/nightly)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **An AI-powered to-do RPG for households.** Add your chores, and Questhold turns them into
 quests with short, funny stories. Complete quests, earn XP, level up, and see how the rest of
 your party is doing.
 
-> Status: early development. Nothing to install yet.
+> Status: early development. A test build of the Android app is available as
+> [latest nightly APK](https://github.com/Ninso112/Questhold/releases/download/nightly/questhold-nightly.apk)
+> once the signing secrets are set up; it may break at any time.
 
 ## Features (planned for v0.1)
 
