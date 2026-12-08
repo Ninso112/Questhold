@@ -1,6 +1,8 @@
 name: Server CI
 
 on:
+  # release.yml runs every check before it publishes a tag.
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -9,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-server-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
@@ -22,6 +24,7 @@ env:
 
 jobs:
   changes:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
@@ -40,7 +43,7 @@ jobs:
   check:
     name: server-check
     needs: changes
-    if: needs.changes.outputs.server == 'true'
+    if: ${{ !cancelled() && (github.ref_type == 'tag' || needs.changes.outputs.server == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,7 +66,7 @@ jobs:
 
   deny:
     needs: changes
-    if: needs.changes.outputs.server == 'true'
+    if: ${{ !cancelled() && (github.ref_type == 'tag' || needs.changes.outputs.server == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,7 +76,7 @@ jobs:
 
   build:
     needs: changes
-    if: needs.changes.outputs.server == 'true'
+    if: ${{ !cancelled() && (github.ref_type == 'tag' || needs.changes.outputs.server == 'true') }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -95,7 +98,7 @@ jobs:
 
   docker:
     needs: changes
-    if: needs.changes.outputs.server == 'true'
+    if: ${{ !cancelled() && (github.ref_type == 'tag' || needs.changes.outputs.server == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

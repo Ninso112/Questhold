@@ -4,6 +4,8 @@ name: Installer
 # mode) and on the runner itself (Docker mode): install, health check, first admin, update and
 # uninstall. Binaries come from this commit, served like a release (with SHA256SUMS).
 on:
+  # release.yml runs every check before it publishes a tag.
+  workflow_call:
   pull_request:
     paths:
       - 'installer.sh'
@@ -20,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-installer-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

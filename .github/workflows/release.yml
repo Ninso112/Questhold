@@ -1,25 +1,96 @@
-name: Nightly
+name: Release
 
-# Every main commit, published under the fixed `nightly` tag: a signed release APK, the server
-# binaries with SHA256SUMS (what installer.sh downloads) and the image ghcr.io/<owner>/questhold-server:nightly.
+# Publishes a signed APK, the server binaries, installer.sh and SHA256SUMS (what installer.sh and
+# the in-app updater verify against) and the image ghcr.io/<owner>/questhold-server:
+# - every main commit as the pre-release under the fixed `nightly` tag (image :nightly);
+# - every tag vX.Y.Z as release X.Y.Z (image :X.Y.Z and :latest), after all checks passed and with
+#   the notes of its CHANGELOG section.
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*'] # path filters do not apply to tags
     paths:
       - 'android/**'
       - 'server/**'
-      - '.github/workflows/nightly.yml'
+      - 'installer.sh'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: nightly
-  cancel-in-progress: true
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # nightlies count the commits since the latest tag
+      # versionCode = X·10^8 + Y·10^6 + Z·10^3 (+ commits since the tag for nightlies, at most 999):
+      # a nightly sorts after its release and before the next one. Same formula as update/Releases.kt.
+      - name: Version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME commits=0 name=${GITHUB_REF_NAME#v} release=true
+          else
+            tag=$(git describe --tags --abbrev=0 --match 'v*.*.*' 2>/dev/null || echo v0.0.0)
+            commits=$(git rev-list --count "$tag..HEAD" 2>/dev/null || git rev-list --count HEAD)
+            name=${tag#v}-nightly+$(git rev-parse --short HEAD) release=false
+          fi
+          [[ $tag =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::$tag is not vX.Y.Z"; exit 1; }
+          code=$(( BASH_REMATCH[1] * 100000000 + BASH_REMATCH[2] * 1000000 + BASH_REMATCH[3] * 1000 + (commits > 999 ? 999 : commits) ))
+          { echo "name=$name"; echo "code=$code"; echo "release=$release"; } >> "$GITHUB_OUTPUT"
+      - name: Release notes
+        if: github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
+        # The CHANGELOG section of this version, up to the next one; a release without notes fails.
+        run: |
+          awk -v v="$VERSION" '/^## \[/ { on = index($0, "## [" v "]") == 1; next } on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section [$VERSION]"; exit 1; }
+      - if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: notes.md
+
+  # A release only ships what passed every check; nightlies rely on the CI of their commit.
+  server-ci:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/ci-server.yml
+    permissions:
+      contents: read
+      pull-requests: read
+  android-ci:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/ci-android.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      security-events: write
+  installer-ci:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/ci-installer.yml
+  repo-ci:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/ci-repo.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
   server:
+    needs: [version, server-ci, android-ci, installer-ci, repo-ci]
+    # Skipped checks (nightly) are fine, failed ones are not.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -48,7 +119,8 @@ jobs:
           retention-days: 7
 
   image:
-    needs: server
+    needs: [version, server]
+    if: ${{ !cancelled() && needs.server.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -78,28 +150,24 @@ jobs:
           file: server/Dockerfile.release
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ env.IMAGE }}:nightly
+          tags: ${{ needs.version.outputs.release == 'true' && format('{0}:{1},{0}:latest', env.IMAGE, needs.version.outputs.name) || format('{0}:nightly', env.IMAGE) }}
 
   apk:
+    needs: [version, server-ci, android-ci, installer-ci, repo-ci]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.name }}
     env:
       SIGNED: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0 # the version is based on the latest tag
+      - name: Require signing for releases
+        if: github.ref_type == 'tag' && env.SIGNED != 'true'
+        run: echo "::error::A release needs the signing secrets (docs/ci.md)" && exit 1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Version
-        id: version
-        run: |
-          tag=$(git describe --tags --abbrev=0 --match 'v*.*.*' 2>/dev/null || echo v0.0.0)
-          echo "name=${tag#v}-nightly+$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Unpack keystore
         if: env.SIGNED == 'true'
         env:
@@ -119,18 +187,22 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
-        # Forks without secrets get a debug APK as an artifact instead of a release.
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+          VERSION_CODE: ${{ needs.version.outputs.code }}
+        # Forks without secrets get a debug APK as an artifact instead of a release. The updater
+        # looks for releases of this repository, so forks update from their own.
         run: |
           task=$([ "$SIGNED" = true ] && echo assembleRelease || echo assembleDebug)
-          ./gradlew "$task" -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="$VERSION_NAME"
+          ./gradlew "$task" -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PupdateRepo="$GITHUB_REPOSITORY"
       - if: env.SIGNED == 'true'
-        run: cp android/app/build/outputs/apk/release/app-release.apk questhold-nightly.apk
+        env:
+          APK: questhold-${{ needs.version.outputs.release == 'true' && needs.version.outputs.name || 'nightly' }}.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk "$APK"
       - if: env.SIGNED == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apk
-          path: questhold-nightly.apk
+          path: questhold-*.apk
           retention-days: 7
       - if: env.SIGNED != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -143,26 +215,66 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.jks"
 
   publish:
-    needs: [server, apk]
+    needs: [version, server, apk]
+    if: ${{ !cancelled() && needs.server.result == 'success' && needs.apk.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write # build provenance
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           merge-multiple: true
           path: dist
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION_NAME: ${{ needs.apk.outputs.version }}
+      - name: Collect files
         working-directory: dist
         run: |
           rm -f -- *debug*.apk
           cp ../installer.sh .
-          sha256sum questhold-server-* installer.sh > SHA256SUMS
+          sha256sum questhold-* installer.sh > SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/questhold-*
+            dist/installer.sh
+      - name: Publish nightly
+        if: needs.version.outputs.release != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+          VERSION_CODE: ${{ needs.version.outputs.code }}
+        working-directory: dist
+        # The updater reads the versionCode line (update/Releases.kt).
+        run: |
           gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           gh release create nightly ./* --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
             --title "Nightly $VERSION_NAME" \
-            --notes "Latest build of \`main\` ($GITHUB_SHA). Not a stable release; it may break."
+            --notes "Latest build of \`main\` ($GITHUB_SHA). Not a stable release; it may break.
+
+          versionCode: $VERSION_CODE"
+      - name: Publish release
+        if: needs.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+        run: |
+          mv dist/notes.md notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Questhold $VERSION_NAME" --notes-file notes.md
+
+  # The in-app updater against what was just published: the release parses, its files match SHA256SUMS.
+  verify:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - working-directory: android
+        run: ./gradlew testDebugUnitTest --tests '*ReleasesTest*' -Pquesthold.liveTest -PupdateRepo="$GITHUB_REPOSITORY"

@@ -3,7 +3,7 @@
 
 # Image of the prebuilt release binaries, so the image runs exactly what the release ships.
 # The build context holds bin/questhold-server-<amd64|arm64> and an empty data/ directory
-# (see .github/workflows/nightly.yml). server/Dockerfile builds from source instead.
+# (see .github/workflows/release.yml). server/Dockerfile builds from source instead.
 FROM gcr.io/distroless/static-debian12:nonroot
 ARG TARGETARCH
 COPY --chmod=755 bin/questhold-server-${TARGETARCH} /usr/local/bin/questhold-server
