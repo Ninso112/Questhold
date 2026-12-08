@@ -215,7 +215,10 @@ fun ProfileTab(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Avatar(member)
-                        Column(Modifier.weight(1f)) { LevelProgress(member) }
+                        Column(Modifier.weight(1f)) {
+                            Text(member.displayName, style = MaterialTheme.typography.titleMedium)
+                            LevelProgress(member)
+                        }
                     }
                 }
             }
