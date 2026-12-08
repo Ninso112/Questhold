@@ -8,3 +8,6 @@ format: Context, Decision, Consequences. Superseded ADRs stay and link to their 
 | [0001](0001-monorepo-and-tech-stack.md) | Monorepo and tech stack | Accepted |
 | [0002](0002-one-party-per-user.md) | One party per user | Accepted |
 | [0003](0003-licensing-and-reuse.md) | GPL-3.0-or-later and REUSE | Accepted |
+| [0004](0004-authentication-and-registration.md) | Authentication and registration | Accepted |
+| [0005](0005-quest-completion-and-helpers.md) | Quest completion, helpers and accepting | Accepted |
+| [0006](0006-api-conventions.md) | API conventions | Accepted |
