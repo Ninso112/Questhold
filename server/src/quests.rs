@@ -1,0 +1,766 @@
+// SPDX-FileCopyrightText: 2026 Questhold contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! `/quests` and `/feed`. Completion rules: ADR 0005.
+
+use axum::{
+    Router,
+    extract::{Path, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use sqlx::{Sqlite, SqliteExecutor, Transaction};
+
+use crate::{
+    AppState,
+    auth::{self, AuthUser},
+    error::{AppError, AppResult, Json, OptionalJson, Query},
+    game::{self, Difficulty},
+    me::nullable,
+    new_id, time,
+};
+
+const DEFAULT_LIMIT: i64 = 50;
+const MAX_LIMIT: i64 = 200;
+/// Sort key for quests without a due date, so they come last.
+const NO_DUE: &str = "9999-12-31T23:59:59Z";
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/", get(list_quests).post(create_quest))
+        .route(
+            "/{quest_id}",
+            get(get_quest).patch(update_quest).delete(delete_quest),
+        )
+        .route(
+            "/{quest_id}/accept",
+            post(accept_quest).delete(unaccept_quest),
+        )
+        .route("/{quest_id}/complete", post(complete_quest))
+}
+
+pub fn feed_routes() -> Router<AppState> {
+    Router::new().route("/", get(get_feed))
+}
+
+// ---------- loading ----------
+
+async fn completion_json(
+    tx: &mut sqlx::SqliteConnection,
+    quest_id: &str,
+) -> AppResult<Option<Value>> {
+    let Some(c) = sqlx::query!(
+        "SELECT completed_by, completed_at FROM quest_completions WHERE quest_id = ?",
+        quest_id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    else {
+        return Ok(None);
+    };
+    let awards: Vec<Value> = sqlx::query!(
+        "SELECT user_id, reason, amount, level_before, level_after FROM xp_awards
+         WHERE quest_id = ? ORDER BY reason = 'helped', created_at, id",
+        quest_id
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|a| {
+        json!({
+            "user_id": a.user_id, "reason": a.reason, "amount": a.amount,
+            "level_before": a.level_before, "level_after": a.level_after,
+        })
+    })
+    .collect();
+    Ok(Some(json!({
+        "quest_id": quest_id,
+        "completed_by": c.completed_by,
+        "completed_at": c.completed_at,
+        "awards": awards,
+    })))
+}
+
+/// Full quest JSON, or 404 if it does not exist in this party.
+async fn load_quest(
+    conn: &mut sqlx::SqliteConnection,
+    party_id: &str,
+    quest_id: &str,
+) -> AppResult<Value> {
+    let q = sqlx::query!(
+        "SELECT id, title, description, difficulty, xp_reward, assignee_id, accepted_by, due_date, due_time, due_at,
+                status, story_status, story_title, story_text, completion_story, story_locale,
+                created_by, created_at, updated_at
+         FROM quests WHERE id = ? AND party_id = ?",
+        quest_id,
+        party_id
+    )
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or_else(AppError::not_found)?;
+    let story = match (&q.story_title, &q.story_text) {
+        (Some(title), Some(text)) if q.story_status != "pending" => json!({
+            "title": title, "text": text, "completion_text": q.completion_story, "locale": q.story_locale,
+        }),
+        _ => Value::Null,
+    };
+    Ok(json!({
+        "id": q.id,
+        "title": q.title,
+        "description": q.description,
+        "difficulty": q.difficulty,
+        "xp_reward": q.xp_reward,
+        "assignee_id": q.assignee_id,
+        "accepted_by": q.accepted_by,
+        "due_date": q.due_date,
+        "due_time": q.due_time,
+        "due_at": q.due_at,
+        "status": q.status,
+        "story_status": q.story_status,
+        "story": story,
+        "series_id": null,
+        "recurrence": null,
+        "completion": completion_json(conn, &q.id).await?,
+        "created_by": q.created_by,
+        "created_at": q.created_at,
+        "updated_at": q.updated_at,
+    }))
+}
+
+async fn is_member<'e>(
+    db: impl SqliteExecutor<'e>,
+    party_id: &str,
+    user_id: &str,
+) -> AppResult<bool> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM users WHERE id = ? AND party_id = ?",
+        user_id,
+        party_id
+    )
+    .fetch_optional(db)
+    .await?
+    .is_some())
+}
+
+// ---------- cursors ----------
+
+fn encode_cursor(key: &str, id: &str) -> String {
+    B64.encode(format!("{key}|{id}"))
+}
+
+fn decode_cursor(cursor: &str) -> AppResult<(String, String)> {
+    let raw = B64
+        .decode(cursor)
+        .ok()
+        .and_then(|b| String::from_utf8(b).ok());
+    raw.and_then(|r| r.split_once('|').map(|(k, i)| (k.to_owned(), i.to_owned())))
+        .ok_or_else(|| AppError::invalid("cursor", "invalid"))
+}
+
+fn check_limit(limit: Option<i64>) -> AppResult<i64> {
+    let limit = limit.unwrap_or(DEFAULT_LIMIT);
+    if (1..=MAX_LIMIT).contains(&limit) {
+        Ok(limit)
+    } else {
+        Err(AppError::invalid("limit", "out_of_range"))
+    }
+}
+
+/// Turns `limit + 1` fetched rows into a page and its next cursor.
+fn page<T>(
+    mut rows: Vec<T>,
+    limit: i64,
+    cursor_of: impl Fn(&T) -> String,
+) -> (Vec<T>, Option<String>) {
+    let more = rows.len() as i64 > limit;
+    rows.truncate(limit as usize);
+    let next = if more {
+        rows.last().map(cursor_of)
+    } else {
+        None
+    };
+    (rows, next)
+}
+
+// ---------- validation ----------
+
+fn validate_title(title: &str) -> AppResult<String> {
+    let title = title.trim();
+    if title.is_empty() || title.chars().count() > 120 {
+        return Err(AppError::invalid("title", "invalid_length"));
+    }
+    Ok(title.to_owned())
+}
+
+fn validate_description(description: Option<&str>) -> AppResult<Option<String>> {
+    let description = description.map(str::trim).filter(|d| !d.is_empty());
+    if description.is_some_and(|d| d.chars().count() > 1000) {
+        return Err(AppError::invalid("description", "too_long"));
+    }
+    Ok(description.map(str::to_owned))
+}
+
+fn parse_difficulty(s: &str) -> AppResult<Difficulty> {
+    Difficulty::parse(s).ok_or_else(|| AppError::invalid("difficulty", "invalid"))
+}
+
+fn validate_due(date: Option<&str>, time_of_day: Option<&str>) -> AppResult<()> {
+    if date.is_some_and(|d| !time::valid_date(d)) {
+        return Err(AppError::invalid("due_date", "invalid"));
+    }
+    if let Some(t) = time_of_day {
+        if !time::valid_time(t) {
+            return Err(AppError::invalid("due_time", "invalid"));
+        }
+        if date.is_none() {
+            return Err(AppError::invalid("due_time", "requires_due_date"));
+        }
+    }
+    Ok(())
+}
+
+async fn party_time_zone(tx: &mut Transaction<'_, Sqlite>, party_id: &str) -> AppResult<String> {
+    Ok(
+        sqlx::query_scalar!("SELECT time_zone FROM parties WHERE id = ?", party_id)
+            .fetch_one(&mut **tx)
+            .await?,
+    )
+}
+
+// ---------- handlers ----------
+
+#[derive(Deserialize)]
+struct ListQuery {
+    status: Option<String>,
+    assignee: Option<String>,
+    limit: Option<i64>,
+    cursor: Option<String>,
+}
+
+async fn list_quests(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(q): Query<ListQuery>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.party()?;
+    let limit = check_limit(q.limit)?;
+    let fetch = limit + 1;
+    let assignee = q.assignee.as_deref();
+    let rows: Vec<(String, String)> = match q.status.as_deref().unwrap_or("open") {
+        "open" => {
+            let (key, id) = q
+                .cursor
+                .as_deref()
+                .map(decode_cursor)
+                .transpose()?
+                .unwrap_or_default();
+            sqlx::query!(
+                r#"SELECT id, COALESCE(due_at, ?1) AS "sort_key!: String" FROM quests
+                   WHERE party_id = ?2 AND status = 'open'
+                     AND (?3 IS NULL OR (?3 = 'everyone' AND assignee_id IS NULL)
+                          OR (?3 = 'me' AND (assignee_id IS NULL OR assignee_id = ?4)) OR assignee_id = ?3)
+                     AND (COALESCE(due_at, ?1), id) > (?5, ?6)
+                   ORDER BY 2, id LIMIT ?7"#,
+                NO_DUE,
+                party_id,
+                assignee,
+                user.id,
+                key,
+                id,
+                fetch
+            )
+            .fetch_all(&state.db)
+            .await?
+            .into_iter()
+            .map(|r| (r.id, r.sort_key))
+            .collect()
+        }
+        "completed" => {
+            let (key, id) = q
+                .cursor
+                .as_deref()
+                .map(decode_cursor)
+                .transpose()?
+                .unwrap_or(("~".into(), "~".into()));
+            sqlx::query!(
+                r#"SELECT q.id, c.completed_at AS "sort_key!: String" FROM quests q
+                   JOIN quest_completions c ON c.quest_id = q.id
+                   WHERE q.party_id = ?1 AND q.status = 'completed'
+                     AND (?2 IS NULL OR (?2 = 'everyone' AND q.assignee_id IS NULL)
+                          OR (?2 = 'me' AND (q.assignee_id IS NULL OR q.assignee_id = ?3)) OR q.assignee_id = ?2)
+                     AND (c.completed_at, q.id) < (?4, ?5)
+                   ORDER BY c.completed_at DESC, q.id DESC LIMIT ?6"#,
+                party_id,
+                assignee,
+                user.id,
+                key,
+                id,
+                fetch
+            )
+            .fetch_all(&state.db)
+            .await?
+            .into_iter()
+            .map(|r| (r.id, r.sort_key))
+            .collect()
+        }
+        _ => return Err(AppError::invalid("status", "invalid")),
+    };
+    let (rows, next_cursor) = page(rows, limit, |(id, key)| encode_cursor(key, id));
+    // ponytail: one query per quest; fine for household-sized pages, batch if pages grow.
+    let mut conn = state.db.acquire().await?;
+    let mut items = Vec::with_capacity(rows.len());
+    for (id, _) in rows {
+        items.push(load_quest(&mut conn, party_id, &id).await?);
+    }
+    Ok(axum::Json(
+        json!({ "items": items, "next_cursor": next_cursor }),
+    ))
+}
+
+#[derive(Deserialize)]
+struct QuestCreate {
+    title: String,
+    description: Option<String>,
+    difficulty: String,
+    assignee_id: Option<String>,
+    due_date: Option<String>,
+    due_time: Option<String>,
+    recurrence: Option<Value>,
+}
+
+async fn create_quest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Json(req): Json<QuestCreate>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.party()?;
+    let title = validate_title(&req.title)?;
+    let description = validate_description(req.description.as_deref())?;
+    let difficulty = parse_difficulty(&req.difficulty)?;
+    validate_due(req.due_date.as_deref(), req.due_time.as_deref())?;
+    if req.recurrence.as_ref().is_some_and(|r| !r.is_null()) {
+        // Recurring quests arrive in phase 5 (quest series + scheduler).
+        return Err(AppError::invalid("recurrence", "not_supported_yet"));
+    }
+    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    if let Some(assignee) = &req.assignee_id
+        && !is_member(&mut *tx, party_id, assignee).await?
+    {
+        return Err(AppError::invalid("assignee_id", "not_a_member"));
+    }
+    let tz = party_time_zone(&mut tx, party_id).await?;
+    let due_at = req
+        .due_date
+        .as_deref()
+        .and_then(|d| time::due_at(d, req.due_time.as_deref(), &tz));
+    let id = new_id();
+    let now = time::now_str();
+    let xp_reward = difficulty.xp_range().2;
+    let difficulty = difficulty.as_str();
+    sqlx::query!(
+        "INSERT INTO quests (id, party_id, created_by, title, description, difficulty, xp_reward, assignee_id,
+                             due_date, due_time, due_at, status, story_status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?)",
+        id,
+        party_id,
+        user.id,
+        title,
+        description,
+        difficulty,
+        xp_reward,
+        req.assignee_id,
+        req.due_date,
+        req.due_time,
+        due_at,
+        now,
+        now
+    )
+    .execute(&mut *tx)
+    .await?;
+    auth::add_activity(
+        &mut tx,
+        party_id,
+        &user.id,
+        "quest_created",
+        Some(&id),
+        json!({ "title": title, "story_title": null }),
+    )
+    .await?;
+    let quest = load_quest(&mut tx, party_id, &id).await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, axum::Json(quest)))
+}
+
+async fn get_quest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(quest_id): Path<String>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.party()?;
+    let mut conn = state.db.acquire().await?;
+    Ok(axum::Json(
+        load_quest(&mut conn, party_id, &quest_id).await?,
+    ))
+}
+
+#[derive(Deserialize)]
+struct QuestUpdate {
+    title: Option<String>,
+    #[serde(default, deserialize_with = "nullable")]
+    description: Option<Option<String>>,
+    difficulty: Option<String>,
+    #[serde(default, deserialize_with = "nullable")]
+    assignee_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "nullable")]
+    due_date: Option<Option<String>>,
+    #[serde(default, deserialize_with = "nullable")]
+    due_time: Option<Option<String>>,
+}
+
+/// Loads an open quest for changing it; 404 if missing, 409 if completed.
+async fn open_quest(
+    tx: &mut Transaction<'_, Sqlite>,
+    party_id: &str,
+    quest_id: &str,
+) -> AppResult<OpenQuest> {
+    let q = sqlx::query_as!(
+        OpenQuest,
+        "SELECT title, description, difficulty, xp_reward, assignee_id, accepted_by, due_date, due_time, status
+         FROM quests WHERE id = ? AND party_id = ?",
+        quest_id,
+        party_id
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or_else(AppError::not_found)?;
+    if q.status != "open" {
+        return Err(AppError::conflict("quest_already_completed"));
+    }
+    Ok(q)
+}
+
+struct OpenQuest {
+    title: String,
+    description: Option<String>,
+    difficulty: String,
+    xp_reward: i64,
+    assignee_id: Option<String>,
+    accepted_by: Option<String>,
+    due_date: Option<String>,
+    due_time: Option<String>,
+    status: String,
+}
+
+async fn update_quest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(quest_id): Path<String>,
+    Json(req): Json<QuestUpdate>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.party()?;
+    let empty = req.title.is_none()
+        && req.description.is_none()
+        && req.difficulty.is_none()
+        && req.assignee_id.is_none()
+        && req.due_date.is_none()
+        && req.due_time.is_none();
+    if empty {
+        return Err(AppError::invalid("body", "empty"));
+    }
+    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    let q = open_quest(&mut tx, party_id, &quest_id).await?;
+
+    let title = req
+        .title
+        .as_deref()
+        .map(validate_title)
+        .transpose()?
+        .unwrap_or(q.title);
+    let description = match req.description {
+        Some(d) => validate_description(d.as_deref())?,
+        None => q.description,
+    };
+    let (difficulty, xp_reward) = match req.difficulty.as_deref() {
+        Some(d) => {
+            let d = parse_difficulty(d)?;
+            (d.as_str().to_owned(), d.clamp_xp(q.xp_reward))
+        }
+        None => (q.difficulty, q.xp_reward),
+    };
+    let assignee_id = match req.assignee_id {
+        Some(Some(a)) if !is_member(&mut *tx, party_id, &a).await? => {
+            return Err(AppError::invalid("assignee_id", "not_a_member"));
+        }
+        Some(a) => a,
+        None => q.assignee_id,
+    };
+    // A claim by someone other than the new assignee no longer makes sense.
+    let accepted_by = q
+        .accepted_by
+        .filter(|a| assignee_id.as_ref().is_none_or(|x| x == a));
+    let due_date = req.due_date.unwrap_or(q.due_date);
+    let due_time = if due_date.is_none() {
+        None
+    } else {
+        req.due_time.unwrap_or(q.due_time)
+    };
+    validate_due(due_date.as_deref(), due_time.as_deref())?;
+    let tz = party_time_zone(&mut tx, party_id).await?;
+    let due_at = due_date
+        .as_deref()
+        .and_then(|d| time::due_at(d, due_time.as_deref(), &tz));
+    let now = time::now_str();
+    sqlx::query!(
+        "UPDATE quests SET title = ?, description = ?, difficulty = ?, xp_reward = ?, assignee_id = ?, accepted_by = ?,
+                           due_date = ?, due_time = ?, due_at = ?, updated_at = ?
+         WHERE id = ?",
+        title,
+        description,
+        difficulty,
+        xp_reward,
+        assignee_id,
+        accepted_by,
+        due_date,
+        due_time,
+        due_at,
+        now,
+        quest_id
+    )
+    .execute(&mut *tx)
+    .await?;
+    let quest = load_quest(&mut tx, party_id, &quest_id).await?;
+    tx.commit().await?;
+    Ok(axum::Json(quest))
+}
+
+async fn delete_quest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(quest_id): Path<String>,
+) -> AppResult<StatusCode> {
+    let party_id = user.party()?;
+    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    open_quest(&mut tx, party_id, &quest_id).await?;
+    sqlx::query!("DELETE FROM quests WHERE id = ?", quest_id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn accept_quest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(quest_id): Path<String>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.party()?;
+    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    let q = open_quest(&mut tx, party_id, &quest_id).await?;
+    if q.assignee_id.as_ref().is_some_and(|a| *a != user.id) {
+        return Err(AppError::new(StatusCode::FORBIDDEN, "not_assignee"));
+    }
+    let now = time::now_str();
+    sqlx::query!(
+        "UPDATE quests SET accepted_by = ?, updated_at = ? WHERE id = ?",
+        user.id,
+        now,
+        quest_id
+    )
+    .execute(&mut *tx)
+    .await?;
+    let quest = load_quest(&mut tx, party_id, &quest_id).await?;
+    tx.commit().await?;
+    Ok(axum::Json(quest))
+}
+
+async fn unaccept_quest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(quest_id): Path<String>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.party()?;
+    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    let q = open_quest(&mut tx, party_id, &quest_id).await?;
+    if q.accepted_by.as_deref() == Some(user.id.as_str()) {
+        let now = time::now_str();
+        sqlx::query!(
+            "UPDATE quests SET accepted_by = NULL, updated_at = ? WHERE id = ?",
+            now,
+            quest_id
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    let quest = load_quest(&mut tx, party_id, &quest_id).await?;
+    tx.commit().await?;
+    Ok(axum::Json(quest))
+}
+
+#[derive(Deserialize, Default)]
+struct CompleteRequest {
+    #[serde(default)]
+    helper_ids: Vec<String>,
+}
+
+async fn complete_quest(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(quest_id): Path<String>,
+    OptionalJson(body): OptionalJson<CompleteRequest>,
+) -> AppResult<Response> {
+    let party_id = user.party()?;
+    let mut helpers = body.helper_ids;
+    helpers.sort();
+    helpers.dedup();
+    if helpers.len() > 20 {
+        return Err(AppError::invalid("helper_ids", "too_many"));
+    }
+    if helpers.contains(&user.id) {
+        return Err(AppError::invalid("helper_ids", "contains_self"));
+    }
+
+    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    let q = sqlx::query!(
+        "SELECT q.status, q.assignee_id, q.xp_reward, q.title, q.story_title, c.completed_by AS \"completed_by?\"
+         FROM quests q LEFT JOIN quest_completions c ON c.quest_id = q.id
+         WHERE q.id = ? AND q.party_id = ?",
+        quest_id,
+        party_id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(AppError::not_found)?;
+    if q.status == "completed" {
+        // Idempotent for the completer (offline retries); a conflict for everyone else.
+        if q.completed_by.as_deref() == Some(user.id.as_str()) {
+            let completion = completion_json(&mut tx, &quest_id).await?;
+            return Ok((StatusCode::OK, axum::Json(completion)).into_response());
+        }
+        return Err(AppError::conflict("quest_already_completed"));
+    }
+    if q.assignee_id.as_ref().is_some_and(|a| *a != user.id) {
+        return Err(AppError::new(StatusCode::FORBIDDEN, "not_assignee"));
+    }
+    for helper in &helpers {
+        if !is_member(&mut *tx, party_id, helper).await? {
+            return Err(AppError::invalid("helper_ids", "not_a_member"));
+        }
+    }
+
+    let now = time::now_str();
+    sqlx::query!(
+        "INSERT INTO quest_completions (quest_id, completed_by, completed_at) VALUES (?, ?, ?)",
+        quest_id,
+        user.id,
+        now
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "UPDATE quests SET status = 'completed', updated_at = ? WHERE id = ?",
+        now,
+        quest_id
+    )
+    .execute(&mut *tx)
+    .await?;
+    auth::add_activity(
+        &mut tx,
+        party_id,
+        &user.id,
+        "quest_completed",
+        Some(&quest_id),
+        json!({ "title": q.title, "story_title": q.story_title, "xp": q.xp_reward, "helper_ids": helpers }),
+    )
+    .await?;
+
+    let recipients = std::iter::once((user.id.as_str(), "completed"))
+        .chain(helpers.iter().map(|h| (h.as_str(), "helped")));
+    for (recipient, reason) in recipients {
+        let xp_before = sqlx::query_scalar!("SELECT xp FROM users WHERE id = ?", recipient)
+            .fetch_one(&mut *tx)
+            .await?;
+        let xp_after = xp_before + q.xp_reward;
+        let (level_before, level_after) =
+            (game::level_for_xp(xp_before), game::level_for_xp(xp_after));
+        sqlx::query!("UPDATE users SET xp = ? WHERE id = ?", xp_after, recipient)
+            .execute(&mut *tx)
+            .await?;
+        let award_id = new_id();
+        sqlx::query!(
+            "INSERT INTO xp_awards (id, user_id, quest_id, reason, amount, level_before, level_after, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            award_id,
+            recipient,
+            quest_id,
+            reason,
+            q.xp_reward,
+            level_before,
+            level_after,
+            now
+        )
+        .execute(&mut *tx)
+        .await?;
+        if level_after > level_before {
+            let data = json!({ "level": level_after, "title_key": game::title_key(level_after) });
+            auth::add_activity(
+                &mut tx,
+                party_id,
+                recipient,
+                "level_up",
+                Some(&quest_id),
+                data,
+            )
+            .await?;
+        }
+    }
+    let completion = completion_json(&mut tx, &quest_id).await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, axum::Json(completion)).into_response())
+}
+
+#[derive(Deserialize)]
+struct FeedQuery {
+    limit: Option<i64>,
+    cursor: Option<String>,
+}
+
+async fn get_feed(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Query(q): Query<FeedQuery>,
+) -> AppResult<impl IntoResponse> {
+    let party_id = user.party()?;
+    let limit = check_limit(q.limit)?;
+    let fetch = limit + 1;
+    let before = q.cursor.unwrap_or_else(|| "~".into());
+    let rows = sqlx::query!(
+        "SELECT id, type AS kind, actor_id, quest_id, data, created_at FROM activities
+         WHERE party_id = ? AND id < ? ORDER BY id DESC LIMIT ?",
+        party_id,
+        before,
+        fetch
+    )
+    .fetch_all(&state.db)
+    .await?;
+    let (rows, next_cursor) = page(rows, limit, |r| r.id.clone());
+    let items: Vec<Value> = rows
+        .into_iter()
+        .map(|r| {
+            json!({
+                "id": r.id,
+                "type": r.kind,
+                "actor_id": r.actor_id,
+                "quest_id": r.quest_id,
+                "data": serde_json::from_str::<Value>(&r.data).unwrap_or_else(|_| json!({})),
+                "created_at": r.created_at,
+            })
+        })
+        .collect();
+    Ok(axum::Json(
+        json!({ "items": items, "next_cursor": next_cursor }),
+    ))
+}

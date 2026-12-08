@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO activities (id, party_id, actor_id, type, quest_id, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "6ecfc11f6df1b55285556a5d6eea9ee9d3da844ccf0463c525e8124467cb284d"
+}

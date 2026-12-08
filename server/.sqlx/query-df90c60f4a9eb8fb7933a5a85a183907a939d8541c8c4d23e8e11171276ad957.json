@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT user_id, reason, amount, level_before, level_after FROM xp_awards\n         WHERE quest_id = ? ORDER BY reason = 'helped', created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "reason",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "name": "amount",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "name": "level_before",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "level_before"
+          }
+        }
+      },
+      {
+        "name": "level_after",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "level_after"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "df90c60f4a9eb8fb7933a5a85a183907a939d8541c8c4d23e8e11171276ad957"
+}

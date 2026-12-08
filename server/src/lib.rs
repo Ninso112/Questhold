@@ -3,31 +3,108 @@
 
 //! Questhold server: HTTP API for the household quest RPG.
 
-use axum::{Router, routing::get};
+pub mod auth;
+pub mod config;
+pub mod error;
+pub mod game;
+pub mod i18n;
+pub mod me;
+pub mod party;
+pub mod quests;
+pub mod ratelimit;
+pub mod time;
+
+use std::{str::FromStr, sync::Arc, time::Duration};
+
+use axum::{Router, extract::State, middleware, response::IntoResponse, routing::get};
+use serde_json::json;
+use sqlx::{
+    SqlitePool,
+    sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions},
+};
+
+use crate::{
+    config::Config,
+    error::{AppError, AppResult},
+    game::Difficulty,
+    ratelimit::RateLimiter,
+};
+
+/// API version reported by `/api/v1/meta`.
+pub const API_VERSION: &str = "1";
+
+#[derive(Clone)]
+pub struct AppState {
+    pub db: SqlitePool,
+    pub config: Arc<Config>,
+    pub limiter: Arc<RateLimiter>,
+}
+
+impl AppState {
+    pub fn new(db: SqlitePool, config: Config) -> Self {
+        Self {
+            db,
+            config: Arc::new(config),
+            limiter: Arc::default(),
+        }
+    }
+}
+
+pub fn new_id() -> String {
+    uuid::Uuid::now_v7().to_string()
+}
+
+/// Opens (and creates) the database and runs pending migrations.
+pub async fn connect(url: &str) -> Result<SqlitePool, sqlx::Error> {
+    let options = SqliteConnectOptions::from_str(url)?
+        .create_if_missing(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .busy_timeout(Duration::from_secs(10))
+        .foreign_keys(true);
+    let pool = SqlitePoolOptions::new().connect_with(options).await?;
+    sqlx::migrate!().run(&pool).await?;
+    Ok(pool)
+}
 
 /// Builds the application router.
-pub fn app() -> Router {
-    Router::new().route("/healthz", get(healthz))
+pub fn app(state: AppState) -> Router {
+    let api = Router::new()
+        .route("/meta", get(meta))
+        .nest("/auth", auth::routes())
+        .nest("/me", me::routes())
+        .nest("/party", party::routes())
+        .nest("/quests", quests::routes())
+        .nest("/feed", quests::feed_routes());
+    Router::new()
+        .route("/healthz", get(healthz))
+        .nest("/api/v1", api)
+        .fallback(|| async { AppError::not_found() })
+        .layer(middleware::from_fn(error::localize))
+        .with_state(state)
 }
 
 async fn healthz() -> &'static str {
     "ok"
 }
 
-#[cfg(test)]
-mod tests {
-    use axum::{body::Body, http::Request};
-    use http_body_util::BodyExt;
-    use tower::ServiceExt;
-
-    #[tokio::test]
-    async fn healthz_returns_ok() {
-        let res = super::app()
-            .oneshot(Request::get("/healthz").body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        assert_eq!(res.status(), 200);
-        let body = res.into_body().collect().await.unwrap().to_bytes();
-        assert_eq!(&body[..], b"ok");
-    }
+async fn meta(State(state): State<AppState>) -> AppResult<impl IntoResponse> {
+    let users = sqlx::query_scalar!(r#"SELECT COUNT(*) AS "n!: i64" FROM users"#)
+        .fetch_one(&state.db)
+        .await?;
+    let difficulties: Vec<_> = Difficulty::ALL
+        .into_iter()
+        .map(|d| {
+            let (min, max, default) = d.xp_range();
+            json!({ "difficulty": d, "xp_min": min, "xp_max": max, "xp_default": default })
+        })
+        .collect();
+    Ok(axum::Json(json!({
+        "api_version": API_VERSION,
+        "server_version": env!("CARGO_PKG_VERSION"),
+        "min_app_version_code": state.config.min_app_version_code,
+        "registration": if state.config.open_registration { "open" } else { "invite_only" },
+        "setup_required": users == 0,
+        "languages": i18n::languages(),
+        "difficulties": difficulties,
+    })))
 }

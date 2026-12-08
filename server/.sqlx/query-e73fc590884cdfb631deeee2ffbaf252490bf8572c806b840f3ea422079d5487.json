@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, due_date AS \"due_date!\", due_time FROM quests\n               WHERE party_id = ? AND status = 'open' AND due_date IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "due_date!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_date"
+          }
+        }
+      },
+      {
+        "name": "due_time",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_time"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "e73fc590884cdfb631deeee2ffbaf252490bf8572c806b840f3ea422079d5487"
+}

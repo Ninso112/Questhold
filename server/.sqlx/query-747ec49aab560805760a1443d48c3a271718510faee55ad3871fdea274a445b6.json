@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT completed_by, completed_at FROM quest_completions WHERE quest_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "completed_by",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_completions",
+            "name": "completed_by"
+          }
+        }
+      },
+      {
+        "name": "completed_at",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_completions",
+            "name": "completed_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "747ec49aab560805760a1443d48c3a271718510faee55ad3871fdea274a445b6"
+}

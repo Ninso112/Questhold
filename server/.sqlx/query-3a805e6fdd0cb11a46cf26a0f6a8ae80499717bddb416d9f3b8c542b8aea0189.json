@@ -1,0 +1,35 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COUNT(*) AS \"members!: i64\",\n                  COALESCE(SUM(party_role = 'admin'), 0) AS \"admins!: i64\",\n                  COALESCE(SUM(id = ?1 AND party_role = 'admin'), 0) AS \"is_admin!: i64\"\n           FROM users WHERE party_id = ?2",
+  "describe": {
+    "columns": [
+      {
+        "name": "members!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "admins!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "is_admin!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3a805e6fdd0cb11a46cf26a0f6a8ae80499717bddb416d9f3b8c542b8aea0189"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE password_resets SET used_at = ?1\n         WHERE code_hash = ?2 AND used_at IS NULL AND expires_at > ?1\n           AND user_id = (SELECT id FROM users WHERE lower(username) = lower(?3))\n         RETURNING user_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "password_resets",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8e1ffbe51c65c2e749fa17d1b734f8a692ac566a45e61bf9a5f6525c57d06f34"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT xp FROM users WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "xp",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "xp"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e916020394134d9aaaa2af8cbf7b271f26293f99c9c614837deff31f59e6e267"
+}

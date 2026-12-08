@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET party_id = ?, party_role = ?, joined_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "02eaed7bfaa51063ab880324ccfb44e2adc9d1a442a95859fce12ceebe60f068"
+}

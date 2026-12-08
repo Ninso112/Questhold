@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE parties SET time_zone = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "841e113ad2100fb4b37c7703315b9bc9524081e49f8972fc31fe091d650ebc3b"
+}

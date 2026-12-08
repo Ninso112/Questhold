@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET assignee_id = NULL WHERE party_id = ? AND status = 'open' AND assignee_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "4c6237f4e3e1ac1f2423121996820f2abfd70be029f6d941f44d2074618464b9"
+}

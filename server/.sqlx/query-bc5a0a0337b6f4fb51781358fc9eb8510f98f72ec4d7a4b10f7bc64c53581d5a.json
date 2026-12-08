@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT time_zone FROM parties WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "time_zone",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "time_zone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bc5a0a0337b6f4fb51781358fc9eb8510f98f72ec4d7a4b10f7bc64c53581d5a"
+}

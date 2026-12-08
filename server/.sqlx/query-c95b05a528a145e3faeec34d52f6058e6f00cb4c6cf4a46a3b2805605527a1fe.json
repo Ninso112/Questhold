@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.id, c.completed_at AS \"sort_key!: String\" FROM quests q\n                   JOIN quest_completions c ON c.quest_id = q.id\n                   WHERE q.party_id = ?1 AND q.status = 'completed'\n                     AND (?2 IS NULL OR (?2 = 'everyone' AND q.assignee_id IS NULL)\n                          OR (?2 = 'me' AND (q.assignee_id IS NULL OR q.assignee_id = ?3)) OR q.assignee_id = ?2)\n                     AND (c.completed_at, q.id) < (?4, ?5)\n                   ORDER BY c.completed_at DESC, q.id DESC LIMIT ?6",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "sort_key!: String",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_completions",
+            "name": "completed_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "c95b05a528a145e3faeec34d52f6058e6f00cb4c6cf4a46a3b2805605527a1fe"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE invites SET uses = uses + 1\n         WHERE code = ? AND revoked_at IS NULL AND expires_at > ? AND uses < max_uses\n         RETURNING party_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "party_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "invites",
+            "name": "party_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cf343b26a991ba1068531689b8bbaba0eeab44e29916eedd76dfc2f868956957"
+}

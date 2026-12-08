@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT party_role AS \"party_role!\" FROM users WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "party_role!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "party_role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "6200ca377fd9796d0cd8ce73897ccb82982c11f6c00c89ac6726df7ea25b8a46"
+}
