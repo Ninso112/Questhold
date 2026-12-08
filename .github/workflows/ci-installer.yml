@@ -1,0 +1,153 @@
+name: Installer
+
+# Runs installer.sh --unattended in systemd containers of every supported distribution (native
+# mode) and on the runner itself (Docker mode): install, health check, first admin, update and
+# uninstall. Binaries come from this commit, served like a release (with SHA256SUMS).
+on:
+  pull_request:
+    paths:
+      - 'installer.sh'
+      - 'server/**'
+      - '.github/workflows/ci-installer.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'installer.sh'
+      - 'server/**'
+      - '.github/workflows/ci-installer.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  QUESTHOLD_ADMIN_USERNAME: admin
+  QUESTHOLD_ADMIN_PASSWORD: testtesttest # not a secret, the throwaway CI server
+  QUESTHOLD_AI_PROVIDER: none
+  QUESTHOLD_PORT: "18080"
+  QUESTHOLD_LISTEN: local
+
+jobs:
+  binary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal -t x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: server
+          key: x86_64-unknown-linux-musl
+      - run: pip install cargo-zigbuild
+      - working-directory: server
+        env:
+          SQLX_OFFLINE: "true"
+        run: cargo zigbuild --release --locked --target x86_64-unknown-linux-musl
+      - run: cp server/target/x86_64-unknown-linux-musl/release/questhold-server questhold-server-x86_64-linux-musl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-binary
+          path: questhold-server-x86_64-linux-musl
+          retention-days: 3
+
+  native:
+    needs: binary
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:13
+            setup: apt-get update && apt-get install -y systemd systemd-sysv && apt-get clean
+            lang: de_DE.UTF-8
+          - image: ubuntu:24.04
+            setup: apt-get update && apt-get install -y systemd systemd-sysv && apt-get clean
+            lang: C.UTF-8
+          - image: fedora:latest
+            setup: dnf install -y systemd && dnf clean all
+            lang: C.UTF-8
+          - image: archlinux:latest
+            setup: pacman -Sy --noconfirm --needed systemd
+            lang: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-binary
+          path: release
+      - name: Serve the binary like a release
+        run: |
+          (cd release && sha256sum questhold-server-* > SHA256SUMS)
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory release >/dev/null 2>&1 &
+      - name: Boot a systemd container
+        env:
+          IMAGE: ${{ matrix.image }}
+          SETUP: ${{ matrix.setup }}
+        run: |
+          printf 'FROM %s\nRUN %s\nCMD ["/usr/lib/systemd/systemd"]\n' "$IMAGE" "$SETUP" | docker build -t qh-test -
+          docker run -d --name qh --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+            --network host --tmpfs /run --tmpfs /tmp -v "$PWD:/src:ro" qh-test
+          docker exec qh systemctl is-system-running --wait || true
+      - name: Install
+        run: |
+          docker exec -e LANG=${{ matrix.lang }} -e QUESTHOLD_RELEASE_URL=http://127.0.0.1:8000 \
+            -e QUESTHOLD_ADMIN_USERNAME -e QUESTHOLD_ADMIN_PASSWORD -e QUESTHOLD_AI_PROVIDER \
+            -e QUESTHOLD_PORT -e QUESTHOLD_LISTEN -e QUESTHOLD_TIME_ZONE=Europe/Berlin \
+            qh bash /src/installer.sh --unattended
+      - name: The admin can sign in and has a party
+        run: |
+          curl -fsS http://127.0.0.1:18080/healthz
+          token=$(curl -fsS -X POST http://127.0.0.1:18080/api/v1/auth/login -H 'content-type: application/json' \
+            -d "{\"login\":\"admin\",\"password\":\"$QUESTHOLD_ADMIN_PASSWORD\"}" | jq -r .access_token)
+          curl -fsS http://127.0.0.1:18080/api/v1/party -H "authorization: Bearer $token" | jq -e '.time_zone == "Europe/Berlin"'
+          docker exec qh stat -c '%a %U' /etc/questhold/questhold.env | grep -x '600 root'
+      - name: Update
+        run: |
+          docker exec -e QUESTHOLD_RELEASE_URL=http://127.0.0.1:8000 qh bash /src/installer.sh --update --unattended
+          docker exec qh sh -c 'ls /var/lib/questhold/backups/questhold-*.db'
+          curl -fsS http://127.0.0.1:18080/healthz
+      - name: Uninstall
+        run: |
+          docker exec -e QUESTHOLD_KEEP_DATA=no qh bash /src/installer.sh --uninstall --unattended
+          docker exec qh sh -c '! test -e /etc/questhold && ! test -e /var/lib/questhold && ! id questhold'
+      - name: Logs
+        if: failure()
+        run: |
+          docker exec qh cat /var/log/questhold-install.log || true
+          docker exec qh journalctl -u questhold --no-pager || true
+
+  docker:
+    needs: binary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-binary
+          path: dist
+      - name: Build the image from the binary
+        run: |
+          mkdir -p context/bin context/data
+          cp dist/questhold-server-x86_64-linux-musl context/bin/questhold-server-amd64
+          docker build -t questhold-server:ci -f server/Dockerfile.release context
+      - name: Install
+        run: |
+          sudo -E QUESTHOLD_INSTALL_MODE=docker QUESTHOLD_IMAGE=questhold-server:ci bash installer.sh --unattended
+          curl -fsS http://127.0.0.1:18080/healthz
+          curl -fsS -X POST http://127.0.0.1:18080/api/v1/auth/login -H 'content-type: application/json' \
+            -d "{\"login\":\"admin\",\"password\":\"$QUESTHOLD_ADMIN_PASSWORD\"}" | jq -e .access_token
+      - name: Update
+        run: |
+          sudo -E QUESTHOLD_IMAGE=questhold-server:ci bash installer.sh --update --unattended
+          curl -fsS http://127.0.0.1:18080/healthz
+      - name: Uninstall
+        run: |
+          sudo -E QUESTHOLD_KEEP_DATA=no bash installer.sh --uninstall --unattended
+          ! docker ps -a --format '{{.Names}}' | grep -x questhold
+      - name: Logs
+        if: failure()
+        run: |
+          sudo cat /var/log/questhold-install.log || true
+          docker logs questhold || true
