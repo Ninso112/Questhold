@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info:
+  title: Questhold API
+  version: 0.1.0
+  description: REST API of the Questhold server. Endpoints live under `/api/v1`.
+  license:
+    name: GPL-3.0-or-later
+    identifier: GPL-3.0-or-later
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: system
+    description: Operational endpoints
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      operationId: getHealth
+      security: []
+      summary: Liveness check
+      description: Returns `ok` when the server is running.
+      responses:
+        "200":
+          description: Server is healthy
+          content:
+            text/plain:
+              schema:
+                type: string
+                const: ok
