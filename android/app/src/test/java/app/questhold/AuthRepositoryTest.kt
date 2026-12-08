@@ -7,23 +7,19 @@ import app.questhold.data.Api
 import app.questhold.data.AuthRepository
 import app.questhold.data.Outcome
 import app.questhold.data.ServerCheck
-import app.questhold.data.ServerStore
 import app.questhold.data.Session
 import app.questhold.data.TokenRefresher
-import app.questhold.data.TokenStore
 import app.questhold.data.createApi
 import app.questhold.data.httpClient
 import app.questhold.ui.UiError
 import app.questhold.ui.onboarding.LoginViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,26 +28,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-private class FakeServerStore : ServerStore {
-    override val url = MutableStateFlow<String?>(null)
-
-    override suspend fun save(url: String) {
-        this.url.value = url
-    }
-}
-
-private class FakeTokenStore : TokenStore {
-    override val session = MutableStateFlow<Session?>(null)
-
-    override suspend fun save(session: Session) {
-        this.session.value = session
-    }
-
-    override suspend fun clear() {
-        session.value = null
-    }
-}
-
 private fun auth(
     access: String,
     refresh: String,
@@ -59,16 +35,6 @@ private fun auth(
     |"refresh_expires_at":"2027-01-01T00:00:00Z","user":{"user_id":"u1","username":"alice",
     |"display_name":"Alice","locale":"en","level":1,"party_id":null}}
     """.trimMargin()
-
-private fun json(
-    body: String,
-    code: Int = 200,
-) = MockResponse
-    .Builder()
-    .code(code)
-    .addHeader("Content-Type", "application/json")
-    .body(body)
-    .build()
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthRepositoryTest {
@@ -84,7 +50,7 @@ class AuthRepositoryTest {
         web.start()
         val refresher = TokenRefresher(tokens) { api }
         api = createApi(httpClient(server, tokens, refresher) { "de" })
-        repository = AuthRepository(api, tokens, server)
+        repository = AuthRepository(api, tokens, server, FakeCacheDao())
     }
 
     @After

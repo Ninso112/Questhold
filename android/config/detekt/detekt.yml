@@ -14,3 +14,10 @@ style:
   ReturnCount:
     max: 4
     excludeGuardClauses: true
+
+complexity:
+  # Composables are layout trees: their length and branches are the screen itself.
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']

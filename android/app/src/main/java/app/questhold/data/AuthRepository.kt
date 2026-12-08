@@ -69,6 +69,7 @@ class AuthRepository
         private val api: Api,
         private val tokens: TokenStore,
         private val server: ServerStore,
+        private val cache: CacheDao,
     ) {
         val serverUrl: Flow<String?> = server.url
         val session: Flow<Session?> = tokens.session
@@ -100,7 +101,10 @@ class AuthRepository
         suspend fun checkCurrentServer(): ServerCheck = checkServer(currentServer().orEmpty())
 
         suspend fun useServer(url: String) {
-            if (url != currentServer()) tokens.clear()
+            if (url != currentServer()) {
+                tokens.clear()
+                cache.clear()
+            }
             server.save(url)
         }
 
@@ -115,13 +119,17 @@ class AuthRepository
         suspend fun logout() {
             tokens.current()?.let { outcome { api.logout(RefreshRequest(it.refreshToken)) } }
             tokens.clear()
+            cache.clear()
         }
 
         private suspend fun currentServer(): String? = server.url.first()
 
         private suspend fun signIn(call: suspend () -> AuthResponse): Outcome<Unit> =
             when (val result = outcome(call)) {
-                is Outcome.Ok -> Outcome.Ok(tokens.save(result.value.toSession()))
+                is Outcome.Ok -> {
+                    cache.clear() // nothing of a previous account stays
+                    Outcome.Ok(tokens.save(result.value.toSession()))
+                }
                 is Outcome.Refused -> result
                 Outcome.Offline -> Outcome.Offline
                 Outcome.Unexpected -> Outcome.Unexpected

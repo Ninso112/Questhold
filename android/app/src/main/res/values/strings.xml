@@ -47,7 +47,167 @@
     <string name="register_email_rule">This does not look like an email address.</string>
     <string name="register_action">Create account</string>
 
-    <string name="home_title">Hello, %1$s!</string>
-    <string name="home_body">Your household quests will appear here soon.</string>
     <string name="home_sign_out">Sign out</string>
+
+    <!-- Common actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_ok">OK</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_save">Save</string>
+
+    <!-- Tabs -->
+    <string name="tab_quests">Quests</string>
+    <string name="tab_feed">Party</string>
+    <string name="tab_chronicle">Chronicle</string>
+    <string name="tab_profile">Hero</string>
+
+    <!-- Party setup -->
+    <string name="party_setup_title">Find your party</string>
+    <string name="party_setup_subtitle">Quests are shared within a party, such as your household. Join one with an invite code or found your own.</string>
+    <string name="party_join_heading">Join a party</string>
+    <string name="party_join">Join</string>
+    <string name="party_create_heading">Found a party</string>
+    <string name="party_name">Party name</string>
+    <string name="party_name_missing">Please give your party a name.</string>
+    <string name="party_create">Found party</string>
+    <string name="party_invite">Create invite code</string>
+    <string name="party_invite_code">Invite code: %1$s</string>
+
+    <!-- Difficulties and titles -->
+    <string name="difficulty_trivial">Trivial</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_medium">Medium</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="difficulty_epic">Epic</string>
+    <string name="title_novice">Novice</string>
+    <string name="title_apprentice">Apprentice</string>
+    <string name="title_squire">Squire</string>
+    <string name="title_adventurer">Adventurer</string>
+    <string name="title_knight">Knight</string>
+    <string name="title_champion">Champion</string>
+    <string name="title_hero">Hero</string>
+    <string name="title_legend">Legend</string>
+    <string name="title_mythic">Mythic</string>
+    <string name="level_title">Level %1$d · %2$s</string>
+    <string name="level_progress">Level %1$d, %2$s, %3$d of %4$d XP</string>
+    <string name="level_up">Level up! You are now level %1$d: %2$s</string>
+    <string name="xp_of">%1$d / %2$d XP</string>
+    <string name="xp_amount">%1$d XP</string>
+    <string name="xp_gain">+%1$d XP</string>
+
+    <!-- Quest log -->
+    <string name="quests_open">Open</string>
+    <string name="quests_done">Completed</string>
+    <string name="quests_mine">For me</string>
+    <string name="quests_none_open">No open quests. Time to rest, or to add a new one.</string>
+    <string name="quests_none_done">No completed quests yet.</string>
+    <string name="quest_new">New quest</string>
+    <string name="quest_edit">Edit quest</string>
+    <string name="quest_chore">Chore: %1$s</string>
+    <string name="quest_everyone">Everyone</string>
+    <string name="quest_due_for">Due %1$s · %2$s</string>
+    <string name="quest_streak">Streak %1$d</string>
+    <string name="quest_pending_sync">Completed offline, will be sent once you are online.</string>
+
+    <!-- Quest detail -->
+    <string name="quest_detail_title">Quest</string>
+    <string name="quest_story_pending">The bard is still writing this story…</string>
+    <string name="quest_reward">%1$s · %2$d XP</string>
+    <string name="quest_assignee">For: %1$s</string>
+    <string name="quest_due">Due: %1$s</string>
+    <string name="quest_repeats">Repeats: %1$s</string>
+    <string name="quest_streaks">Streak %1$d, best %2$d</string>
+    <string name="quest_accepted_by">Accepted by %1$s</string>
+    <string name="quest_completed_by">Completed by %1$s</string>
+    <string name="quest_complete">Complete quest</string>
+    <string name="quest_accept">Accept</string>
+    <string name="quest_unaccept">Give back</string>
+    <string name="quest_delete_title">Delete this quest?</string>
+    <string name="quest_delete_text">The quest disappears for the whole party. A recurring quest stops repeating.</string>
+    <string name="quest_helpers_title">Did anyone help?</string>
+    <string name="quest_helpers_text">Helpers get the full XP too.</string>
+    <string name="quest_done_title">Quest complete!</string>
+    <string name="quest_queued">You are offline. The quest will be sent as soon as you are back online.</string>
+
+    <!-- Quest editor -->
+    <string name="quest_title">What needs doing?</string>
+    <string name="quest_title_invalid">Please enter a title of up to 120 characters.</string>
+    <string name="quest_description">Details (optional)</string>
+    <string name="quest_description_too_long">The details can be at most 1000 characters long.</string>
+    <string name="quest_difficulty">Difficulty</string>
+    <string name="quest_assignee_label">For whom?</string>
+    <string name="quest_due_date">Due date</string>
+    <string name="quest_due_time">Time</string>
+    <string name="quest_due_clear">No due date</string>
+    <string name="quest_repeat">Repeat</string>
+    <string name="quest_repeat_needs_date">A recurring quest needs a due date for its first time.</string>
+    <string name="quest_interval_invalid">Please repeat every 1 to 365 days, weeks or months.</string>
+    <string name="repeat_never">Never</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_monthly">Monthly</string>
+    <string name="repeat_interval">Every how many?</string>
+    <string name="repeat_on_days">%1$s on %2$s</string>
+    <plurals name="repeat_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="repeat_months">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+
+    <!-- Feed -->
+    <string name="feed_empty">Nothing has happened in your party yet.</string>
+    <string name="feed_someone">A former member</string>
+    <string name="feed_joined">%1$s joined the party.</string>
+    <string name="feed_left">%1$s left the party.</string>
+    <string name="feed_created">%1$s posted the quest “%2$s”.</string>
+    <string name="feed_completed">%1$s completed “%2$s”, +%3$d XP.</string>
+    <string name="feed_helped">Helped by %1$s.</string>
+    <string name="feed_level_up">%1$s reached level %2$d: %3$s!</string>
+    <plurals name="feed_streak">
+        <item quantity="one">Streak: %1$d.</item>
+        <item quantity="other">Streak: %1$d in a row.</item>
+    </plurals>
+
+    <!-- Chronicle -->
+    <string name="chronicle_empty">The chronicle is still empty. Every evening a new entry tells of your party’s deeds.</string>
+    <string name="chronicle_settings">Evening chronicle</string>
+    <string name="chronicle_time">Time</string>
+    <string name="chronicle_time_hint">In the party’s time zone, as HH:MM</string>
+    <string name="chronicle_time_invalid">Please enter a time as HH:MM, for example 20:00.</string>
+    <string name="chronicle_when_empty_encourage">Encourage on quiet days</string>
+    <string name="chronicle_when_empty_skip">Skip quiet days</string>
+
+    <!-- Profile -->
+    <string name="profile_avatar">Avatar</string>
+    <string name="profile_avatar_initials">Initials</string>
+    <string name="profile_name_invalid">Please enter a name of up to 40 characters.</string>
+
+    <!-- Narrative style -->
+    <string name="style_title">Narrative style</string>
+    <string name="style_inherited">Your party uses the server’s default style.</string>
+    <string name="style_custom">Your party has its own style.</string>
+    <string name="style_instructions">Own instructions (optional, any language)</string>
+    <string name="style_instructions_too_long">Your instructions can be at most 2000 characters long.</string>
+    <string name="style_mode_append">Add to the preset</string>
+    <string name="style_mode_replace">Replace the preset’s style</string>
+    <string name="style_preview_hint">Try the style before saving. Each example counts towards the AI limit.</string>
+    <string name="style_preview_story">Example quest</string>
+    <string name="style_preview_chronicle">Example chronicle</string>
+    <string name="style_reset">Reset to default</string>
+    <string name="style_retell">Retell open quests</string>
+    <string name="style_retell_text">All open quests get a new story in the saved style. This uses one AI request per quest and counts towards the limit.</string>
+    <string name="style_retell_confirm">Retell</string>
+    <plurals name="style_retold">
+        <item quantity="one">%1$d quest is being retold.</item>
+        <item quantity="other">%1$d quests are being retold.</item>
+    </plurals>
 </resources>

@@ -5,6 +5,7 @@ package app.questhold.data
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import app.questhold.BuildConfig
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -42,6 +43,9 @@ fun appLanguage(): String {
     val locale = AppCompatDelegate.getApplicationLocales()[0] ?: LocaleListCompat.getDefault()[0] ?: Locale.ENGLISH
     return locale.toLanguageTag()
 }
+
+/** The app language as the server should store it: a shipped language, else English. */
+fun supportedLanguage(): String = appLanguage().substringBefore('-').takeIf { it in BuildConfig.LANGUAGES } ?: "en"
 
 /**
  * Sends API calls to the configured server, with the app language (the server localises its errors)

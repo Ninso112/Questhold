@@ -22,12 +22,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import app.questhold.BuildConfig
 import app.questhold.R
 import app.questhold.data.AuthRepository
 import app.questhold.data.RegisterRequest
 import app.questhold.data.ServerCheck
-import app.questhold.data.appLanguage
+import app.questhold.data.supportedLanguage
 import app.questhold.ui.BusyButton
 import app.questhold.ui.ErrorText
 import app.questhold.ui.FormScreen
@@ -125,7 +124,7 @@ class RegisterViewModel
                     username = form.username.trim(),
                     password = form.password,
                     displayName = form.displayName.trim(),
-                    locale = appLanguage().substringBefore('-').takeIf { it in BuildConfig.LANGUAGES } ?: "en",
+                    locale = supportedLanguage(),
                     email = form.email.trim().takeIf { it.isNotEmpty() },
                     inviteCode = code.takeIf { current.codeKind != CodeKind.Setup },
                     setupCode = code.takeIf { current.codeKind == CodeKind.Setup },

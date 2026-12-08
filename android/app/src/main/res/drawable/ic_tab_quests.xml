@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Questhold contributors
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M5,3h14v2H5zM5,19h14v2H5zM6,6h12v12H6zM8,9v2h2V9zM11,9v2h5V9zM8,13v2h2v-2zM11,13v2h5v-2z" />
+</vector>

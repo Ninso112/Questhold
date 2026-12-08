@@ -23,7 +23,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.questhold.data.AuthRepository
 import app.questhold.data.Session
-import app.questhold.ui.home.HomeScreen
+import app.questhold.ui.main.MainScreen
 import app.questhold.ui.onboarding.LoginScreen
 import app.questhold.ui.onboarding.RegisterScreen
 import app.questhold.ui.onboarding.ServerSetupScreen
@@ -82,7 +82,7 @@ fun QuestholdRoot(viewModel: RootViewModel = hiltViewModel()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
         AppState.NeedsServer -> ServerSetupScreen(onDone = {})
         AppState.SignedOut -> SignedOutNavigation()
-        is AppState.SignedIn -> HomeScreen(current.session)
+        is AppState.SignedIn -> MainScreen()
     }
 }
 

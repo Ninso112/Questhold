@@ -45,7 +45,167 @@
     <string name="register_email_rule">Das sieht nicht nach einer E-Mail-Adresse aus.</string>
     <string name="register_action">Konto erstellen</string>
 
-    <string name="home_title">Hallo, %1$s!</string>
-    <string name="home_body">Die Quests deines Haushalts erscheinen bald hier.</string>
     <string name="home_sign_out">Abmelden</string>
+
+    <!-- Common actions -->
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_ok">OK</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="action_save">Speichern</string>
+
+    <!-- Tabs -->
+    <string name="tab_quests">Quests</string>
+    <string name="tab_feed">Party</string>
+    <string name="tab_chronicle">Chronik</string>
+    <string name="tab_profile">Held</string>
+
+    <!-- Party setup -->
+    <string name="party_setup_title">Finde deine Party</string>
+    <string name="party_setup_subtitle">Quests teilt ihr in einer Party, zum Beispiel eurem Haushalt. Tritt mit einem Einladungscode bei oder gründe eine eigene.</string>
+    <string name="party_join_heading">Einer Party beitreten</string>
+    <string name="party_join">Beitreten</string>
+    <string name="party_create_heading">Party gründen</string>
+    <string name="party_name">Name der Party</string>
+    <string name="party_name_missing">Bitte gib deiner Party einen Namen.</string>
+    <string name="party_create">Party gründen</string>
+    <string name="party_invite">Einladungscode erstellen</string>
+    <string name="party_invite_code">Einladungscode: %1$s</string>
+
+    <!-- Difficulties and titles -->
+    <string name="difficulty_trivial">Trivial</string>
+    <string name="difficulty_easy">Leicht</string>
+    <string name="difficulty_medium">Mittel</string>
+    <string name="difficulty_hard">Schwer</string>
+    <string name="difficulty_epic">Episch</string>
+    <string name="title_novice">Neuling</string>
+    <string name="title_apprentice">Lehrling</string>
+    <string name="title_squire">Knappe</string>
+    <string name="title_adventurer">Abenteurer</string>
+    <string name="title_knight">Ritter</string>
+    <string name="title_champion">Champion</string>
+    <string name="title_hero">Held</string>
+    <string name="title_legend">Legende</string>
+    <string name="title_mythic">Mythos</string>
+    <string name="level_title">Level %1$d · %2$s</string>
+    <string name="level_progress">Level %1$d, %2$s, %3$d von %4$d XP</string>
+    <string name="level_up">Level-up! Du bist jetzt Level %1$d: %2$s</string>
+    <string name="xp_of">%1$d / %2$d XP</string>
+    <string name="xp_amount">%1$d XP</string>
+    <string name="xp_gain">+%1$d XP</string>
+
+    <!-- Quest log -->
+    <string name="quests_open">Offen</string>
+    <string name="quests_done">Erledigt</string>
+    <string name="quests_mine">Für mich</string>
+    <string name="quests_none_open">Keine offenen Quests. Zeit zum Ausruhen oder für eine neue Quest.</string>
+    <string name="quests_none_done">Noch keine erledigten Quests.</string>
+    <string name="quest_new">Neue Quest</string>
+    <string name="quest_edit">Quest bearbeiten</string>
+    <string name="quest_chore">Aufgabe: %1$s</string>
+    <string name="quest_everyone">Alle</string>
+    <string name="quest_due_for">Fällig %1$s · %2$s</string>
+    <string name="quest_streak">Serie %1$d</string>
+    <string name="quest_pending_sync">Offline erledigt, wird gesendet, sobald du online bist.</string>
+
+    <!-- Quest detail -->
+    <string name="quest_detail_title">Quest</string>
+    <string name="quest_story_pending">Der Barde schreibt noch an dieser Geschichte …</string>
+    <string name="quest_reward">%1$s · %2$d XP</string>
+    <string name="quest_assignee">Für: %1$s</string>
+    <string name="quest_due">Fällig: %1$s</string>
+    <string name="quest_repeats">Wiederholt sich: %1$s</string>
+    <string name="quest_streaks">Serie %1$d, Bestwert %2$d</string>
+    <string name="quest_accepted_by">Angenommen von %1$s</string>
+    <string name="quest_completed_by">Erledigt von %1$s</string>
+    <string name="quest_complete">Quest abschließen</string>
+    <string name="quest_accept">Annehmen</string>
+    <string name="quest_unaccept">Zurückgeben</string>
+    <string name="quest_delete_title">Diese Quest löschen?</string>
+    <string name="quest_delete_text">Die Quest verschwindet für die ganze Party. Eine wiederkehrende Quest wiederholt sich dann nicht mehr.</string>
+    <string name="quest_helpers_title">Hat jemand geholfen?</string>
+    <string name="quest_helpers_text">Helfer bekommen ebenfalls die vollen XP.</string>
+    <string name="quest_done_title">Quest abgeschlossen!</string>
+    <string name="quest_queued">Du bist offline. Die Quest wird gesendet, sobald du wieder online bist.</string>
+
+    <!-- Quest editor -->
+    <string name="quest_title">Was ist zu tun?</string>
+    <string name="quest_title_invalid">Bitte gib einen Titel mit bis zu 120 Zeichen ein.</string>
+    <string name="quest_description">Details (optional)</string>
+    <string name="quest_description_too_long">Die Details dürfen höchstens 1000 Zeichen lang sein.</string>
+    <string name="quest_difficulty">Schwierigkeit</string>
+    <string name="quest_assignee_label">Für wen?</string>
+    <string name="quest_due_date">Fälligkeitsdatum</string>
+    <string name="quest_due_time">Uhrzeit</string>
+    <string name="quest_due_clear">Ohne Termin</string>
+    <string name="quest_repeat">Wiederholen</string>
+    <string name="quest_repeat_needs_date">Eine wiederkehrende Quest braucht ein Fälligkeitsdatum für das erste Mal.</string>
+    <string name="quest_interval_invalid">Bitte wiederhole alle 1 bis 365 Tage, Wochen oder Monate.</string>
+    <string name="repeat_never">Nie</string>
+    <string name="repeat_daily">Täglich</string>
+    <string name="repeat_weekly">Wöchentlich</string>
+    <string name="repeat_monthly">Monatlich</string>
+    <string name="repeat_interval">Wie oft?</string>
+    <string name="repeat_on_days">%1$s am %2$s</string>
+    <plurals name="repeat_days">
+        <item quantity="one">Jeden Tag</item>
+        <item quantity="other">Alle %1$d Tage</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Jede Woche</item>
+        <item quantity="other">Alle %1$d Wochen</item>
+    </plurals>
+    <plurals name="repeat_months">
+        <item quantity="one">Jeden Monat</item>
+        <item quantity="other">Alle %1$d Monate</item>
+    </plurals>
+
+    <!-- Feed -->
+    <string name="feed_empty">In deiner Party ist noch nichts passiert.</string>
+    <string name="feed_someone">Ein ehemaliges Mitglied</string>
+    <string name="feed_joined">%1$s ist der Party beigetreten.</string>
+    <string name="feed_left">%1$s hat die Party verlassen.</string>
+    <string name="feed_created">%1$s hat die Quest „%2$s“ ausgeschrieben.</string>
+    <string name="feed_completed">%1$s hat „%2$s“ abgeschlossen, +%3$d XP.</string>
+    <string name="feed_helped">Mit Hilfe von %1$s.</string>
+    <string name="feed_level_up">%1$s hat Level %2$d erreicht: %3$s!</string>
+    <plurals name="feed_streak">
+        <item quantity="one">Serie: %1$d.</item>
+        <item quantity="other">Serie: %1$d-mal hintereinander.</item>
+    </plurals>
+
+    <!-- Chronicle -->
+    <string name="chronicle_empty">Die Chronik ist noch leer. Jeden Abend erzählt ein neuer Eintrag von den Taten eurer Party.</string>
+    <string name="chronicle_settings">Abendchronik</string>
+    <string name="chronicle_time">Uhrzeit</string>
+    <string name="chronicle_time_hint">In der Zeitzone der Party, als HH:MM</string>
+    <string name="chronicle_time_invalid">Bitte gib eine Uhrzeit als HH:MM ein, zum Beispiel 20:00.</string>
+    <string name="chronicle_when_empty_encourage">An ruhigen Tagen motivieren</string>
+    <string name="chronicle_when_empty_skip">Ruhige Tage auslassen</string>
+
+    <!-- Profile -->
+    <string name="profile_avatar">Avatar</string>
+    <string name="profile_avatar_initials">Initialen</string>
+    <string name="profile_name_invalid">Bitte gib einen Namen mit bis zu 40 Zeichen ein.</string>
+
+    <!-- Narrative style -->
+    <string name="style_title">Erzählstil</string>
+    <string name="style_inherited">Deine Party nutzt den Standardstil des Servers.</string>
+    <string name="style_custom">Deine Party hat einen eigenen Stil.</string>
+    <string name="style_instructions">Eigene Anweisungen (optional, in jeder Sprache)</string>
+    <string name="style_instructions_too_long">Deine Anweisungen dürfen höchstens 2000 Zeichen lang sein.</string>
+    <string name="style_mode_append">Zum Preset ergänzen</string>
+    <string name="style_mode_replace">Stil des Presets ersetzen</string>
+    <string name="style_preview_hint">Probiere den Stil vor dem Speichern aus. Jedes Beispiel zählt ins KI-Limit.</string>
+    <string name="style_preview_story">Beispiel-Quest</string>
+    <string name="style_preview_chronicle">Beispiel-Chronik</string>
+    <string name="style_reset">Auf Standard zurücksetzen</string>
+    <string name="style_retell">Offene Quests neu erzählen</string>
+    <string name="style_retell_text">Alle offenen Quests bekommen eine neue Geschichte im gespeicherten Stil. Das kostet eine KI-Anfrage pro Quest und zählt ins Limit.</string>
+    <string name="style_retell_confirm">Neu erzählen</string>
+    <plurals name="style_retold">
+        <item quantity="one">%1$d Quest wird neu erzählt.</item>
+        <item quantity="other">%1$d Quests werden neu erzählt.</item>
+    </plurals>
 </resources>
