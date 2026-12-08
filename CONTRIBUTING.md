@@ -19,11 +19,27 @@ Thanks for your interest! Bug reports, ideas and pull requests are welcome.
 
 ## Server (`server/`)
 
-Requirements: a recent stable Rust toolchain.
+Requirements: a recent stable Rust toolchain and [sqlx-cli](https://crates.io/crates/sqlx-cli)
+(`cargo install sqlx-cli --no-default-features --features sqlite`).
+
+SQL queries are checked at compile time against a development database:
 
 ```sh
 cd server
-cargo run                                   # starts on 127.0.0.1:8080, see /healthz
+cp .env.example .env                        # set QUESTHOLD_JWT_SECRET, uncomment DATABASE_URL
+sqlx database create && sqlx migrate run    # creates dev.db
+cargo run                                   # prints a setup code for the first account
+```
+
+After changing SQL or migrations, refresh the offline metadata used by CI and Docker:
+
+```sh
+cargo sqlx prepare -- --all-targets         # commit the .sqlx/ changes
+```
+
+Checks:
+
+```sh
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test

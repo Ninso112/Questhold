@@ -11,3 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Project foundation: repository layout, server and Android skeletons, CI workflows.
 - Data model and API v1 specification (`docs/data-model.md`, `api/openapi.yaml`).
+- Server: accounts with invite codes and setup code, rotating refresh tokens, parties with
+  admin roles and password-reset codes, quests with optional accepting, completion with
+  helpers, XP and levels, activity feed, localized error messages (English, German).
