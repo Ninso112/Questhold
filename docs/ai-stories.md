@@ -14,7 +14,7 @@ All variables are listed in [`server/.env.example`](../server/.env.example).
 
 ```sh
 QUESTHOLD_AI_API_KEY=sk-ant-...
-# QUESTHOLD_AI_MODEL=claude-opus-5-5   # default; a smaller model costs less
+# QUESTHOLD_AI_MODEL=claude-haiku-5-5  # default; fast and cheap
 ```
 
 ### OpenRouter
@@ -23,7 +23,7 @@ QUESTHOLD_AI_API_KEY=sk-ant-...
 QUESTHOLD_AI_PROVIDER=openai
 QUESTHOLD_AI_BASE_URL=https://openrouter.ai/api/v1
 QUESTHOLD_AI_API_KEY=sk-or-...
-QUESTHOLD_AI_MODEL=anthropic/claude-opus-5-5
+QUESTHOLD_AI_MODEL=anthropic/claude-haiku-5-5
 QUESTHOLD_AI_HTTP_REFERER=https://quest.example.org   # optional
 QUESTHOLD_AI_TITLE=Questhold                          # optional
 ```

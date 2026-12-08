@@ -165,7 +165,7 @@ fn ai_from_env(var: &dyn Fn(&str) -> Option<String>) -> Result<AiConfig, String>
     let (base_url, model) = match provider {
         ProviderKind::Anthropic => (
             var("QUESTHOLD_AI_BASE_URL").unwrap_or_else(|| "https://api.anthropic.com".into()),
-            var("QUESTHOLD_AI_MODEL").unwrap_or_else(|| "claude-opus-5-5".into()),
+            var("QUESTHOLD_AI_MODEL").unwrap_or_else(|| "claude-haiku-5-5".into()),
         ),
         ProviderKind::OpenAi => (
             var("QUESTHOLD_AI_BASE_URL")

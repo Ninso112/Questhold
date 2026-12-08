@@ -32,7 +32,9 @@ slow, down or return nonsense. A quest must never fail because of it.
 - **Limits per logical request.** Retries and the repair request count as one. Limits: 20 per
   party per minute (memory), and daily limits per party and in total (`ai_usage`, UTC day).
   A quest over the limit gets a template story; a preview answers 429 `ai_limit_reached`.
-- **Default model** `claude-opus-5-5` with low effort; operators can pick a cheaper model.
+- **Default model** `claude-haiku-5-5` with low effort: short family stories need no larger
+  model, and it keeps costs low. Haiku has no server-side refusal fallback; a refusal gets the
+  template story.
 
 ## Consequences
 
