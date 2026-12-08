@@ -59,6 +59,8 @@ QUESTHOLD_KEEP_DATA (yes|no). See docs/installer.md."
   [http_warning]="Without a domain the server speaks plain HTTP. Use it only at home or behind your own proxy: passwords travel unencrypted."
   [proxy_existing]="%s is already running; its configuration is left alone."
   [snippet_saved]="Configuration for %s saved as %s:"
+  [proxy_other]="Ports 80/443 belong to \"%s\" (another web server or proxy, perhaps in Docker); it is left alone."
+  [proxy_other_hint]="Let it forward %s to 127.0.0.1:%s, like the Caddy example above; it also takes care of HTTPS."
   [nginx_place]="Install it as %s and reload nginx?"
   [nginx_cert]="For HTTPS, run afterwards: certbot --nginx -d %s"
   [caddy_import]="Add this line to your Caddyfile and reload Caddy: import %s"
@@ -139,6 +141,8 @@ Variablen siehe englische Hilfe (LANG=C) und docs/installer.md."
   [http_warning]="Ohne Domain spricht der Server unverschlüsseltes HTTP. Nur zu Hause oder hinter einem eigenen Proxy nutzen: Passwörter gehen unverschlüsselt übers Netz."
   [proxy_existing]="%s läuft bereits; seine Konfiguration bleibt unangetastet."
   [snippet_saved]="Konfiguration für %s gespeichert als %s:"
+  [proxy_other]="Die Ports 80/443 gehören \"%s\" (einem anderen Webserver oder Proxy, vielleicht in Docker); er bleibt unangetastet."
+  [proxy_other_hint]="Lass ihn %s an 127.0.0.1:%s weiterleiten, wie im Caddy-Beispiel oben; er kümmert sich dann auch um HTTPS."
   [nginx_place]="Als %s einrichten und nginx neu laden?"
   [nginx_cert]="Für HTTPS danach ausführen: certbot --nginx -d %s"
   [caddy_import]="Diese Zeile in dein Caddyfile einfügen und Caddy neu laden: import %s"
@@ -656,10 +660,16 @@ PROXY=none
 
 running() { has_systemd && systemctl is-active --quiet "$1" 2>/dev/null; }
 
+# The process that listens on port 80 or 443, if any (not necessarily a systemd service: Docker).
+web_port_holder() {
+  ss -ltnpH '( sport = :80 or sport = :443 )' 2>/dev/null | grep -o 'users:(("[^"]*"' | head -n 1 | cut -d '"' -f 2
+}
+
 setup_proxy() {
   [[ -z $DOMAIN ]] && return 0
-  local snippet
-  if running nginx; then
+  local snippet holder
+  holder=$(web_port_holder)
+  if [[ $holder == nginx ]] && running nginx; then
     warn proxy_existing nginx
     PROXY=nginx-snippet
     snippet="$ETC/nginx.conf"
@@ -685,7 +695,7 @@ EOF
       PROXY=nginx
     fi
     info nginx_cert "$DOMAIN"
-  elif running caddy; then
+  elif [[ $holder == caddy ]] && running caddy; then
     warn proxy_existing Caddy
     PROXY=caddy-snippet
     snippet="$ETC/Caddyfile"
@@ -693,6 +703,14 @@ EOF
     info snippet_saved Caddy "$snippet"
     cat "$snippet"
     info caddy_import "$snippet"
+  elif [[ -n $holder ]]; then
+    warn proxy_other "$holder"
+    PROXY=other-snippet
+    snippet="$ETC/Caddyfile"
+    printf '%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PORT" >"$snippet"
+    info snippet_saved Caddy "$snippet"
+    cat "$snippet"
+    info proxy_other_hint "$DOMAIN" "$PORT"
   else
     ensure_commands caddy
     # Caddy was not in use: its packaged welcome page is replaced, the original kept.

@@ -28,9 +28,11 @@ with `QUESTHOLD_VERSION=nightly`.
 4. Asks for a domain and checks by DNS whether it points to this server's public address (asked
    from `api.ipify.org`). Without a domain the server is reachable on this machine only or in the
    local network, over plain HTTP.
-5. With a domain: installs Caddy with an automatic Let's Encrypt certificate. If nginx or Caddy is
-   already running, their configuration is left alone; the installer writes a snippet to
-   `/etc/questhold/` and, for nginx, offers to install it into `/etc/nginx/conf.d/`.
+5. With a domain: installs Caddy with an automatic Let's Encrypt certificate. If something already
+   listens on port 80 or 443, its configuration is left alone and the installer writes a snippet
+   to `/etc/questhold/`: for an nginx service it offers to install it into `/etc/nginx/conf.d/`,
+   for anything else (a Caddy service, or a proxy in Docker) you add the forwarding to
+   `127.0.0.1:<port>` yourself.
 6. Offers to open ports 80 and 443 (or the server port in LAN mode) in an active ufw or firewalld.
 7. Generates the JWT secret and a one-time setup code, asks for the AI provider, the Firebase
    service account (optional, see [notifications](notifications.md)), the default narrative style,
