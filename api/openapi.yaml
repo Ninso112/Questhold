@@ -2,23 +2,44 @@ openapi: 3.1.0
 info:
   title: Questhold API
   version: 0.1.0
-  description: REST API of the Questhold server. Endpoints live under `/api/v1`.
+  description: |
+    REST API of the Questhold server. Conventions (see `docs/decisions/0006-api-conventions.md`):
+
+    - JSON with `snake_case` fields; IDs are UUIDv7 strings; instants are RFC 3339 UTC.
+    - Local dates (`YYYY-MM-DD`) and times (`HH:MM`) are in the party's time zone.
+    - Collections use cursor pagination (`limit`, `cursor`, `next_cursor`).
+    - Every error uses the `Error` schema; `message` is localized via `Accept-Language`.
+    - Authenticated endpoints need `Authorization: Bearer <access token>`.
   license:
     name: GPL-3.0-or-later
     identifier: GPL-3.0-or-later
 servers:
   - url: http://localhost:8080
+    description: Local development server
+security:
+  - bearerAuth: []
 tags:
   - name: system
-    description: Operational endpoints
+    description: Operational endpoints and server metadata
+  - name: auth
+    description: Registration, sign-in and tokens
+  - name: me
+    description: The signed-in user and their character
+  - name: party
+    description: The household, its members and invites
+  - name: quests
+    description: Quests, accepting and completing
+  - name: feed
+    description: Party activity feed
+
 paths:
   /healthz:
     get:
       tags: [system]
       operationId: getHealth
-      security: []
       summary: Liveness check
       description: Returns `ok` when the server is running.
+      security: []
       responses:
         "200":
           description: Server is healthy
@@ -27,3 +48,1269 @@ paths:
               schema:
                 type: string
                 const: ok
+
+  /api/v1/meta:
+    get:
+      tags: [system]
+      operationId: getMeta
+      summary: Server metadata
+      description: Public information the app needs before sign-in.
+      security: []
+      responses:
+        "200":
+          description: Server metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Meta" }
+
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create an account
+      description: |
+        Needs an `invite_code` (joins that party), the installer's `setup_code` (only while the
+        server has no users), or open registration enabled on the server.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: Account created and signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403":
+          description: >
+            Registration not allowed: `invite_required`, `invite_invalid`, `setup_code_invalid`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`username_taken` or `email_taken`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401":
+          description: "`invalid_credentials`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshTokens
+      summary: Rotate tokens
+      description: |
+        Exchanges a refresh token for a new access and refresh token. The old refresh token
+        becomes invalid; reusing it revokes the whole sign-in session.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "401":
+          description: "`refresh_token_invalid`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Sign out
+      description: Revokes the sign-in session the refresh token belongs to.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "204":
+          description: Signed out (also returned for unknown tokens)
+        "400": { $ref: "#/components/responses/ValidationError" }
+
+  /api/v1/auth/password-reset:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Set a new password with a reset code
+      description: Uses a one-time code issued by a party admin. Revokes all sessions of the user.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetRequest" }
+      responses:
+        "204":
+          description: Password changed
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403":
+          description: "`reset_code_invalid`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Get the signed-in user
+      responses:
+        "200":
+          description: The signed-in user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: Update profile and settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeUpdate" }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`email_taken`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [me]
+      operationId: deleteMe
+      summary: Delete the account
+      description: |
+        Deletes the user and their sessions. Quests they created stay with the party.
+        The last admin of a party with other members must hand over the admin role first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordConfirmation" }
+      responses:
+        "204":
+          description: Account deleted
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "`password_incorrect`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`last_admin`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/me/password:
+    post:
+      tags: [me]
+      operationId: changePassword
+      summary: Change the password
+      description: Revokes all other sign-in sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordChange" }
+      responses:
+        "204":
+          description: Password changed
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "`password_incorrect`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party:
+    get:
+      tags: [party]
+      operationId: getParty
+      summary: Get the party with all members
+      responses:
+        "200":
+          description: The user's party
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Party" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [party]
+      operationId: createParty
+      summary: Create a party
+      description: The caller must not be in a party and becomes its admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartyCreate" }
+      responses:
+        "201":
+          description: Party created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Party" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`already_in_party`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    patch:
+      tags: [party]
+      operationId: updateParty
+      summary: Update party settings (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartyUpdate" }
+      responses:
+        "200":
+          description: Updated party
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Party" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/join:
+    post:
+      tags: [party]
+      operationId: joinParty
+      summary: Join a party with an invite code
+      description: For signed-in users without a party.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JoinRequest" }
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Party" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "`invite_invalid`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`already_in_party`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/leave:
+    post:
+      tags: [party]
+      operationId: leaveParty
+      summary: Leave the party
+      description: |
+        The last admin must hand over the role first, unless they are the last member;
+        then the party and its data are deleted.
+      responses:
+        "204":
+          description: Left the party
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+        "409":
+          description: "`last_admin`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/members/{user_id}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    patch:
+      tags: [party]
+      operationId: updateMember
+      summary: Change a member's role (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemberUpdate" }
+      responses:
+        "200":
+          description: Updated member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`last_admin`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [party]
+      operationId: removeMember
+      summary: Remove a member from the party (admin)
+      responses:
+        "204":
+          description: Member removed
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/members/{user_id}/password-reset:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [party]
+      operationId: createPasswordReset
+      summary: Issue a one-time password reset code (admin)
+      description: The code is shown once; hand it to the member in person. Valid for 24 hours.
+      responses:
+        "201":
+          description: Reset code
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordResetCode" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/invites:
+    get:
+      tags: [party]
+      operationId: listInvites
+      summary: List active invites (admin)
+      responses:
+        "200":
+          description: Active invites
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Invite" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [party]
+      operationId: createInvite
+      summary: Create an invite code (admin)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InviteCreate" }
+      responses:
+        "201":
+          description: Invite created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invite" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/party/invites/{invite_id}:
+    parameters:
+      - name: invite_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    delete:
+      tags: [party]
+      operationId: revokeInvite
+      summary: Revoke an invite (admin)
+      responses:
+        "204":
+          description: Invite revoked
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/quests:
+    get:
+      tags: [quests]
+      operationId: listQuests
+      summary: List the party's quests
+      description: Open quests are sorted by due date (undated last), completed ones newest first.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, completed]
+            default: open
+        - name: assignee
+          in: query
+          description: "`me` (assigned to me or everyone), `everyone`, or a user ID. Omit for all."
+          schema: { type: string }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of quests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Quest" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [quests]
+      operationId: createQuest
+      summary: Create a quest
+      description: |
+        Returns immediately with `story_status: pending`; the story is generated asynchronously
+        in the creator's language. With `recurrence`, a series is created and this is its first
+        occurrence (recurrence is implemented in phase 5).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestCreate" }
+      responses:
+        "201":
+          description: Quest created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/quests/{quest_id}:
+    parameters:
+      - $ref: "#/components/parameters/QuestId"
+    get:
+      tags: [quests]
+      operationId: getQuest
+      summary: Get a quest
+      responses:
+        "200":
+          description: The quest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [quests]
+      operationId: updateQuest
+      summary: Edit an open quest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestUpdate" }
+      responses:
+        "200":
+          description: Updated quest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+    delete:
+      tags: [quests]
+      operationId: deleteQuest
+      summary: Delete an open quest
+      responses:
+        "204":
+          description: Quest deleted
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+
+  /api/v1/quests/{quest_id}/accept:
+    parameters:
+      - $ref: "#/components/parameters/QuestId"
+    post:
+      tags: [quests]
+      operationId: acceptQuest
+      summary: Accept a quest ("I'm on it")
+      description: Optional claim; replaces an earlier claim by someone else. Idempotent.
+      responses:
+        "200":
+          description: Updated quest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "`not_assignee`: the quest is assigned to someone else"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+    delete:
+      tags: [quests]
+      operationId: unacceptQuest
+      summary: Withdraw acceptance
+      description: Only the member who accepted can withdraw. Idempotent.
+      responses:
+        "200":
+          description: Updated quest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+
+  /api/v1/quests/{quest_id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/QuestId"
+    post:
+      tags: [quests]
+      operationId: completeQuest
+      summary: Complete a quest
+      description: |
+        Completes the quest once. The caller and every helper receive the full `xp_reward`.
+        Repeating the request as the same user returns the existing completion (200).
+        If the quest is assigned, only the assignee may complete it.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompleteRequest" }
+      responses:
+        "200":
+          description: Already completed by the caller; existing completion
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Completion" }
+        "201":
+          description: Completed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Completion" }
+        "400":
+          description: "`validation_failed`, e.g. a helper is not a party member or is the caller"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "`not_assignee`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+
+  /api/v1/feed:
+    get:
+      tags: [feed]
+      operationId: getFeed
+      summary: Party activity feed, newest first
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of activities
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Activity" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    QuestId:
+      name: quest_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor from a previous page's `next_cursor`.
+      schema: { type: string }
+
+  responses:
+    ValidationError:
+      description: "`validation_failed`; `details.fields` maps field names to error codes"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: "`unauthorized`: missing, invalid or expired access token"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: "`forbidden`: the caller is not a party admin"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: "`not_found` (also for resources of other parties)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NoParty:
+      description: "`no_party`: the caller has not created or joined a party yet"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    QuestCompleted:
+      description: "`quest_already_completed`"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooManyRequests:
+      description: "`rate_limited`; see the `Retry-After` header"
+      headers:
+        Retry-After:
+          description: Seconds until the next attempt is allowed
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Id:
+      type: string
+      format: uuid
+      description: UUIDv7
+    NextCursor:
+      type: [string, "null"]
+      description: Cursor for the next page, `null` on the last page
+    LocalDate:
+      type: string
+      format: date
+      description: Local calendar date in the party's time zone
+    LocalTime:
+      type: string
+      pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      description: Local time `HH:MM` in the party's time zone
+    Locale:
+      type: string
+      description: BCP 47 language tag of a supported language, e.g. `en` or `de`
+      examples: [de]
+    TimeZone:
+      type: string
+      description: IANA time zone name
+      examples: [Europe/Berlin]
+    Username:
+      type: string
+      minLength: 3
+      maxLength: 32
+      pattern: "^[A-Za-z0-9_.-]+$"
+      description: Unique, compared case-insensitively
+    Password:
+      type: string
+      minLength: 10
+      maxLength: 256
+      format: password
+    Difficulty:
+      type: string
+      enum: [trivial, easy, medium, hard, epic]
+    PartyRole:
+      type: string
+      enum: [admin, member]
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Stable machine-readable code, also the translation key
+              examples: [quest_already_completed]
+            message:
+              type: string
+              description: Human-readable message in the requested language
+            details:
+              type: object
+              additionalProperties: true
+              description: Extra data, e.g. `fields` for validation errors
+
+    Meta:
+      type: object
+      required: [api_version, server_version, min_app_version_code, registration, setup_required, languages, difficulties]
+      properties:
+        api_version:
+          type: string
+          examples: ["1"]
+        server_version:
+          type: string
+          examples: [0.1.0]
+        min_app_version_code:
+          type: integer
+          description: Apps with a lower `versionCode` must update
+        registration:
+          type: string
+          enum: [invite_only, open]
+        setup_required:
+          type: boolean
+          description: True while the server has no users; the first account needs the setup code
+        languages:
+          type: array
+          items: { $ref: "#/components/schemas/Locale" }
+        difficulties:
+          type: array
+          items: { $ref: "#/components/schemas/DifficultyInfo" }
+    DifficultyInfo:
+      type: object
+      required: [difficulty, xp_min, xp_max, xp_default]
+      properties:
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        xp_min: { type: integer }
+        xp_max: { type: integer }
+        xp_default: { type: integer }
+
+    RegisterRequest:
+      type: object
+      required: [username, password, display_name, locale]
+      properties:
+        username: { $ref: "#/components/schemas/Username" }
+        password: { $ref: "#/components/schemas/Password" }
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        email:
+          type: [string, "null"]
+          format: email
+        locale: { $ref: "#/components/schemas/Locale" }
+        invite_code:
+          type: string
+          description: Joins the invite's party
+        setup_code:
+          type: string
+          description: One-time code from the installer, valid while no users exist
+    LoginRequest:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          description: Username or email
+        password:
+          type: string
+          format: password
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string }
+    PasswordResetRequest:
+      type: object
+      required: [username, code, new_password]
+      properties:
+        username: { type: string }
+        code: { type: string }
+        new_password: { $ref: "#/components/schemas/Password" }
+    PasswordChange:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+          format: password
+        new_password: { $ref: "#/components/schemas/Password" }
+    PasswordConfirmation:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          format: password
+    AuthResponse:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, refresh_expires_at, user]
+      properties:
+        access_token: { type: string }
+        token_type:
+          type: string
+          const: Bearer
+        expires_in:
+          type: integer
+          description: Access token lifetime in seconds
+        refresh_token: { type: string }
+        refresh_expires_at:
+          type: string
+          format: date-time
+        user: { $ref: "#/components/schemas/Me" }
+
+    Character:
+      type: object
+      description: Public game profile of a user
+      required: [user_id, display_name, avatar_icon, level, title_key, xp, level_xp_start, level_xp_next]
+      properties:
+        user_id: { $ref: "#/components/schemas/Id" }
+        display_name: { type: string }
+        avatar_icon:
+          type: [string, "null"]
+          description: Icon key from the app's avatar set; `null` shows initials
+        level:
+          type: integer
+          minimum: 1
+        title_key:
+          type: string
+          description: Level title as translation key, e.g. `squire`
+        xp:
+          type: integer
+          description: Total XP
+        level_xp_start:
+          type: integer
+          description: Total XP at which the current level started
+        level_xp_next:
+          type: integer
+          description: Total XP needed for the next level
+    Me:
+      allOf:
+        - $ref: "#/components/schemas/Character"
+        - type: object
+          required: [username, email, locale, party_id, party_role, created_at]
+          properties:
+            username: { $ref: "#/components/schemas/Username" }
+            email:
+              type: [string, "null"]
+              format: email
+            locale: { $ref: "#/components/schemas/Locale" }
+            party_id:
+              oneOf:
+                - $ref: "#/components/schemas/Id"
+                - type: "null"
+            party_role:
+              oneOf:
+                - $ref: "#/components/schemas/PartyRole"
+                - type: "null"
+            created_at:
+              type: string
+              format: date-time
+    MeUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        email:
+          type: [string, "null"]
+          format: email
+        avatar_icon:
+          type: [string, "null"]
+        locale: { $ref: "#/components/schemas/Locale" }
+
+    Member:
+      allOf:
+        - $ref: "#/components/schemas/Character"
+        - type: object
+          required: [username, party_role, joined_at]
+          properties:
+            username: { $ref: "#/components/schemas/Username" }
+            party_role: { $ref: "#/components/schemas/PartyRole" }
+            joined_at:
+              type: string
+              format: date-time
+    MemberUpdate:
+      type: object
+      required: [party_role]
+      properties:
+        party_role: { $ref: "#/components/schemas/PartyRole" }
+    Party:
+      type: object
+      required: [id, name, time_zone, members, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        name: { type: string }
+        time_zone: { $ref: "#/components/schemas/TimeZone" }
+        members:
+          type: array
+          items: { $ref: "#/components/schemas/Member" }
+        created_at:
+          type: string
+          format: date-time
+    PartyCreate:
+      type: object
+      required: [name, time_zone]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        time_zone: { $ref: "#/components/schemas/TimeZone" }
+    PartyUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        time_zone: { $ref: "#/components/schemas/TimeZone" }
+    Invite:
+      type: object
+      required: [id, code, created_by, expires_at, max_uses, uses, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        code:
+          type: string
+          description: Short code to type or share, e.g. `K7QX-M2PA`
+        created_by: { $ref: "#/components/schemas/Id" }
+        expires_at:
+          type: string
+          format: date-time
+        max_uses:
+          type: integer
+          minimum: 1
+        uses:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    InviteCreate:
+      type: object
+      properties:
+        expires_in_hours:
+          type: integer
+          minimum: 1
+          maximum: 720
+          default: 168
+        max_uses:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 1
+    JoinRequest:
+      type: object
+      required: [invite_code]
+      properties:
+        invite_code: { type: string }
+    PasswordResetCode:
+      type: object
+      required: [code, expires_at]
+      properties:
+        code: { type: string }
+        expires_at:
+          type: string
+          format: date-time
+
+    Recurrence:
+      type: object
+      required: [rrule]
+      properties:
+        rrule:
+          type: string
+          description: |
+            RFC 5545 RRULE subset: `FREQ=DAILY|WEEKLY|MONTHLY`, `INTERVAL`, `BYDAY` (weekly).
+            Occurrences are computed in the party's time zone, starting at `due_date`.
+          examples: ["FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH"]
+    Quest:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - difficulty
+        - xp_reward
+        - assignee_id
+        - accepted_by
+        - due_date
+        - due_time
+        - due_at
+        - status
+        - story_status
+        - story
+        - series_id
+        - recurrence
+        - completion
+        - created_by
+        - created_at
+        - updated_at
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        title:
+          type: string
+          description: The task as entered by the user
+        description:
+          type: [string, "null"]
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        xp_reward:
+          type: integer
+          description: XP for the completer and each helper; within the difficulty's range
+        assignee_id:
+          description: "`null` means everyone in the party"
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        accepted_by:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        due_date:
+          oneOf:
+            - $ref: "#/components/schemas/LocalDate"
+            - type: "null"
+        due_time:
+          oneOf:
+            - $ref: "#/components/schemas/LocalTime"
+            - type: "null"
+        due_at:
+          type: [string, "null"]
+          format: date-time
+          description: Computed instant for reminders (end of day if no `due_time`)
+        status:
+          type: string
+          enum: [open, completed]
+        story_status:
+          type: string
+          enum: [pending, ready, fallback]
+          description: "`fallback` means template text because the AI was unavailable"
+        story:
+          oneOf:
+            - $ref: "#/components/schemas/Story"
+            - type: "null"
+        series_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        recurrence:
+          oneOf:
+            - $ref: "#/components/schemas/Recurrence"
+            - type: "null"
+        completion:
+          oneOf:
+            - $ref: "#/components/schemas/Completion"
+            - type: "null"
+        created_by: { $ref: "#/components/schemas/Id" }
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Story:
+      type: object
+      required: [title, text, completion_text, locale]
+      properties:
+        title:
+          type: string
+          description: Fantasy-style quest title
+        text:
+          type: string
+          description: 2 to 4 sentences
+        completion_text:
+          type: [string, "null"]
+          description: Shown after completion
+        locale: { $ref: "#/components/schemas/Locale" }
+    QuestCreate:
+      type: object
+      required: [title, difficulty]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: [string, "null"]
+          maxLength: 1000
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        assignee_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        due_date:
+          oneOf:
+            - $ref: "#/components/schemas/LocalDate"
+            - type: "null"
+        due_time:
+          description: Requires `due_date`
+          oneOf:
+            - $ref: "#/components/schemas/LocalTime"
+            - type: "null"
+        recurrence:
+          description: Requires `due_date` (first occurrence)
+          oneOf:
+            - $ref: "#/components/schemas/Recurrence"
+            - type: "null"
+    QuestUpdate:
+      type: object
+      minProperties: 1
+      description: Changing title or description regenerates the story.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: [string, "null"]
+          maxLength: 1000
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        assignee_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        due_date:
+          oneOf:
+            - $ref: "#/components/schemas/LocalDate"
+            - type: "null"
+        due_time:
+          oneOf:
+            - $ref: "#/components/schemas/LocalTime"
+            - type: "null"
+    CompleteRequest:
+      type: object
+      properties:
+        helper_ids:
+          type: array
+          uniqueItems: true
+          maxItems: 20
+          description: Party members who helped; each gets the full XP
+          items: { $ref: "#/components/schemas/Id" }
+    Completion:
+      type: object
+      required: [quest_id, completed_by, completed_at, awards]
+      properties:
+        quest_id: { $ref: "#/components/schemas/Id" }
+        completed_by: { $ref: "#/components/schemas/Id" }
+        completed_at:
+          type: string
+          format: date-time
+        awards:
+          type: array
+          items: { $ref: "#/components/schemas/XpAward" }
+    XpAward:
+      type: object
+      required: [user_id, reason, amount, level_before, level_after]
+      properties:
+        user_id: { $ref: "#/components/schemas/Id" }
+        reason:
+          type: string
+          enum: [completed, helped]
+        amount: { type: integer }
+        level_before: { type: integer }
+        level_after:
+          type: integer
+          description: Greater than `level_before` on a level-up
+
+    Activity:
+      type: object
+      required: [id, type, actor_id, quest_id, data, created_at]
+      description: |
+        Structured feed event; the client renders it in the reader's language.
+        `data` by type:
+        - `member_joined`, `member_left`: `{}`
+        - `quest_created`: `{ "title", "story_title" }`
+        - `quest_completed`: `{ "title", "story_title", "xp", "helper_ids" }`
+        - `level_up`: `{ "level", "title_key" }`
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        type:
+          type: string
+          enum: [member_joined, member_left, quest_created, quest_completed, level_up]
+        actor_id: { $ref: "#/components/schemas/Id" }
+        quest_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        data:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
