@@ -36,7 +36,7 @@ logged, and deleted at the end of the job.
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
 | `ANDROID_KEY_ALIAS` | the key alias inside the keystore |
 | `ANDROID_KEY_PASSWORD` | the key password |
-| `GOOGLE_SERVICES_JSON_BASE64` | Firebase `google-services.json`, base64-encoded (from push notifications on) |
+| `GOOGLE_SERVICES_JSON_BASE64` | Firebase `google-services.json`, base64-encoded; without it the APK polls instead of receiving pushes ([notifications](notifications.md)) |
 
 ### Creating the keystore
 

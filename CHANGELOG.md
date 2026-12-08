@@ -30,5 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chronicle settings and narrative style settings with previews (party admins).
 - Offline cache (Room) for quests, profile, feed and chronicles; quests completed offline are
   queued and sent by WorkManager once the device is online again.
+- Notifications: due-date reminders scheduled on the device (exact alarms when allowed), new
+  quests, completions, level-ups and the evening chronicle, each with its own Android channel and
+  switch in the profile. Pushes through Firebase Cloud Messaging when the server and the APK are
+  configured for it, otherwise the app polls in the background; device registration API.
 - Nightly workflow: a signed release APK of every `main` commit under the `nightly` tag; CodeQL
   analysis for Rust and the workflows; Compose UI tests on an emulator on `main`.

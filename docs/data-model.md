@@ -32,7 +32,7 @@ erDiagram
     user ||--o{ xp_award : earns
     quest_series |o--o{ quest : "generates occurrences"
     party ||--o{ chronicle : "nightly"
-    user ||--o{ device : "phase 8"
+    user ||--o{ device : "receives pushes on"
     party ||--o{ party_style_version : "narrated in"
     party ||--o{ ai_usage : "counts AI requests"
 
@@ -55,6 +55,14 @@ erDiagram
         text party_id FK "null until joined"
         text party_role "admin | member"
         int xp "cached sum of xp_award"
+        int notify_quest_assigned "and quest_completed, level_up, chronicle, reminders: 0/1"
+        text created_at
+    }
+    device {
+        text id PK
+        text user_id FK
+        text platform "fcm"
+        text token UK
         text created_at
     }
     invite {
@@ -215,6 +223,13 @@ erDiagram
 - `activity` stores structured events (`type` + JSON `data`), never rendered text. Clients and push
   notifications render them in the reader's language.
 - Types in v0.1: `member_joined`, `member_left`, `quest_created`, `quest_completed`, `level_up`.
+
+### Notifications
+
+- Each user switches every notification type on or off (`notify_*`, all on by default); pushes and
+  the app's own notifications both follow these settings. See [notifications](notifications.md).
+- A push token belongs to one device and one user: registering it again moves it to the current
+  user. Tokens the push service reports as invalid are deleted.
 
 ### Difficulty and XP ranges
 

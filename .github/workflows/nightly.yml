@@ -44,6 +44,12 @@ jobs:
         run: |
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Write Firebase config
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        # Without it the APK has no push and polls instead (see docs/notifications.md).
+        if: env.GOOGLE_SERVICES != ''
+        run: echo "$GOOGLE_SERVICES" | base64 -d > android/app/google-services.json
       - name: Build
         working-directory: android
         env:

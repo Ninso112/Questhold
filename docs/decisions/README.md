@@ -15,3 +15,4 @@ format: Context, Decision, Consequences. Superseded ADRs stay and link to their 
 | [0008](0008-recurring-quests-and-chronicle.md) | Recurring quests and nightly chronicle | Accepted |
 | [0009](0009-android-architecture.md) | Android app architecture | Accepted |
 | [0010](0010-offline-cache-and-sync.md) | Offline cache and sync on Android | Accepted |
+| [0011](0011-notifications.md) | Notifications: push as a signal, polling as fallback | Accepted |
