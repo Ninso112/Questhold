@@ -33,6 +33,8 @@ tags:
     description: Party activity feed
   - name: styles
     description: Narrative style of the AI stories
+  - name: chronicle
+    description: The nightly chronicle of the party's day
 
 paths:
   /healthz:
@@ -613,6 +615,70 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /api/v1/party/style/preview-chronicle:
+    post:
+      tags: [styles, chronicle]
+      operationId: previewChronicle
+      summary: Generate a sample nightly chronicle (admin)
+      description: |
+        A sample day (the caller finished two quests) told in the caller's language, with the
+        given style or the party's current style. Nothing is saved. Counts towards the AI limits.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                style:
+                  oneOf:
+                    - $ref: "#/components/schemas/StyleInput"
+                    - type: "null"
+      responses:
+        "200":
+          description: Sample chronicle
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChroniclePreview" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: "`ai_limit_reached`: the party's AI limit is used up for now"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/chronicles:
+    get:
+      tags: [chronicle]
+      operationId: listChronicles
+      summary: The party's nightly chronicles, newest day first
+      description: |
+        The server writes one chronicle per day and language spoken in the party, at the party's
+        `chronicle.time`. Each day is returned once, in the caller's language if it exists (else
+        English, else any). The cursor is the `day` of the last item.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of chronicles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Chronicle" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
   /api/v1/party/style/retell:
     post:
       tags: [styles]
@@ -675,8 +741,8 @@ paths:
       summary: Create a quest
       description: |
         Returns immediately with `story_status: pending`; the story is generated asynchronously
-        in the creator's language and may adjust `xp_reward` within the difficulty's range. With `recurrence`, a series is created and this is its first
-        occurrence (recurrence is implemented in phase 5).
+        in the creator's language and may adjust `xp_reward` within the difficulty's range.
+        With `recurrence`, a series is created and this quest is its current occurrence.
       requestBody:
         required: true
         content:
@@ -1167,11 +1233,12 @@ components:
         party_role: { $ref: "#/components/schemas/PartyRole" }
     Party:
       type: object
-      required: [id, name, time_zone, members, created_at]
+      required: [id, name, time_zone, chronicle, members, created_at]
       properties:
         id: { $ref: "#/components/schemas/Id" }
         name: { type: string }
         time_zone: { $ref: "#/components/schemas/TimeZone" }
+        chronicle: { $ref: "#/components/schemas/ChronicleSettings" }
         members:
           type: array
           items: { $ref: "#/components/schemas/Member" }
@@ -1196,6 +1263,51 @@ components:
           minLength: 1
           maxLength: 60
         time_zone: { $ref: "#/components/schemas/TimeZone" }
+        chronicle:
+          description: Admins only, like every party change. Missing fields stay as they are.
+          type: object
+          additionalProperties: false
+          properties:
+            time: { $ref: "#/components/schemas/LocalTime" }
+            when_empty: { $ref: "#/components/schemas/ChronicleWhenEmpty" }
+    ChronicleWhenEmpty:
+      type: string
+      enum: [encourage, skip]
+      description: |
+        On a day without finished quests: `encourage` writes a short, playful sentence for
+        tomorrow; `skip` writes no chronicle.
+    ChronicleSettings:
+      type: object
+      required: [time, when_empty]
+      properties:
+        time:
+          allOf: [{ $ref: "#/components/schemas/LocalTime" }]
+          description: Local time (party time zone) at which the day's chronicle is written.
+          default: "20:00"
+        when_empty: { $ref: "#/components/schemas/ChronicleWhenEmpty" }
+    Chronicle:
+      type: object
+      required: [day, locale, text, source, created_at]
+      properties:
+        day: { $ref: "#/components/schemas/LocalDate" }
+        locale: { $ref: "#/components/schemas/Locale" }
+        text: { type: string }
+        source:
+          type: string
+          enum: [ai, fallback]
+          description: "`fallback`: a template, because the AI was unavailable or its limit reached."
+        created_at:
+          type: string
+          format: date-time
+    ChroniclePreview:
+      type: object
+      required: [text, locale, source]
+      properties:
+        text: { type: string }
+        locale: { $ref: "#/components/schemas/Locale" }
+        source:
+          type: string
+          enum: [ai, fallback]
     Invite:
       type: object
       required: [id, code, created_by, expires_at, max_uses, uses, created_at]
@@ -1243,16 +1355,38 @@ components:
           type: string
           format: date-time
 
-    Recurrence:
+    RecurrenceInput:
       type: object
       required: [rrule]
+      additionalProperties: false
       properties:
         rrule:
           type: string
           description: |
-            RFC 5545 RRULE subset: `FREQ=DAILY|WEEKLY|MONTHLY`, `INTERVAL`, `BYDAY` (weekly).
-            Occurrences are computed in the party's time zone, starting at `due_date`.
+            RFC 5545 RRULE subset: `FREQ=DAILY|WEEKLY|MONTHLY`, `INTERVAL` (1–365), `BYDAY`
+            (weekly only), optional `RRULE:` prefix. No `COUNT`, `UNTIL` or other parts.
+            Dates are local to the party's time zone; the series starts at the quest's `due_date`
+            (moved to the first matching weekday for `BYDAY`). Monthly rules on the 29th–31st fall
+            on the last day of shorter months.
           examples: ["FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH"]
+    Recurrence:
+      type: object
+      description: |
+        The quest is the current occurrence of an active series. Completing it creates the next
+        occurrence (same story, no new AI request) and grows `streak`. If it is still open when a
+        later occurrence is due, it moves to that date and `streak` drops to 0.
+      required: [rrule, streak, best_streak]
+      properties:
+        rrule:
+          type: string
+          description: Canonical form, e.g. `FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH`.
+        streak:
+          type: integer
+          minimum: 0
+          description: Occurrences completed in a row.
+        best_streak:
+          type: integer
+          minimum: 0
     Quest:
       type: object
       required:
@@ -1455,11 +1589,9 @@ components:
             - $ref: "#/components/schemas/LocalTime"
             - type: "null"
         recurrence:
-          description: |
-            Requires `due_date` (first occurrence). Not supported yet: until recurring quests
-            ship, a non-null value is rejected with `validation_failed` (`not_supported_yet`).
+          description: Repeats the quest; requires `due_date` (`requires_due_date`).
           oneOf:
-            - $ref: "#/components/schemas/Recurrence"
+            - $ref: "#/components/schemas/RecurrenceInput"
             - type: "null"
     QuestUpdate:
       type: object
@@ -1487,6 +1619,15 @@ components:
         due_time:
           oneOf:
             - $ref: "#/components/schemas/LocalTime"
+            - type: "null"
+        recurrence:
+          description: |
+            An object starts or changes the series, `null` ends it (the quest stays as a one-off).
+            A series is anchored at the current `due_date`: moving the date moves the series, and
+            the date cannot be removed while the series is active (`required_by_recurrence`).
+            Deleting the current occurrence ends its series.
+          oneOf:
+            - $ref: "#/components/schemas/RecurrenceInput"
             - type: "null"
     CompleteRequest:
       type: object
@@ -1531,7 +1672,7 @@ components:
         `data` by type:
         - `member_joined`, `member_left`: `{}`
         - `quest_created`: `{ "title", "story_title" }`
-        - `quest_completed`: `{ "title", "story_title", "xp", "helper_ids" }`
+        - `quest_completed`: `{ "title", "story_title", "xp", "helper_ids", "streak" }` (`streak`: the series streak after this completion, `null` for one-off quests)
         - `level_up`: `{ "level", "title_key" }`
       properties:
         id: { $ref: "#/components/schemas/Id" }
