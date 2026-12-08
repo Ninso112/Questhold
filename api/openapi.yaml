@@ -254,15 +254,18 @@ paths:
       tags: [me]
       operationId: changePassword
       summary: Change the password
-      description: Revokes all other sign-in sessions.
+      description: Ends all sign-in sessions and returns fresh tokens for the calling device.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/PasswordChange" }
       responses:
-        "204":
-          description: Password changed
+        "200":
+          description: Password changed; new tokens
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
@@ -769,6 +772,11 @@ components:
       type: string
       format: uuid
       description: UUIDv7
+    NullableUserId:
+      description: A user ID, or `null` if that user deleted their account
+      oneOf:
+        - $ref: "#/components/schemas/Id"
+        - type: "null"
     NextCursor:
       type: [string, "null"]
       description: Cursor for the next page, `null` on the last page
@@ -1051,7 +1059,7 @@ components:
         code:
           type: string
           description: Short code to type or share, e.g. `K7QX-M2PA`
-        created_by: { $ref: "#/components/schemas/Id" }
+        created_by: { $ref: "#/components/schemas/NullableUserId" }
         expires_at:
           type: string
           format: date-time
@@ -1177,7 +1185,7 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Completion"
             - type: "null"
-        created_by: { $ref: "#/components/schemas/Id" }
+        created_by: { $ref: "#/components/schemas/NullableUserId" }
         created_at:
           type: string
           format: date-time
@@ -1224,7 +1232,9 @@ components:
             - $ref: "#/components/schemas/LocalTime"
             - type: "null"
         recurrence:
-          description: Requires `due_date` (first occurrence)
+          description: |
+            Requires `due_date` (first occurrence). Not supported yet: until recurring quests
+            ship, a non-null value is rejected with `validation_failed` (`not_supported_yet`).
           oneOf:
             - $ref: "#/components/schemas/Recurrence"
             - type: "null"
@@ -1267,7 +1277,7 @@ components:
       required: [quest_id, completed_by, completed_at, awards]
       properties:
         quest_id: { $ref: "#/components/schemas/Id" }
-        completed_by: { $ref: "#/components/schemas/Id" }
+        completed_by: { $ref: "#/components/schemas/NullableUserId" }
         completed_at:
           type: string
           format: date-time
@@ -1303,7 +1313,7 @@ components:
         type:
           type: string
           enum: [member_joined, member_left, quest_created, quest_completed, level_up]
-        actor_id: { $ref: "#/components/schemas/Id" }
+        actor_id: { $ref: "#/components/schemas/NullableUserId" }
         quest_id:
           oneOf:
             - $ref: "#/components/schemas/Id"

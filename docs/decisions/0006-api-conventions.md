@@ -18,7 +18,7 @@ predictable and stable.
 - Errors always use one shape:
   `{ "error": { "code": "quest_already_completed", "message": "…", "details": { … } } }`.
   `code` is stable and doubles as translation key; `message` is localized from `Accept-Language`
-  (falls back to the user's locale, then English). Validation errors list fields in `details`.
+  (falls back to English). Validation errors list fields in `details`.
 - Partial updates use `PATCH` with only the changed fields; `null` clears an optional field.
 - `GET /api/v1/meta` is public and reports API version, minimum supported app version,
   registration mode and the difficulty/XP table.
