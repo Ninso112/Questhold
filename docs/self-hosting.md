@@ -74,8 +74,21 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
+
+    # Private calendar and board links carry their secret in the path: keep it out of the log.
+    location ~ ^/(calendar|board)/ {
+        access_log off;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 }
 ```
+
+Caddy writes no access log unless asked to. With nginx, the second `location` keeps the private
+calendar and board links (their secret is part of the path) out of the access log; add the same to
+any other proxy that logs requests.
 
 `https://quests.example.org/healthz` answers `ok` when everything works.
 
