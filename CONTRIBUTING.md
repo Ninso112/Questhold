@@ -71,6 +71,14 @@ shellcheck $(git ls-files '*.sh')
 reuse lint
 ```
 
+## Versions
+
+Questhold follows [Semantic Versioning](https://semver.org/): from v0.2.0 on, new features come in
+minor versions (0.3.0), fixes only in patch versions (0.2.1). API v1 only ever grows: fields and
+endpoints are added, never renamed or removed, so older apps keep working with a newer server.
+Every change goes under `## [Unreleased]` in `CHANGELOG.md`; how a release is cut is in
+[docs/ci.md](docs/ci.md#releases).
+
 ## Pull requests
 
 1. Fork and create a branch.

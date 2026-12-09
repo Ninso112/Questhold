@@ -45,7 +45,9 @@ as a workflow artifact instead of publishing a release.
 ## Releases
 
 1. Move the changes under `## [Unreleased]` in `CHANGELOG.md` to a new `## [X.Y.Z] - <date>`
-   section and commit that to `main`.
+   section (leave an empty `## [Unreleased]` above it), set the version in `server/Cargo.toml`
+   (`cargo update -p questhold-server` updates `Cargo.lock`) and commit that to `main` as
+   `chore: release X.Y.Z`. Features make a minor version, fixes alone a patch version.
 2. Tag and push: `git tag -s vX.Y.Z -m "Questhold X.Y.Z" && git push origin vX.Y.Z`.
 
 `release.yml` then runs `ci-server`, `ci-android` (including the emulator tests), `ci-installer`
