@@ -16,3 +16,6 @@ format: Context, Decision, Consequences. Superseded ADRs stay and link to their 
 | [0009](0009-android-architecture.md) | Android app architecture | Accepted |
 | [0010](0010-offline-cache-and-sync.md) | Offline cache and sync on Android | Accepted |
 | [0011](0011-notifications.md) | Notifications: push as a signal, polling as fallback | Accepted |
+| [0012](0012-heroes.md) | Heroes: pictures, profiles, unlocks and gold | Accepted |
+| [0013](0013-party-play.md) | Party play: bosses, party level, streak shields, cursed quests, weekly review, swaps | Accepted |
+| [0014](0014-character.md) | Character: classes, items and pets | Accepted |

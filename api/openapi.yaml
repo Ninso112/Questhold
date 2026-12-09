@@ -40,7 +40,15 @@ tags:
       Push registration. Pushes are data-only "something changed" signals; the app fetches the
       details through the API and builds the notification itself, in the user's language. The
       `data` of each push: `type` (a `NotificationSettings` key except `reminders`) plus `quest_id` for
-      quest events or `day` for `chronicle`.
+      quest events, `day` for `chronicle`, and `activity_id` or `swap_id` for `party`.
+  - name: rewards
+    description: Gold, party rewards bought with it, and bounties on quests
+  - name: heroes
+    description: Hero profiles, deeds and the party's load distribution
+  - name: play
+    description: Party play, the weekly boss, quest swaps and streak shields
+  - name: items
+    description: Collectible items, the shop and pets (all cosmetic)
 
 paths:
   /healthz:
@@ -259,6 +267,120 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /api/v1/me/shields:
+    post:
+      tags: [play]
+      operationId: buyShield
+      summary: Buy a streak shield
+      description: |
+        A shield covers one missed day of the day streak; the server spends it after midnight if
+        the streak would break. From level 10 one shield a week is free and used first.
+        Costs `Meta.prices.shield` gold; at most `Meta.prices.max_shields` are held.
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`not_enough_gold`, `too_many_shields`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/me/items/{item_key}:
+    parameters:
+      - $ref: "#/components/parameters/ItemKey"
+    patch:
+      tags: [items]
+      operationId: showItem
+      summary: Show an owned item in the profile, or hide it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayed]
+              properties:
+                displayed: { type: boolean }
+      responses:
+        "204":
+          description: Changed
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`showcase_full`: at most three items are shown"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/me/items/{item_key}/buy:
+    parameters:
+      - $ref: "#/components/parameters/ItemKey"
+    post:
+      tags: [items]
+      operationId: buyItem
+      summary: Buy an item from the shop (items with a `price`)
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`not_for_sale`, `already_owned`, `not_enough_gold`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/me/pet:
+    put:
+      tags: [items]
+      operationId: adoptPet
+      summary: Adopt a pet, or rename it or change its species
+      description: The pet grows with its owner's level; its mood follows the party's activity.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PetInput" }
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+
+  /api/v1/me/pet/feed:
+    post:
+      tags: [items]
+      operationId: feedPet
+      summary: Feed the pet (two days of good mood, at most a week ahead)
+      description: Costs `Meta.prices.pet_food` gold.
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: "`not_found`: no pet yet"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`not_enough_gold`, `pet_full`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /api/v1/me/password:
     post:
       tags: [me]
@@ -283,6 +405,93 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/me/avatar:
+    put:
+      tags: [me]
+      operationId: uploadAvatar
+      summary: Set the profile picture
+      description: |
+        A square photo, cropped and scaled by the app (512 px recommended). With an image model
+        configured (`Meta.avatar_portraits`) the server paints a portrait from it in the
+        background: `avatar_status` is `painting` and the photo is served meanwhile, then the
+        portrait replaces it (`ready`). Otherwise, or if painting fails, the photo stays (`photo`).
+        At most three portraits per user and day; later uploads keep the photo.
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary, maxLength: 1048576 }
+          image/png:
+            schema: { type: string, format: binary, maxLength: 1048576 }
+      responses:
+        "200":
+          description: Picture stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413":
+          description: "`too_large`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [me]
+      operationId: deleteAvatar
+      summary: Remove the profile picture (the emoji or initials show again)
+      responses:
+        "200":
+          description: Picture removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/v1/items:
+    get:
+      tags: [items]
+      operationId: listItems
+      summary: The item catalogue, named in the language of `Accept-Language`
+      security: []
+      responses:
+        "200":
+          description: Every item there is
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Item" }
+
+  /api/v1/users/{user_id}/avatar:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [party]
+      operationId: getAvatar
+      summary: A party member's (or one's own) picture
+      description: |
+        Only for the own party. Cacheable per revision: clients add `?rev=<avatar_rev>`, and the
+        response may be cached for a long time.
+      parameters:
+        - name: rev
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/party:
     get:
@@ -422,6 +631,341 @@ paths:
       responses:
         "204":
           description: Member removed
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/members/{user_id}/profile:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [heroes]
+      operationId: getHeroProfile
+      summary: A member's hero profile (also one's own)
+      description: |
+        Statistics, badges and a description. The description is written by the AI at most once
+        a day per member and language; if today's is missing the server starts writing it and
+        returns the previous one with `description_pending: true` (ask again a little later).
+      responses:
+        "200":
+          description: The hero profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HeroProfile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/members/{user_id}/deeds:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [heroes]
+      operationId: getHeroDeeds
+      summary: Quests a member completed or helped with, newest first
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of deeds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Deed" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/stats:
+    get:
+      tags: [heroes]
+      operationId: getPartyStats
+      summary: What each member did in the last days (load distribution)
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 90, default: 7 }
+      responses:
+        "200":
+          description: One entry per member, in joining order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartyStats" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/boss:
+    get:
+      tags: [play]
+      operationId: getBoss
+      summary: This week's boss
+      description: |
+        Every ISO week (party time zone) brings a boss. Every XP awarded in the party deals as much
+        damage; when its hit points are gone every member gets `reward` gold and the feed shows
+        `boss_defeated`. The boss's texts are written by the AI in the background
+        (`texts_pending`); templates stand in meanwhile.
+      responses:
+        "200":
+          description: The boss
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Boss" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/swaps:
+    get:
+      tags: [play]
+      operationId: listSwaps
+      summary: Open swap offers to or from the caller, newest first
+      responses:
+        "200":
+          description: Pending swaps
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Swap" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [play]
+      operationId: offerSwap
+      summary: Offer one of one's open quests for one of another member's
+      description: |
+        A quest is someone's if it is assigned to them, or open to everyone and claimed by them.
+        The other member gets a `party` push with `swap_id`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SwapOffer" }
+      responses:
+        "201":
+          description: The offer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Swap" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/swaps/{swap_id}:
+    parameters:
+      - $ref: "#/components/parameters/SwapId"
+    delete:
+      tags: [play]
+      operationId: withdrawSwap
+      summary: Withdraw one's own pending offer
+      responses:
+        "204":
+          description: Withdrawn
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`swap_closed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/swaps/{swap_id}/accept:
+    parameters:
+      - $ref: "#/components/parameters/SwapId"
+    post:
+      tags: [play]
+      operationId: acceptSwap
+      summary: Accept an offer made to the caller; the quests change hands
+      description: |
+        Both quests move: assignments and claims are handed over. If either quest has changed
+        since the offer (completed, reassigned) the offer is withdrawn instead (`swap_outdated`).
+        The feed shows `quest_swapped`.
+      responses:
+        "200":
+          description: The accepted swap
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Swap" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`swap_closed`, `swap_outdated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/swaps/{swap_id}/decline:
+    parameters:
+      - $ref: "#/components/parameters/SwapId"
+    post:
+      tags: [play]
+      operationId: declineSwap
+      summary: Decline an offer made to the caller
+      responses:
+        "200":
+          description: The declined swap
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Swap" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`swap_closed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/rewards:
+    get:
+      tags: [rewards]
+      operationId: listRewards
+      summary: Rewards on offer (archived ones with `archived=true`)
+      parameters:
+        - name: archived
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Rewards, cheapest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Reward" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [rewards]
+      operationId: createReward
+      summary: Offer a reward (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RewardInput" }
+      responses:
+        "201":
+          description: Reward created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reward" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/party/rewards/{reward_id}:
+    parameters:
+      - name: reward_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    patch:
+      tags: [rewards]
+      operationId: updateReward
+      summary: Change a reward (admin); past redemptions keep their price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RewardInput" }
+      responses:
+        "200":
+          description: Updated reward
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reward" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [rewards]
+      operationId: archiveReward
+      summary: Stop offering a reward (admin); it stays in the history
+      responses:
+        "204":
+          description: Archived
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/rewards/{reward_id}/redeem:
+    parameters:
+      - name: reward_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    post:
+      tags: [rewards]
+      operationId: redeemReward
+      summary: Spend gold on a reward
+      responses:
+        "201":
+          description: Redeemed; the party sees it in the feed, admins are notified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Redemption" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`not_enough_gold`, `level_too_low` or `archived`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/redemptions:
+    get:
+      tags: [rewards]
+      operationId: listRedemptions
+      summary: The party's redemptions, newest first
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of redemptions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Redemption" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/redemptions/{redemption_id}:
+    parameters:
+      - name: redemption_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    delete:
+      tags: [rewards]
+      operationId: undoRedemption
+      summary: Undo a redemption and refund its gold (admin)
+      responses:
+        "204":
+          description: Undone
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -660,11 +1204,12 @@ paths:
     get:
       tags: [chronicle]
       operationId: listChronicles
-      summary: The party's nightly chronicles, newest day first
+      summary: The party's nightly chronicles and weekly reviews, newest first
       description: |
         The server writes one chronicle per day and language spoken in the party, at the party's
-        `chronicle.time`. Each day is returned once, in the caller's language if it exists (else
-        English, else any). The cursor is the `day` of the last item.
+        `chronicle.time`, and on Sundays also a review of the week (`kind: week`), listed before
+        that Sunday's chronicle. Each is returned once, in the caller's language if it exists
+        (else English, else any). The cursor is opaque.
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
@@ -805,6 +1350,51 @@ paths:
       responses:
         "204":
           description: Quest deleted
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+
+  /api/v1/quests/{quest_id}/bounty:
+    parameters:
+      - $ref: "#/components/parameters/QuestId"
+    post:
+      tags: [rewards]
+      operationId: addBounty
+      summary: Put gold on an open quest (adds to one's earlier stake)
+      description: Whoever completes the quest gets every stake; deleting the quest refunds them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: integer, minimum: 1, maximum: 10000 }
+      responses:
+        "200":
+          description: The quest with its bounty
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`not_enough_gold`, `quest_already_completed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [rewards]
+      operationId: withdrawBounty
+      summary: Take one's stake back from an open quest
+      responses:
+        "200":
+          description: The quest with its bounty
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/QuestCompleted" }
@@ -966,6 +1556,16 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
+    ItemKey:
+      name: item_key
+      in: path
+      required: true
+      schema: { type: string, examples: [tea_mug] }
+    SwapId:
+      name: swap_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
     Limit:
       name: limit
       in: query
@@ -1090,7 +1690,7 @@ components:
 
     Meta:
       type: object
-      required: [api_version, server_version, min_app_version_code, registration, setup_required, languages, difficulties, push_providers]
+      required: [api_version, server_version, min_app_version_code, registration, setup_required, languages, difficulties, push_providers, avatar_portraits, unlocks, prices, pet_species, categories]
       properties:
         api_version:
           type: string
@@ -1119,6 +1719,25 @@ components:
           items:
             type: string
             enum: [fcm]
+        avatar_portraits:
+          type: boolean
+          description: The server paints portraits from uploaded photos (an image model is configured)
+        unlocks: { $ref: "#/components/schemas/Unlocks" }
+        prices:
+          type: object
+          description: Prices in gold
+          required: [shield, max_shields, pet_food]
+          properties:
+            shield: { type: integer, examples: [150] }
+            max_shields: { type: integer, examples: [3] }
+            pet_food: { type: integer, examples: [30] }
+        pet_species:
+          type: array
+          items: { type: string, examples: [cat] }
+        categories:
+          type: array
+          description: Chore categories the AI sorts quests into; they decide the hero classes
+          items: { $ref: "#/components/schemas/Category" }
     DifficultyInfo:
       type: object
       required: [difficulty, xp_min, xp_max, xp_default]
@@ -1205,13 +1824,33 @@ components:
     Character:
       type: object
       description: Public game profile of a user
-      required: [user_id, display_name, avatar_icon, level, title_key, xp, level_xp_start, level_xp_next]
+      required: [user_id, display_name, avatar_icon, avatar_rev, avatar_frame, epithet, level, title_key, xp, gold, level_xp_start, level_xp_next, pet]
       properties:
         user_id: { $ref: "#/components/schemas/Id" }
         display_name: { type: string }
         avatar_icon:
           type: [string, "null"]
-          description: Icon key from the app's avatar set; `null` shows initials
+          description: |
+            A single emoji, or a legacy icon key (`fox`, `owl`, …) the app maps to its emoji;
+            `null` shows initials. A picture (`avatar_rev`) takes precedence.
+        avatar_rev:
+          type: [integer, "null"]
+          description: Revision of the member's picture (`GET /users/{id}/avatar?rev=…`); `null` = no picture
+        avatar_frame:
+          type: [string, "null"]
+          description: Frame key unlocked by level (see `Meta.unlocks.frames`); `null` = none
+        epithet:
+          type: [string, "null"]
+          description: Self-chosen epithet (from level 5), e.g. "the Unwashed"
+        gold:
+          type: integer
+          description: |
+            Gold balance. Earned with XP (helpers get 10 % extra), bounties, defeated bosses and
+            duplicate items; spent on rewards, bounties, shields, shop items and pet food.
+        pet:
+          oneOf:
+            - $ref: "#/components/schemas/Pet"
+            - type: "null"
         level:
           type: integer
           minimum: 1
@@ -1231,10 +1870,24 @@ components:
       allOf:
         - $ref: "#/components/schemas/Character"
         - type: object
-          required: [username, email, locale, party_id, party_role, notifications, created_at]
+          required: [username, email, locale, party_id, party_role, notifications, avatar_status, shields, created_at]
           properties:
             username: { $ref: "#/components/schemas/Username" }
+            shields:
+              type: object
+              required: [held, free_available]
+              properties:
+                held:
+                  type: integer
+                  description: Bought streak shields
+                free_available:
+                  type: boolean
+                  description: This week's free shield (level 10+) is still there
             notifications: { $ref: "#/components/schemas/NotificationSettings" }
+            avatar_status:
+              type: [string, "null"]
+              enum: [photo, painting, ready, null]
+              description: "`painting` while the portrait is made from the photo; `null` = no picture"
             email:
               type: [string, "null"]
               format: email
@@ -1263,6 +1916,14 @@ components:
           format: email
         avatar_icon:
           type: [string, "null"]
+          description: A single emoji (at most 32 bytes), or a legacy icon key
+        avatar_frame:
+          type: [string, "null"]
+          description: "`frame_locked` if not unlocked yet"
+        epithet:
+          type: [string, "null"]
+          maxLength: 40
+          description: "`level_too_low` below level 5"
         locale: { $ref: "#/components/schemas/Locale" }
         notifications:
           description: Only the given types change
@@ -1275,11 +1936,12 @@ components:
             level_up: { type: boolean }
             chronicle: { type: boolean }
             reminders: { type: boolean }
+            party: { type: boolean }
 
     NotificationSettings:
       type: object
       description: Which notifications the user wants; all on by default. Pushes respect them on the server.
-      required: [quest_assigned, quest_completed, level_up, chronicle, reminders]
+      required: [quest_assigned, quest_completed, level_up, chronicle, reminders, party]
       properties:
         quest_assigned:
           type: boolean
@@ -1296,6 +1958,11 @@ components:
         reminders:
           type: boolean
           description: Local reminders at a quest's due time (the app schedules them; never pushed)
+        party:
+          type: boolean
+          description: |
+            Party play: a redeemed reward (to admins), a defeated boss, a swap offer or an accepted
+            swap
     DeviceRegistration:
       type: object
       required: [platform, token]
@@ -1337,10 +2004,22 @@ components:
         party_role: { $ref: "#/components/schemas/PartyRole" }
     Party:
       type: object
-      required: [id, name, time_zone, chronicle, members, created_at]
+      required: [id, name, time_zone, chronicle, members, level, title_key, xp, level_xp_start, level_xp_next, created_at]
       properties:
         id: { $ref: "#/components/schemas/Id" }
         name: { type: string }
+        level:
+          type: integer
+          description: Party level from all XP earned in the party (a third of it counts)
+        title_key:
+          type: string
+          description: Translation key of the party's home, e.g. `cottage`
+          enum: [camp, hut, cottage, manor, keep, castle, citadel]
+        xp:
+          type: integer
+          description: All XP earned in the party
+        level_xp_start: { type: integer }
+        level_xp_next: { type: integer }
         time_zone: { $ref: "#/components/schemas/TimeZone" }
         chronicle: { $ref: "#/components/schemas/ChronicleSettings" }
         members:
@@ -1391,9 +2070,24 @@ components:
         when_empty: { $ref: "#/components/schemas/ChronicleWhenEmpty" }
     Chronicle:
       type: object
-      required: [day, locale, text, source, created_at]
+      required: [kind, day, week, locale, text, source, data, created_at]
       properties:
-        day: { $ref: "#/components/schemas/LocalDate" }
+        kind:
+          type: string
+          enum: [day, week]
+          description: A nightly chronicle, or a Sunday's review of the week
+        day:
+          allOf: [{ $ref: "#/components/schemas/LocalDate" }]
+          description: The chronicle's day; for a review the Sunday that ends the week
+        week:
+          type: [string, "null"]
+          description: ISO week of a review
+          examples: ["2026-W50"]
+        data:
+          type: [object, "null"]
+          description: |
+            For a review, the week in numbers: `heroes` (`name`, `xp`, `completed`, `helped`),
+            `top_helper`, `longest_waiting`, `boss` and the totals `xp` and `quests`
         locale: { $ref: "#/components/schemas/Locale" }
         text: { type: string }
         source:
@@ -1499,6 +2193,11 @@ components:
         - description
         - difficulty
         - xp_reward
+        - xp_award
+        - cursed_at
+        - category
+        - style_preset
+        - bounty
         - assignee_id
         - accepted_by
         - due_date
@@ -1523,7 +2222,35 @@ components:
         difficulty: { $ref: "#/components/schemas/Difficulty" }
         xp_reward:
           type: integer
-          description: XP for the completer and each helper; within the difficulty's range
+          description: The quest's XP within the difficulty's range
+        xp_award:
+          type: integer
+          description: XP the completer and each helper get (half again as much if cursed)
+        cursed_at:
+          type: [string, "null"]
+          format: date-time
+          description: |
+            Set when nobody claimed the open quest for three days; its story is retold more
+            dramatically and it pays more
+        category: { $ref: "#/components/schemas/Category" }
+        style_preset:
+          type: [string, "null"]
+          description: The preset this quest is told in instead of the party's style
+        bounty:
+          type: object
+          required: [total, stakes]
+          properties:
+            total:
+              type: integer
+              description: Gold the completer gets on top
+            stakes:
+              type: array
+              items:
+                type: object
+                required: [user_id, amount]
+                properties:
+                  user_id: { $ref: "#/components/schemas/Id" }
+                  amount: { type: integer }
         assignee_id:
           description: "`null` means everyone in the party"
           oneOf:
@@ -1697,6 +2424,9 @@ components:
           oneOf:
             - $ref: "#/components/schemas/RecurrenceInput"
             - type: "null"
+        style_preset:
+          type: [string, "null"]
+          description: Tell this quest in another preset than the party's style (creator level 12+, else `level_too_low`)
     QuestUpdate:
       type: object
       minProperties: 1
@@ -1733,6 +2463,9 @@ components:
           oneOf:
             - $ref: "#/components/schemas/RecurrenceInput"
             - type: "null"
+        style_preset:
+          type: [string, "null"]
+          description: Changing it regenerates the story (creator level 12+)
     CompleteRequest:
       type: object
       properties:
@@ -1744,8 +2477,11 @@ components:
           items: { $ref: "#/components/schemas/Id" }
     Completion:
       type: object
-      required: [quest_id, completed_by, completed_at, awards]
+      required: [quest_id, completed_by, completed_at, awards, bounty]
       properties:
+        bounty:
+          type: integer
+          description: Gold from bounties paid to the completer
         quest_id: { $ref: "#/components/schemas/Id" }
         completed_by: { $ref: "#/components/schemas/NullableUserId" }
         completed_at:
@@ -1756,13 +2492,16 @@ components:
           items: { $ref: "#/components/schemas/XpAward" }
     XpAward:
       type: object
-      required: [user_id, reason, amount, level_before, level_after]
+      required: [user_id, reason, amount, gold, level_before, level_after]
       properties:
         user_id: { $ref: "#/components/schemas/Id" }
         reason:
           type: string
           enum: [completed, helped]
         amount: { type: integer }
+        gold:
+          type: integer
+          description: Gold earned with the XP (helpers 10 % more), without bounties
         level_before: { type: integer }
         level_after:
           type: integer
@@ -1776,13 +2515,19 @@ components:
         `data` by type:
         - `member_joined`, `member_left`: `{}`
         - `quest_created`: `{ "title", "story_title" }`
-        - `quest_completed`: `{ "title", "story_title", "xp", "helper_ids", "streak" }` (`streak`: the series streak after this completion, `null` for one-off quests)
+        - `quest_completed`: `{ "title", "story_title", "xp", "helper_ids", "streak", "cursed", "bounty" }` (`streak`: the series streak after this completion, `null` for one-off quests)
         - `level_up`: `{ "level", "title_key" }`
+        - `party_level_up`: `{ "level", "title_key" }`
+        - `reward_redeemed`: `{ "reward_id", "title", "cost" }`
+        - `boss_defeated`: `{ "week", "reward", "names" }` (`names`: the boss's name by language)
+        - `quest_cursed`: `{ "title" }` (no actor)
+        - `quest_swapped`: `{ "with_user_id", "gave", "got" }` (titles; the actor accepted)
+        - `item_found`: `{ "item_key", "rarity", "duplicate" }` (rare and better only)
       properties:
         id: { $ref: "#/components/schemas/Id" }
         type:
           type: string
-          enum: [member_joined, member_left, quest_created, quest_completed, level_up]
+          enum: [member_joined, member_left, quest_created, quest_completed, level_up, party_level_up, reward_redeemed, boss_defeated, quest_cursed, quest_swapped, item_found]
         actor_id: { $ref: "#/components/schemas/NullableUserId" }
         quest_id:
           oneOf:
@@ -1794,3 +2539,304 @@ components:
         created_at:
           type: string
           format: date-time
+
+    Unlocks:
+      type: object
+      description: What levels unlock; the rules live on the server
+      required: [frames, themes, banners, epithet_level, quest_style_level, free_shield_level]
+      properties:
+        frames:
+          type: array
+          items: { $ref: "#/components/schemas/LevelUnlock" }
+        themes:
+          type: array
+          description: App colour themes; only the app applies them
+          items: { $ref: "#/components/schemas/LevelUnlock" }
+        banners:
+          type: array
+          description: Party banners by party level
+          items: { $ref: "#/components/schemas/LevelUnlock" }
+        epithet_level: { type: integer, examples: [5] }
+        quest_style_level: { type: integer, examples: [12] }
+        free_shield_level:
+          type: integer
+          description: From this level one streak shield a week is free
+          examples: [10]
+    LevelUnlock:
+      type: object
+      required: [key, level]
+      properties:
+        key: { type: string, examples: [bronze] }
+        level: { type: integer, examples: [5] }
+
+    HeroProfile:
+      type: object
+      required: [member, class, stats, badges, items, description, description_pending]
+      properties:
+        member:
+          description: The member; their `pet` also has `mood` and `fed`
+          allOf: [{ $ref: "#/components/schemas/Member" }]
+        class:
+          type: string
+          description: |
+            Hero class from the categories of the last 60 days' deeds (at least 5 deeds and 40 %
+            in one class), else `adventurer`; a translation key
+          enum: [adventurer, alchemist, paladin, weaver, druid, merchant, artificer, cleric, scribe]
+        items:
+          type: array
+          description: Owned items, oldest first
+          items: { $ref: "#/components/schemas/OwnedItem" }
+        stats: { $ref: "#/components/schemas/HeroStats" }
+        badges:
+          type: array
+          description: Earned badges, oldest first
+          items: { $ref: "#/components/schemas/Badge" }
+        description:
+          type: [string, "null"]
+          description: A few sentences about the hero in the party's narrative style
+        description_pending:
+          type: boolean
+          description: A new description is being written
+    HeroStats:
+      type: object
+      required: [quests_completed, quests_helped, best_day_streak, current_day_streak, favorite_chores]
+      properties:
+        quests_completed: { type: integer }
+        quests_helped: { type: integer }
+        best_day_streak:
+          type: integer
+          description: Most party-local days in a row with at least one completed or helped quest
+        current_day_streak: { type: integer }
+        favorite_chores:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [title, count]
+            properties:
+              title: { type: string }
+              count: { type: integer }
+    Badge:
+      type: object
+      required: [key, earned_at]
+      properties:
+        key:
+          type: string
+          description: Translation key
+          enum: [first_quest, quests_10, quests_50, quests_100, quests_500, helper_10, epic_1, epic_10, days_7, days_30, boss_slayer, collector_10]
+        earned_at:
+          type: string
+          format: date-time
+    Deed:
+      type: object
+      description: A quest a hero completed or helped with
+      required: [quest_id, title, story_title, difficulty, category, xp, reason, completed_at]
+      properties:
+        quest_id: { $ref: "#/components/schemas/Id" }
+        title: { type: string }
+        story_title: { type: [string, "null"] }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        category: { $ref: "#/components/schemas/Category" }
+        xp: { type: integer }
+        reason:
+          type: string
+          enum: [completed, helped]
+        completed_at:
+          type: string
+          format: date-time
+
+    RewardInput:
+      type: object
+      required: [title, cost]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: [string, "null"]
+          maxLength: 500
+        cost:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        min_level:
+          type: [integer, "null"]
+          minimum: 1
+    Reward:
+      type: object
+      required: [id, title, description, cost, min_level, created_by, created_at, archived_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        cost: { type: integer }
+        min_level: { type: [integer, "null"] }
+        created_by: { $ref: "#/components/schemas/NullableUserId" }
+        created_at:
+          type: string
+          format: date-time
+        archived_at:
+          type: [string, "null"]
+          format: date-time
+    Redemption:
+      type: object
+      required: [id, reward_id, title, user_id, cost, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        reward_id: { $ref: "#/components/schemas/Id" }
+        title:
+          type: string
+          description: The reward's title at redemption
+        user_id: { $ref: "#/components/schemas/NullableUserId" }
+        cost: { type: integer }
+        created_at:
+          type: string
+          format: date-time
+
+    Category:
+      type: string
+      enum: [kitchen, cleaning, laundry, garden, shopping, repairs, care, paperwork, other]
+    PartyStats:
+      type: object
+      required: [days, members]
+      properties:
+        days: { type: integer }
+        members:
+          type: array
+          items:
+            type: object
+            required: [user_id, xp, quests_completed, quests_helped]
+            properties:
+              user_id: { $ref: "#/components/schemas/Id" }
+              xp: { type: integer }
+              quests_completed: { type: integer }
+              quests_helped: { type: integer }
+    Boss:
+      type: object
+      required: [week, name, description, defeat_text, texts_pending, hp, damage, defeated_at, reward, previous]
+      properties:
+        week: { type: string, examples: ["2026-W50"] }
+        name: { type: string }
+        description: { type: string }
+        defeat_text:
+          type: string
+          description: Shown once the boss is defeated
+        texts_pending:
+          type: boolean
+          description: The AI is still writing this boss; template texts until then
+        hp:
+          type: integer
+          description: Hit points; scales with the party's size and its recent XP
+        damage:
+          type: integer
+          description: Damage dealt this week, at most `hp`
+        defeated_at:
+          type: [string, "null"]
+          format: date-time
+        reward:
+          type: [integer, "null"]
+          description: Gold each member got for defeating it
+        previous:
+          description: Last week's boss
+          oneOf:
+            - type: object
+              required: [week, name, defeated]
+              properties:
+                week: { type: string }
+                name: { type: string }
+                defeated: { type: boolean }
+            - type: "null"
+    SwapOffer:
+      type: object
+      required: [to_user_id, give_quest_id, take_quest_id]
+      properties:
+        to_user_id: { $ref: "#/components/schemas/Id" }
+        give_quest_id:
+          allOf: [{ $ref: "#/components/schemas/Id" }]
+          description: One of the caller's open quests (`not_yours`)
+        take_quest_id:
+          allOf: [{ $ref: "#/components/schemas/Id" }]
+          description: One of the other member's open quests (`not_theirs`)
+    Swap:
+      type: object
+      required: [id, from_user_id, to_user_id, give, take, status, created_at, decided_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        from_user_id: { $ref: "#/components/schemas/Id" }
+        to_user_id: { $ref: "#/components/schemas/Id" }
+        give:
+          description: The quest the offering member gives away
+          allOf: [{ $ref: "#/components/schemas/SwapQuest" }]
+        take:
+          description: The quest the offering member takes on
+          allOf: [{ $ref: "#/components/schemas/SwapQuest" }]
+        status:
+          type: string
+          enum: [pending, accepted, declined, withdrawn]
+        created_at:
+          type: string
+          format: date-time
+        decided_at:
+          type: [string, "null"]
+          format: date-time
+    SwapQuest:
+      type: object
+      required: [quest_id, title]
+      properties:
+        quest_id: { $ref: "#/components/schemas/Id" }
+        title: { type: string }
+    Rarity:
+      type: string
+      enum: [common, rare, epic, legendary]
+    Item:
+      type: object
+      required: [key, emoji, rarity, price, name, description]
+      properties:
+        key: { type: string, examples: [tea_mug] }
+        emoji: { type: string, examples: ["🍵"] }
+        rarity: { $ref: "#/components/schemas/Rarity" }
+        price:
+          type: [integer, "null"]
+          description: Gold in the shop; `null` for items that are only found
+        name: { type: string }
+        description: { type: string }
+    OwnedItem:
+      type: object
+      required: [key, displayed, obtained_at]
+      properties:
+        key: { type: string }
+        displayed:
+          type: boolean
+          description: Shown in the profile (at most three)
+        obtained_at:
+          type: string
+          format: date-time
+    PetInput:
+      type: object
+      required: [species, name]
+      properties:
+        species:
+          type: string
+          description: One of `Meta.pet_species`
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+    Pet:
+      type: object
+      required: [species, name, stage]
+      properties:
+        species: { type: string, examples: [owl] }
+        name: { type: string }
+        stage:
+          type: string
+          description: Grows with the owner's level
+          enum: [baby, young, adult, legendary]
+        mood:
+          type: string
+          description: Only in a hero profile; follows the party's activity and feeding
+          enum: [neglected, sad, content, happy]
+        fed:
+          type: boolean
+          description: Only in a hero profile

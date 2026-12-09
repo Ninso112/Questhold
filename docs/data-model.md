@@ -35,6 +35,18 @@ erDiagram
     user ||--o{ device : "receives pushes on"
     party ||--o{ party_style_version : "narrated in"
     party ||--o{ ai_usage : "counts AI requests"
+    user ||--o| avatar : "pictured by"
+    user ||--o{ hero_description : "described in"
+    party ||--o{ reward : offers
+    reward ||--o{ redemption : "redeemed as"
+    user ||--o{ redemption : redeems
+    quest ||--o{ bounty : "carries"
+    party ||--o{ boss : "fights weekly"
+    user ||--o{ shield_use : "covered by"
+    party ||--o{ weekly_review : "reviewed in"
+    party ||--o{ swap : "trades in"
+    user ||--o{ inventory_item : owns
+    user ||--o| pet : keeps
 
     party {
         text id PK
@@ -43,6 +55,7 @@ erDiagram
         text chronicle_time "local HH:MM, default 20:00"
         text chronicle_when_empty "encourage | skip"
         text created_at
+        text streak_day "last local day shields were checked"
     }
     user {
         text id PK
@@ -51,7 +64,12 @@ erDiagram
         text display_name
         text password_hash "Argon2id"
         text locale "BCP 47, e.g. de"
-        text avatar_icon "null = initials"
+        text avatar_icon "emoji or legacy key; null = initials"
+        text avatar_frame "unlocked frame key, null = none"
+        text epithet "from level 5, max 40 chars"
+        int gold "spendable balance"
+        int shields "bought streak shields, max 3"
+        int notify_party "0/1"
         text party_id FK "null until joined"
         text party_role "admin | member"
         int xp "cached sum of xp_award"
@@ -112,6 +130,9 @@ erDiagram
         text completion_story
         text story_locale
         int story_rev "bumped per story request"
+        text style_preset "creator level 12+, null = party style"
+        text cursed_at "set after 3 days unclaimed"
+        text category "kitchen..other, from the AI"
         text created_at
         text updated_at
     }
@@ -168,6 +189,91 @@ erDiagram
         text party_id PK
         int calls
     }
+    avatar {
+        text user_id PK
+        blob image "JPEG/PNG, max 1 MB"
+        text content_type
+        int rev "for caching"
+        text status "photo | painting | ready"
+        int portraits_today "and portraits_day: daily limit"
+        text updated_at
+    }
+    hero_description {
+        text user_id PK
+        text locale PK
+        text day "party-local date it was written"
+        text text
+    }
+    reward {
+        text id PK
+        text party_id FK
+        text title
+        text description
+        int cost "gold"
+        int min_level "null = any"
+        text created_by FK
+        text created_at
+        text archived_at "null = offered"
+    }
+    redemption {
+        text id PK
+        text reward_id FK
+        text user_id FK
+        int cost "price at redemption"
+        text created_at
+    }
+    bounty {
+        text quest_id PK
+        text user_id PK
+        int amount
+    }
+    boss {
+        text party_id PK
+        text week PK "ISO week, e.g. 2026-W50"
+        int hp
+        int damage
+        text texts "JSON: locale -> name, description, defeat"
+        text status "pending | ready (texts)"
+        text defeated_at
+        int reward "gold per member"
+    }
+    shield_use {
+        text user_id PK
+        text day PK "party-local date covered"
+        text kind "free | bought"
+    }
+    weekly_review {
+        text party_id PK
+        text week PK
+        text locale PK
+        text day "the Sunday"
+        text text
+        text source "ai | fallback"
+        text created_at
+    }
+    swap {
+        text id PK
+        text party_id FK
+        text from_user FK
+        text to_user FK
+        text give_quest_id FK "the offerer's quest"
+        text take_quest_id FK "the other's quest"
+        text status "pending | accepted | declined | withdrawn"
+        text created_at
+    }
+    inventory_item {
+        text user_id PK
+        text item_key PK "from the server's catalogue"
+        int displayed "0/1, max 3 per user"
+        text obtained_at
+    }
+    pet {
+        text user_id PK
+        text species
+        text name
+        text fed_until
+        text adopted_at
+    }
 ```
 
 ## Rules
@@ -182,6 +288,32 @@ erDiagram
   password-reset codes. A party always keeps at least one admin; the last member leaving deletes it.
 - Level and title are not stored: they are derived from `xp` through the XP curve, so a curve change
   needs no migration.
+
+### Heroes
+
+- A picture (`avatar`) takes precedence over `avatar_icon`. It is served only to the own party.
+  With an image model the server paints a portrait from the uploaded photo in the background and
+  replaces the photo with it; see [ADR 0012](decisions/0012-heroes.md).
+- Frames, app themes, badges, the epithet (level 5) and quest styles (level 12) are unlocked by
+  level or milestones; unlocks and badges are derived from `xp_award`, never stored. The server
+  rejects a frame, epithet or quest style above the member's level.
+- `hero_description`: at most one AI text per member, language and party-local day.
+- `gold` changes only in the transaction that earns or spends it (awards, bounties, redemptions,
+  boss rewards, shop, shields, pet food) and never goes below zero. A redemption needs enough gold
+  and the reward's `min_level`; an admin undoing it deletes the row and refunds `cost`. Rewards
+  are archived, not deleted. Deleting an open quest refunds its bounties.
+- See [ADR 0012](decisions/0012-heroes.md), [ADR 0013](decisions/0013-party-play.md) and
+  [ADR 0014](decisions/0014-character.md); numbers in [game mechanics](game-mechanics.md).
+
+### Party play
+
+- One `boss` per party and ISO week (party time zone), created on first use; `damage` grows in the
+  completion transaction, `defeated_at` is set once when it reaches `hp`.
+- `shield_use` marks a day covered for a member's day streak; the scheduler writes at most one per
+  member and day and records the checked day in `parties.streak_day`.
+- `cursed_at` is set once by the scheduler; completion pays 1.5 × `xp_reward`.
+- `swap`: both quests must still belong to their side when the offer is accepted (assigned to, or
+  claimed by, that member).
 
 ### Quests
 
@@ -222,7 +354,9 @@ erDiagram
 
 - `activity` stores structured events (`type` + JSON `data`), never rendered text. Clients and push
   notifications render them in the reader's language.
-- Types in v0.1: `member_joined`, `member_left`, `quest_created`, `quest_completed`, `level_up`.
+- Types in v0.1: `member_joined`, `member_left`, `quest_created`, `quest_completed`, `level_up`,
+  `reward_redeemed`, `boss_defeated`, `party_level_up`, `quest_cursed`, `quest_swapped`,
+  `item_found`.
 
 ### Notifications
 

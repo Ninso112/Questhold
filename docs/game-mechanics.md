@@ -52,3 +52,67 @@ Titles are translation keys; clients show the localized name.
 | 23–29  | `hero`       |
 | 30–39  | `legend`     |
 | 40+    | `mythic`     |
+
+## Gold
+
+Gold is spent; XP never is. Every XP award also pays its amount in gold; helpers get 10 % more
+(rounded up). A cursed quest pays 50 % more XP and gold. Prices:
+
+| What                         | Gold                     |
+|------------------------------|--------------------------|
+| Party reward                 | set by the admins        |
+| Bounty                       | any amount, 1 to 10 000  |
+| Streak shield (max. 3 held)  | 150                      |
+| Pet food (2 days, max. 7)    | 30                       |
+| Shop items                   | see `GET /items`         |
+
+## Unlocks
+
+| Level | Unlock |
+|-------|--------|
+| 3     | theme `ember` |
+| 5     | frame `bronze`, epithet |
+| 8     | theme `forest` |
+| 10    | frame `silver`, one free streak shield per week |
+| 12    | theme `ocean`, quest style |
+| 15    | frame `gold` |
+| 17    | theme `royal` |
+| 20    | frame `emerald` |
+| 23    | theme `starlight` |
+| 30    | frame `arcane` |
+| 40    | frame `mythic` |
+
+## Badges
+
+| Key          | Earned for |
+|--------------|------------|
+| `first_quest`| the first completed quest |
+| `quests_10`, `quests_50`, `quests_100`, `quests_500` | that many completed quests |
+| `helper_10`  | helping with 10 quests |
+| `epic_1`, `epic_10` | 1 and 10 completed epic quests |
+| `days_7`, `days_30` | a day streak of 7 and 30 days |
+| `boss_slayer`| damage dealt to a defeated boss |
+| `collector_10` | 10 different items |
+
+## Party
+
+- **Party level:** `level_for_xp(party XP ÷ 3)`, where party XP is every XP the party's quests
+  awarded. Titles: 1–2 `camp`, 3–5 `hut`, 6–9 `cottage`, 10–14 `manor`, 15–19 `keep`,
+  20–29 `castle`, 30+ `citadel`. Banners unlock at party levels 2, 5, 10, 15, 20 and 30.
+- **Boss:** hit points = max(150 × members, 80 % of the average weekly XP of the last four weeks).
+  Reward per member when defeated: max(25, hit points ÷ (5 × members)) gold.
+- **Cursed quest:** open and unclaimed for 3 days.
+
+## Characters
+
+- **Class** from the deeds of the last 60 days: the leading category with at least 5 deeds and 40 %
+  share. `kitchen` → `alchemist`, `cleaning` → `paladin`, `laundry` → `weaver`, `garden` →
+  `druid`, `shopping` → `merchant`, `repairs` → `artificer`, `care` → `cleric`, `paperwork` →
+  `scribe`; otherwise `adventurer`.
+- **Item drops** for the completer: trivial 1 %, easy 3 %, medium 6 %, hard 12 %, epic 30 %,
+  +10 points for cursed quests. Rarity: common 60 %, rare 28 %, epic 10 %, legendary 2 % (legendary
+  only from epic quests, otherwise epic). An owned item pays its value: common 20, rare 50,
+  epic 120, legendary 300 gold.
+- **Pet stage** by the owner's level: 1–4 `baby`, 5–14 `young`, 15–29 `adult`, 30+ `legendary`.
+  **Mood** by days since the party's last completed quest: 0–1 `happy`, 2–3 `content`, 4–6 `sad`,
+  7+ `neglected`; fed, it is one step better.
