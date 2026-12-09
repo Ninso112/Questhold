@@ -64,10 +64,15 @@ pub async fn start_event(
 /// Scheduler: now and then a party without an event gets one.
 pub async fn run_events(state: &AppState, now: Timestamp) -> AppResult<usize> {
     let at = time::fmt(now);
+    let active_since = time::fmt(now - jiff::SignedDuration::from_hours(24 * game::ACTIVE_DAYS));
     let parties = sqlx::query_scalar!(
         "SELECT id FROM parties p WHERE NOT EXISTS
-           (SELECT 1 FROM events e WHERE e.party_id = p.id AND e.ends_at > ?)",
-        at
+           (SELECT 1 FROM events e WHERE e.party_id = p.id AND e.ends_at > ?)
+           -- Someone opened the app in the last 30 days (tokens refresh every 15 minutes).
+           AND EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id
+                       WHERE u.party_id = p.id AND r.created_at >= ?)",
+        at,
+        active_since
     )
     .fetch_all(&state.db)
     .await?;

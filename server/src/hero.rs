@@ -53,6 +53,26 @@ pub async fn deeds_of(
     .await?)
 }
 
+/// The member's deeds in the party since `since` (a stored instant), oldest first.
+pub async fn deeds_since(
+    db: &mut SqliteConnection,
+    user_id: &str,
+    party_id: &str,
+    since: &str,
+) -> AppResult<Vec<Deed>> {
+    Ok(sqlx::query_as!(
+        Deed,
+        r#"SELECT a.created_at AS at, a.reason, q.title, q.difficulty, q.category
+           FROM xp_awards a JOIN quests q ON q.id = a.quest_id
+           WHERE a.user_id = ? AND q.party_id = ? AND a.created_at >= ? ORDER BY a.created_at, a.id"#,
+        user_id,
+        party_id,
+        since
+    )
+    .fetch_all(db)
+    .await?)
+}
+
 /// Days with a deed or a streak shield, in the party's time zone.
 pub async fn streak_days(
     db: &mut SqliteConnection,

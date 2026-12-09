@@ -91,12 +91,14 @@ pub async fn guard_streaks(state: &AppState, now: Timestamp) -> AppResult<usize>
         if p.streak_day.as_deref() >= Some(day.as_str()) {
             continue;
         }
+        let since = time::day_start(before, &tz);
         let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
         let members = sqlx::query!("SELECT id, xp, shields FROM users WHERE party_id = ?", p.id)
             .fetch_all(&mut *tx)
             .await?;
         for m in members {
-            let deeds = hero::deeds_of(&mut tx, &m.id, &p.id).await?;
+            // Only yesterday and the day before matter here.
+            let deeds = hero::deeds_since(&mut tx, &m.id, &p.id, &since).await?;
             let days = hero::streak_days(&mut tx, &m.id, &deeds, &tz).await?;
             if days.contains(&yesterday) || !days.contains(&before) {
                 continue;

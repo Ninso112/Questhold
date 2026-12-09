@@ -247,6 +247,9 @@ pub const PHOTO_BONUS_PCT: i64 = 10;
 pub const ERRAND_XP: i64 = 2;
 pub const ERRAND_GOLD: i64 = 1;
 pub const ERRAND_XP_PER_DAY: i64 = 20;
+/// Days without anyone opening the app after which the scheduler leaves a party alone (no events,
+/// no chronicles).
+pub const ACTIVE_DAYS: i64 = 30;
 /// Days of deeds that decide a hero's class.
 pub const CLASS_DAYS: i64 = 60;
 
@@ -480,6 +483,7 @@ mod tests {
                 "library and tavern up to {}, watchtower up to {}",
                 BUILDINGS[0].1, BUILDINGS[2].1
             ),
+            format!("nobody has opened the app for {ACTIVE_DAYS} days"),
             format!("stake 0–{MAX_STAKE}"),
             format!("1–{MAX_TIP} per tip"),
         ];
