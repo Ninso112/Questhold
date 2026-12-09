@@ -16,6 +16,7 @@ path = [
   "android/**/*.webp",
   "android/**/*.json",
   "android/gradle/wrapper/gradle-wrapper.properties",
+  "android/app/src/release/generated/baselineProfiles/*.txt",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Questhold contributors"
