@@ -45,8 +45,33 @@ async fn belongs_to(
     .is_some())
 }
 
+struct SwapRow {
+    id: String,
+    from_user: String,
+    to_user: String,
+    give_quest_id: String,
+    take_quest_id: String,
+    status: String,
+    created_at: String,
+    decided_at: Option<String>,
+    give_title: String,
+    take_title: String,
+}
+
+impl SwapRow {
+    fn json(self) -> Value {
+        json!({
+            "id": self.id, "from_user_id": self.from_user, "to_user_id": self.to_user,
+            "give": { "quest_id": self.give_quest_id, "title": self.give_title },
+            "take": { "quest_id": self.take_quest_id, "title": self.take_title },
+            "status": self.status, "created_at": self.created_at, "decided_at": self.decided_at,
+        })
+    }
+}
+
 async fn swap_json(db: &mut SqliteConnection, party_id: &str, id: &str) -> AppResult<Value> {
-    let s = sqlx::query!(
+    Ok(sqlx::query_as!(
+        SwapRow,
         r#"SELECT s.id, s.from_user, s.to_user, s.give_quest_id, s.take_quest_id, s.status, s.created_at,
                   s.decided_at, g.title AS give_title, t.title AS take_title
            FROM swaps s JOIN quests g ON g.id = s.give_quest_id JOIN quests t ON t.id = s.take_quest_id
@@ -56,31 +81,28 @@ async fn swap_json(db: &mut SqliteConnection, party_id: &str, id: &str) -> AppRe
     )
     .fetch_optional(db)
     .await?
-    .ok_or_else(AppError::not_found)?;
-    Ok(json!({
-        "id": s.id, "from_user_id": s.from_user, "to_user_id": s.to_user,
-        "give": { "quest_id": s.give_quest_id, "title": s.give_title },
-        "take": { "quest_id": s.take_quest_id, "title": s.take_title },
-        "status": s.status, "created_at": s.created_at, "decided_at": s.decided_at,
-    }))
+    .ok_or_else(AppError::not_found)?
+    .json())
 }
 
 /// `GET /party/swaps`: open offers to or from the caller.
 pub async fn swaps(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
-    let mut conn = state.db.acquire().await?;
-    let ids = sqlx::query_scalar!(
-        "SELECT id FROM swaps WHERE party_id = ?1 AND status = 'pending' AND (from_user = ?2 OR to_user = ?2)
-         ORDER BY created_at DESC, id DESC",
+    let items: Vec<Value> = sqlx::query_as!(
+        SwapRow,
+        r#"SELECT s.id, s.from_user, s.to_user, s.give_quest_id, s.take_quest_id, s.status, s.created_at,
+                  s.decided_at, g.title AS give_title, t.title AS take_title
+           FROM swaps s JOIN quests g ON g.id = s.give_quest_id JOIN quests t ON t.id = s.take_quest_id
+           WHERE s.party_id = ?1 AND s.status = 'pending' AND (s.from_user = ?2 OR s.to_user = ?2)
+           ORDER BY s.created_at DESC, s.id DESC"#,
         party_id,
         user.id
     )
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut items = vec![];
-    for id in ids {
-        items.push(swap_json(&mut conn, party_id, &id).await?);
-    }
+    .fetch_all(&state.db)
+    .await?
+    .into_iter()
+    .map(SwapRow::json)
+    .collect();
     Ok(axum::Json(json!({ "items": items })))
 }
 
