@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,6 +36,7 @@ import app.questhold.data.Outcome
 import app.questhold.data.OwnedItem
 import app.questhold.data.PartyRepository
 import app.questhold.ui.ErrorText
+import app.questhold.ui.ListRowCard
 import app.questhold.ui.PET_EMOJI
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
@@ -180,20 +178,14 @@ private fun ItemCard(
     item: Item,
     action: @Composable () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(item.emoji, style = MaterialTheme.typography.headlineMedium)
-            Column(Modifier.weight(1f)) {
-                Text(item.name, style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(rarityName(item.rarity)), style = MaterialTheme.typography.labelMedium)
-                Text(item.description, style = MaterialTheme.typography.bodySmall)
-            }
-            action()
+    ListRowCard {
+        Text(item.emoji, style = MaterialTheme.typography.headlineMedium)
+        Column(Modifier.weight(1f)) {
+            Text(item.name, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(rarityName(item.rarity)), style = MaterialTheme.typography.labelMedium)
+            Text(item.description, style = MaterialTheme.typography.bodySmall)
         }
+        action()
     }
 }
 
