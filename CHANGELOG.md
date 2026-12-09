@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+A cleanup release: an audit of the whole project ([docs/audit-2026-12.md](docs/audit-2026-12.md))
+and what it approved. The API stays v1 and only grew; apps of v0.1.x keep working.
+
+### Added
+
+- Game systems per party: admins switch gold and rewards, the weekly boss, cursed quests, quest
+  swaps, item drops, pets, talents and potions, duels, the adventure, rooms, the shopping list,
+  achievements, painted portraits and the chronicle on and off. Turning one off deletes nothing.
+  New parties start from a profile: simple, standard or everything; existing parties keep
+  everything on.
+- `GET /party/duels`, so a party with duels but without the adventure sees its duels.
+- App: an account screen (change the password, leave the party, delete the account), a password
+  reset with a code on the sign-in screen, party administration (open invites, members' roles,
+  removing members, reset codes), editing rewards, renaming rooms and the proof photo on a quest.
+
+### Changed
+
+- Balance:
+  - Bonus gold comes from the award before the XP bonus, so it is at most double, as documented.
+  - Helpers named at completion get half the base XP (at least 1) and gold alike, no longer the
+    full XP and 10 % more gold.
+  - Beyond 600 quest XP in a member's day, awards pay a quarter, gold alike.
+  - Quests are cursed three days after their due date (after creation without one), and the
+    quest's creator gets no curse bonus.
+  - A pet's species is fixed once adopted.
+- Faster server: indexes for the scheduler and caps, the party's XP as a running total, quest pages
+  and swap offers in a fixed number of queries, one AI request for all languages of a party's boss,
+  chapter, chronicle and weekly review, daily cleanup of expired tokens, codes and old records,
+  and idle parties are left alone.
+- Faster app: photos and avatars are processed off the main thread, the household tab lays out
+  lazily, Compose skips unchanged API models, and the release build ships a Baseline Profile.
+- The `reset-password` command prints the code without repeating the user name.
+
+### Fixed
+
+- The shopping errand cap, the daily portrait limit and the rest-day check of curses count the
+  party's local day instead of UTC.
+- Rate limits with longer windows were reset early when the limiter cleaned up.
+- A refresh whose answer got lost can be retried for 30 seconds instead of signing the user out.
+- Releases publish only the named build files (v0.1.2 also listed a Docker build record and a
+  duplicate server binary).
+
+### Security
+
+- Party admins can no longer issue a reset code for the server admin.
+- Uploaded pictures are stripped of their metadata (EXIF, location).
+- Rate limits for password changes, token refreshes, joining a party, uploads and private links.
+- The installer's nginx snippet keeps private calendar and board links out of the access log.
+- `docs/self-hosting.md` says who may do what, and that backups are not encrypted.
+
 ## [0.1.2] - 2026-12-09
 
 ### Added
