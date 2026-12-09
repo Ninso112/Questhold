@@ -136,4 +136,49 @@ class AuthRepositoryTest {
             val state = viewModel.state.first { !it.busy }
             assertEquals(UiError.Text("Falsch."), state.error)
         }
+
+    @Test
+    fun passwordChangeResetAndDeletionKeepTheSessionRight() =
+        runTest {
+            repository.useServer(base)
+            tokens.save(Session("a1", "r1", "u1", "Alice"))
+
+            // A changed password comes with fresh tokens; the old ones are dead on the server.
+            web.enqueue(auth("a2", "r2").let(::json))
+            assertTrue(repository.changePassword("old password", "new password!") is Outcome.Ok)
+            assertTrue(
+                web
+                    .takeRequest()
+                    .body!!
+                    .utf8()
+                    .contains(""""current_password":"old password""""),
+            )
+            assertEquals("r2", tokens.current()?.refreshToken)
+
+            // A reset code sets the password and signs in with it.
+            tokens.clear()
+            web.enqueue(json("", code = 204))
+            web.enqueue(auth("a3", "r3").let(::json))
+            assertEquals(Outcome.Ok(Unit), repository.resetPassword(" alice ", " K7QX ", "new password!"))
+            assertTrue(
+                web
+                    .takeRequest()
+                    .body!!
+                    .utf8()
+                    .contains(""""code":"K7QX""""),
+            )
+            assertEquals("/api/v1/auth/login", web.takeRequest().target)
+            assertEquals("a3", tokens.current()?.accessToken)
+
+            // A wrong password keeps the account and the session.
+            web.enqueue(json("""{"error":{"code":"password_incorrect","message":"x"}}""", code = 403))
+            assertTrue(repository.deleteAccount("wrong") is Outcome.Refused)
+            assertEquals("a3", tokens.current()?.accessToken)
+            web.enqueue(json("", code = 204))
+            assertEquals(Outcome.Ok(Unit), repository.deleteAccount("new password!"))
+            web.takeRequest()
+            val delete = web.takeRequest()
+            assertEquals("DELETE", delete.method)
+            assertNull(tokens.current())
+        }
 }

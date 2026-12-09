@@ -57,11 +57,13 @@ import app.questhold.ui.error
 import app.questhold.ui.fullName
 import app.questhold.ui.hero.HeroEditSection
 import app.questhold.ui.hero.PartyPlaySection
+import app.questhold.ui.main.AccountKey
 import app.questhold.ui.main.AdventureKey
 import app.questhold.ui.main.BackupKey
 import app.questhold.ui.main.FeaturesKey
 import app.questhold.ui.main.HeroKey
 import app.questhold.ui.main.LinkKey
+import app.questhold.ui.main.PartyAdminKey
 import app.questhold.ui.main.PerksKey
 import app.questhold.ui.main.RewardsKey
 import app.questhold.ui.main.ShopKey
@@ -239,6 +241,11 @@ fun ProfileTab(
             HorizontalDivider()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { open(FeaturesKey) }) { Text(stringResource(R.string.features_title)) }
+                if (admin) {
+                    OutlinedButton(
+                        onClick = { open(PartyAdminKey) },
+                    ) { Text(stringResource(R.string.admin_title)) }
+                }
                 OutlinedButton(onClick = { open(StatsKey) }) { Text(stringResource(R.string.stats_title)) }
                 OutlinedButton(onClick = { open(LinkKey) }) { Text(stringResource(R.string.link_title)) }
             }
@@ -259,6 +266,7 @@ fun ProfileTab(
         HorizontalDivider()
         UpdateSection()
         HorizontalDivider()
+        OutlinedButton(onClick = { open(AccountKey) }) { Text(stringResource(R.string.account_title)) }
         TextButton(onClick = viewModel::signOut) { Text(stringResource(R.string.home_sign_out)) }
     }
 }

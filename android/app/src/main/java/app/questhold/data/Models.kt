@@ -61,6 +61,24 @@ data class RegisterRequest(
 )
 
 @Serializable
+data class PasswordConfirmation(
+    val password: String,
+)
+
+@Serializable
+data class PasswordChange(
+    @SerialName("current_password") val currentPassword: String,
+    @SerialName("new_password") val newPassword: String,
+)
+
+@Serializable
+data class PasswordReset(
+    val username: String,
+    val code: String,
+    @SerialName("new_password") val newPassword: String,
+)
+
+@Serializable
 data class RefreshRequest(
     @SerialName("refresh_token") val refreshToken: String,
 )

@@ -64,6 +64,14 @@ class PartyRepository
 
         suspend fun createInvite(): Outcome<Invite> = outcome { api.createInvite(JsonObject(emptyMap())) }
 
+        /** Without a party nothing cached belongs to the player any more; the app goes back to the party setup. */
+        suspend fun leaveParty(): Outcome<*> {
+            val result = outcome { api.leaveParty() }
+            if (result !is Outcome.Ok) return result
+            dao.clear()
+            return refreshMe()
+        }
+
         suspend fun updateChronicle(settings: ChronicleSettings): Outcome<Party> =
             store("party", Party.serializer()) {
                 api.updateParty(

@@ -4,9 +4,12 @@
 package app.questhold.ui.quests
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
@@ -70,6 +73,19 @@ class QuestDetailViewModel
         val members = party.party.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val item = MutableStateFlow<QuestItem?>(null)
         val quest = item.asStateFlow()
+        private val mutablePhoto = MutableStateFlow<ImageBitmap?>(null)
+        val photo = mutablePhoto.asStateFlow()
+
+        /** The proof photo; called again when it is replaced. */
+        fun loadPhoto() {
+            viewModelScope.launch {
+                val bytes = (game.questPhoto(id) as? Outcome.Ok)?.value ?: return@launch
+                mutablePhoto.value =
+                    withContext(Dispatchers.Default) {
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    }
+            }
+        }
 
         fun load(questId: String) {
             if (questId == id && item.value != null) return

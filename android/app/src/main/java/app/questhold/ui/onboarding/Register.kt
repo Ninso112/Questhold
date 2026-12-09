@@ -53,8 +53,11 @@ data class RegisterForm(
 )
 
 private val USERNAME = Regex("^[A-Za-z0-9_.-]{3,32}$")
-private const val PASSWORD_MIN = 10
-private const val PASSWORD_MAX = 256
+const val PASSWORD_MIN = 10
+const val PASSWORD_MAX = 256
+
+fun validPassword(password: String) = password.length in PASSWORD_MIN..PASSWORD_MAX
+
 private const val DISPLAY_NAME_MAX = 40
 
 /** Client-side checks mirroring the API's rules, so most mistakes show next to their field. */
@@ -67,7 +70,7 @@ fun validate(
         if (form.displayName.isBlank() || form.displayName.trim().length > DISPLAY_NAME_MAX) {
             put(Field.DisplayName, R.string.register_display_name_rule)
         }
-        if (form.password.length !in PASSWORD_MIN..PASSWORD_MAX) put(Field.Password, R.string.register_password_rule)
+        if (!validPassword(form.password)) put(Field.Password, R.string.register_password_rule)
         if (form.email.isNotBlank() && !form.email.trim().matches(Regex("^[^@\\s]+@[^@\\s]+$"))) {
             put(Field.Email, R.string.register_email_rule)
         }
