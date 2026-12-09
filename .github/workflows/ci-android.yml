@@ -56,7 +56,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew ktlintCheck detekt testDebugUnitTest
+      # The unit tests run once, measuring coverage (no threshold; the numbers go into the audit).
+      - run: ./gradlew ktlintCheck detekt koverHtmlReportDebug koverLogDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-coverage
+          path: android/app/build/reports/kover/htmlDebug
       - run: ./gradlew lint
       - name: Upload lint results
         if: always() && (github.event_name == 'push' || !github.event.pull_request.head.repo.fork)
