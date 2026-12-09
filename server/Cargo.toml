@@ -35,6 +35,8 @@ uuid = { version = "1.29.3", features = ["v7"] }
 
 [dev-dependencies]
 http-body-util = "0.1.5"
+jsonschema = { version = "0.65", default-features = false }
+serde_yaml_ng = "0.10"
 tower = { version = "0.5.3", features = ["util"] }
 
 [profile.release]
