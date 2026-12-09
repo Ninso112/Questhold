@@ -11,6 +11,7 @@ pub mod avatar;
 pub mod award;
 pub mod backup;
 pub mod chronicle;
+pub mod cleanup;
 pub mod clients;
 pub mod config;
 pub mod error;
@@ -102,7 +103,7 @@ impl AppState {
 }
 
 /// Background jobs, once a minute: moves overdue recurring quests, writes due chronicles and
-/// weekly reviews, curses neglected quests and spends streak shields.
+/// weekly reviews, curses neglected quests, spends streak shields, backs up and cleans up.
 pub fn spawn_scheduler(state: AppState) {
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(60));
@@ -129,6 +130,9 @@ pub fn spawn_scheduler(state: AppState) {
             }
             if let Err(e) = backup::run_due(&state, now).await {
                 tracing::error!(error = ?e, "daily backup failed");
+            }
+            if let Err(e) = cleanup::run_due(&state, now).await {
+                tracing::error!(error = ?e, "daily cleanup failed");
             }
         }
     });

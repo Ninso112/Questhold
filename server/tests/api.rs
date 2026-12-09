@@ -2698,3 +2698,51 @@ async fn the_errand_cap_counts_the_partys_local_day() {
     let gained = after["xp"].as_i64().unwrap() - me["xp"].as_i64().unwrap();
     assert_eq!(gained, if capped { 0 } else { 2 }, "{zone} {filled_at}");
 }
+
+#[tokio::test]
+async fn the_daily_cleanup_deletes_only_what_nothing_reads_again() {
+    let api = Api::new().await;
+    let ((alice, alice_id), _) = api.party_of_two().await;
+    let (_, party) = api.get("/api/v1/party", &alice).await;
+    let party_id = party["id"].as_str().unwrap().to_owned();
+    let db = &api.state.db;
+    for (sql, args) in [
+        (
+            "INSERT INTO refresh_tokens (id, user_id, family_id, token_hash, expires_at, created_at)
+             VALUES ('old', ?1, 'f', 'h', '2020-01-02T00:00:00Z', '2020-01-01T00:00:00Z')",
+            vec![alice_id.clone()],
+        ),
+        (
+            "INSERT INTO ai_usage (day, party_id, calls) VALUES ('2020-01-01', ?1, 1)",
+            vec![party_id.clone()],
+        ),
+        (
+            "INSERT INTO wheel_spins (user_id, day, prize) VALUES (?1, '2020-01-01', '{}')",
+            vec![alice_id.clone()],
+        ),
+        (
+            "INSERT INTO events (id, party_id, kind, starts_at, ends_at)
+             VALUES ('e', ?1, 'blessing', '2020-01-01T00:00:00Z', '2020-01-01T02:00:00Z')",
+            vec![party_id.clone()],
+        ),
+    ] {
+        let mut q = sqlx::query(sql);
+        for a in args {
+            q = q.bind(a);
+        }
+        q.execute(db).await.unwrap();
+    }
+    let deleted = questhold_server::cleanup::run(&api.state, jiff::Timestamp::now())
+        .await
+        .unwrap();
+    assert_eq!(deleted, 4);
+    // Today's sessions still work.
+    let (status, _) = api.get("/api/v1/me", &alice).await;
+    assert_eq!(status, StatusCode::OK);
+    let live: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM refresh_tokens WHERE revoked_at IS NULL")
+            .fetch_one(db)
+            .await
+            .unwrap();
+    assert!(live >= 2, "the members' current refresh tokens stay");
+}

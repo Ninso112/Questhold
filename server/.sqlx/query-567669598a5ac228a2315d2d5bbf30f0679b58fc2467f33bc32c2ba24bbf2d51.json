@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM wheel_spins WHERE day < ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "567669598a5ac228a2315d2d5bbf30f0679b58fc2467f33bc32c2ba24bbf2d51"
+}
