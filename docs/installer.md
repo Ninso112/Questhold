@@ -79,6 +79,7 @@ default. The AI and style variables have the same names as in the server configu
 | `QUESTHOLD_FIREWALL` | `yes` | open the ports in an active ufw/firewalld |
 | `QUESTHOLD_AI_PROVIDER` | `none` | `anthropic`, `openrouter`, `openai` (compatible) or `none` |
 | `QUESTHOLD_AI_API_KEY`, `QUESTHOLD_AI_BASE_URL`, `QUESTHOLD_AI_MODEL` | per provider | AI access |
+| `QUESTHOLD_AI_IMAGE_MODEL` | empty | `openrouter`/`openai`: image model that paints profile portraits from selfies |
 | `QUESTHOLD_FCM_CREDENTIALS` | empty | path to the Firebase service account JSON |
 | `QUESTHOLD_STYLE_PRESET` | `fantasy-parody` | default narrative style |
 | `QUESTHOLD_LANGUAGE` | installer language | language of the first admin (`en`, `de`) |

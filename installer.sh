@@ -33,7 +33,7 @@ declare -A EN=(
 Unattended variables: QUESTHOLD_INSTALL_MODE (native|docker), QUESTHOLD_VERSION (latest|nightly|vX.Y.Z),
 QUESTHOLD_PORT, QUESTHOLD_DOMAIN, QUESTHOLD_LISTEN (local|lan), QUESTHOLD_FIREWALL (yes|no),
 QUESTHOLD_AI_PROVIDER (anthropic|openrouter|openai|none), QUESTHOLD_AI_API_KEY, QUESTHOLD_AI_BASE_URL,
-QUESTHOLD_AI_MODEL, QUESTHOLD_FCM_CREDENTIALS (path), QUESTHOLD_STYLE_PRESET, QUESTHOLD_DEFAULT_LANG,
+QUESTHOLD_AI_MODEL, QUESTHOLD_AI_IMAGE_MODEL, QUESTHOLD_FCM_CREDENTIALS (path), QUESTHOLD_STYLE_PRESET, QUESTHOLD_DEFAULT_LANG,
 QUESTHOLD_TIME_ZONE, QUESTHOLD_ADMIN_USERNAME, QUESTHOLD_ADMIN_PASSWORD, QUESTHOLD_PARTY_NAME,
 QUESTHOLD_KEEP_DATA (yes|no). See docs/installer.md."
   [need_root]="Please run the installer as root, e.g. with sudo."
@@ -69,6 +69,7 @@ QUESTHOLD_KEEP_DATA (yes|no). See docs/installer.md."
   [ai_key]="API key (input hidden; empty for none)"
   [ai_base]="Base URL of the API"
   [ai_model]="Model"
+  [ai_image_model]="Image model that paints profile pictures from selfies (empty: pictures stay photos)"
   [fcm]="Path to the Firebase service account JSON for push notifications (empty: no push, the app polls)"
   [fcm_missing]="File %s not found."
   [style]="Default narrative style (%s); parties can change it in the app"
@@ -151,6 +152,7 @@ Variablen siehe englische Hilfe (LANG=C) und docs/installer.md."
   [ai_key]="API-Schlüssel (verdeckte Eingabe; leer für keinen)"
   [ai_base]="Basis-URL der API"
   [ai_model]="Modell"
+  [ai_image_model]="Bildmodell, das aus Selfies Profilbilder malt (leer: Bilder bleiben Fotos)"
   [fcm]="Pfad zur Firebase-Service-Account-JSON für Push (leer: kein Push, die App fragt selbst nach)"
   [fcm_missing]="Datei %s nicht gefunden."
   [style]="Standard-Erzählstil (%s); jede Party kann ihn in der App ändern"
@@ -468,7 +470,7 @@ choose_config() {
   local styles
   AI_PROVIDER=${QUESTHOLD_AI_PROVIDER:-none}
   ask AI_PROVIDER ai_provider "$AI_PROVIDER"
-  AI_KEY='' AI_BASE='' AI_MODEL=''
+  AI_KEY='' AI_BASE='' AI_MODEL='' AI_IMAGE_MODEL=''
   case $AI_PROVIDER in
     anthropic)
       AI_BASE=${QUESTHOLD_AI_BASE_URL:-https://api.anthropic.com}
@@ -489,6 +491,11 @@ choose_config() {
     ask_secret AI_KEY ai_key
     ask AI_BASE ai_base "$AI_BASE"
     ask AI_MODEL ai_model "$AI_MODEL"
+    # Portraits use the OpenAI-style images API (OpenRouter and compatible servers).
+    if [[ $AI_PROVIDER != anthropic ]]; then
+      AI_IMAGE_MODEL=${QUESTHOLD_AI_IMAGE_MODEL:-}
+      ask AI_IMAGE_MODEL ai_image_model "$AI_IMAGE_MODEL"
+    fi
   fi
 
   FCM=${QUESTHOLD_FCM_CREDENTIALS:-}
@@ -539,6 +546,7 @@ write_env() {
       echo "QUESTHOLD_AI_API_KEY=$AI_KEY"
       echo "QUESTHOLD_AI_BASE_URL=$AI_BASE"
       echo "QUESTHOLD_AI_MODEL=$AI_MODEL"
+      [[ -n $AI_IMAGE_MODEL ]] && echo "QUESTHOLD_AI_IMAGE_MODEL=$AI_IMAGE_MODEL"
     fi
     [[ -n $FCM ]] && echo "QUESTHOLD_FCM_CREDENTIALS=$fcm_path"
     echo "QUESTHOLD_STYLE_PRESET=$STYLE"
