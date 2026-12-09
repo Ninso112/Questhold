@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-09
+
 ### Added
 
 - Household tab: a shared shopping list (2 XP and 1 gold per item, up to 20 XP a day), rooms that
