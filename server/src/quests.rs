@@ -3,6 +3,8 @@
 
 //! `/quests` and `/feed`. Completion rules: ADR 0005.
 
+use std::collections::HashMap;
+
 use axum::{
     Router,
     extract::{Path, State},
@@ -56,115 +58,169 @@ pub fn feed_routes() -> Router<AppState> {
 
 // ---------- loading ----------
 
-async fn completion_json(
-    tx: &mut sqlx::SqliteConnection,
-    quest_id: &str,
-) -> AppResult<Option<Value>> {
-    let Some(c) = sqlx::query!(
-        "SELECT completed_by, completed_at FROM quest_completions WHERE quest_id = ?",
-        quest_id
+/// The completion of each completed quest, by quest id; `ids` is a JSON array of quest ids.
+async fn completions(
+    conn: &mut SqliteConnection,
+    ids: &str,
+    bounties: &HashMap<String, i64>,
+) -> AppResult<HashMap<String, Value>> {
+    let mut awards: HashMap<String, Vec<Value>> = HashMap::new();
+    for a in sqlx::query!(
+        r#"SELECT quest_id AS "quest_id!", user_id, reason, amount, level_before, level_after
+           FROM xp_awards WHERE quest_id IN (SELECT value FROM json_each(?))
+           ORDER BY quest_id, reason = 'helped', created_at, id"#,
+        ids
     )
-    .fetch_optional(&mut *tx)
+    .fetch_all(&mut *conn)
     .await?
-    else {
-        return Ok(None);
-    };
-    let awards: Vec<Value> = sqlx::query!(
-        "SELECT user_id, reason, amount, level_before, level_after FROM xp_awards
-         WHERE quest_id = ? ORDER BY reason = 'helped', created_at, id",
-        quest_id
-    )
-    .fetch_all(&mut *tx)
-    .await?
-    .into_iter()
-    .map(|a| {
-        json!({
+    {
+        awards.entry(a.quest_id).or_default().push(json!({
             "user_id": a.user_id, "reason": a.reason, "amount": a.amount,
             "gold": game::award_gold(a.amount, a.reason == "helped"),
             "level_before": a.level_before, "level_after": a.level_after,
-        })
+        }));
+    }
+    Ok(sqlx::query!(
+        "SELECT quest_id, completed_by, completed_at FROM quest_completions
+         WHERE quest_id IN (SELECT value FROM json_each(?))",
+        ids
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .map(|c| {
+        let completion = json!({
+            "quest_id": c.quest_id,
+            "completed_by": c.completed_by,
+            "completed_at": c.completed_at,
+            "awards": awards.remove(&c.quest_id).unwrap_or_default(),
+            "bounty": bounties.get(&c.quest_id).copied().unwrap_or(0),
+        });
+        (c.quest_id, completion)
     })
-    .collect();
-    let bounty = crate::rewards::bounty_of(tx, quest_id).await?;
-    Ok(Some(json!({
-        "quest_id": quest_id,
-        "completed_by": c.completed_by,
-        "completed_at": c.completed_at,
-        "awards": awards,
-        "bounty": bounty,
-    })))
+    .collect())
+}
+
+/// The bounty stakes of each quest, largest first, by quest id.
+async fn stakes(conn: &mut SqliteConnection, ids: &str) -> AppResult<HashMap<String, Vec<Value>>> {
+    let mut stakes: HashMap<String, Vec<Value>> = HashMap::new();
+    for b in sqlx::query!(
+        "SELECT quest_id, user_id, amount FROM bounties
+         WHERE quest_id IN (SELECT value FROM json_each(?)) ORDER BY quest_id, amount DESC, user_id",
+        ids
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    {
+        stakes
+            .entry(b.quest_id)
+            .or_default()
+            .push(json!({ "user_id": b.user_id, "amount": b.amount }));
+    }
+    Ok(stakes)
+}
+
+async fn completion_json(conn: &mut SqliteConnection, quest_id: &str) -> AppResult<Option<Value>> {
+    let ids = json!([quest_id]).to_string();
+    let total = crate::rewards::bounty_of(conn, quest_id).await?;
+    let bounties = HashMap::from([(quest_id.to_owned(), total)]);
+    Ok(completions(conn, &ids, &bounties).await?.remove(quest_id))
 }
 
 /// Full quest JSON, or 404 if it does not exist in this party.
 pub(crate) async fn load_quest(
-    conn: &mut sqlx::SqliteConnection,
+    conn: &mut SqliteConnection,
     party_id: &str,
     quest_id: &str,
 ) -> AppResult<Value> {
-    let q = sqlx::query!(
+    load_quests(conn, party_id, &[quest_id.to_owned()])
+        .await?
+        .pop()
+        .ok_or_else(AppError::not_found)
+}
+
+/// Full JSON of the party's quests among `ids`, in that order, in a fixed number of queries
+/// (audit P1). Ids of other parties are left out.
+pub(crate) async fn load_quests(
+    conn: &mut SqliteConnection,
+    party_id: &str,
+    ids: &[String],
+) -> AppResult<Vec<Value>> {
+    let ids_json = json!(ids).to_string();
+    let rows = sqlx::query!(
         r#"SELECT q.id, q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by,
                   q.due_date, q.due_time, q.due_at, q.status, q.story_status, q.story_title, q.story_text,
                   q.completion_story, q.story_locale, q.created_by, q.created_at, q.updated_at, q.series_id,
                   q.style_preset, q.cursed_at, q.category,
                   s.rrule AS "rrule?", s.active AS "active?", s.streak AS "streak?", s.best_streak AS "best_streak?"
            FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id
-           WHERE q.id = ? AND q.party_id = ?"#,
-        quest_id,
-        party_id
-    )
-    .fetch_optional(&mut *conn)
-    .await?
-    .ok_or_else(AppError::not_found)?;
-    let story = match (&q.story_title, &q.story_text) {
-        (Some(title), Some(text)) if q.story_status != "pending" => json!({
-            "title": title, "text": text, "completion_text": q.completion_story, "locale": q.story_locale,
-        }),
-        _ => Value::Null,
-    };
-    let household = household::quest_fields(conn, &q.id).await?;
-    let bounty = crate::rewards::bounty_of(conn, &q.id).await?;
-    let stakes: Vec<Value> = sqlx::query!(
-        "SELECT user_id, amount FROM bounties WHERE quest_id = ? ORDER BY amount DESC, user_id",
-        q.id
+           WHERE q.party_id = ? AND q.id IN (SELECT value FROM json_each(?))"#,
+        party_id,
+        ids_json
     )
     .fetch_all(&mut *conn)
-    .await?
-    .into_iter()
-    .map(|b| json!({ "user_id": b.user_id, "amount": b.amount }))
-    .collect();
-    Ok(json!({
-        "id": q.id,
-        "title": q.title,
-        "description": q.description,
-        "difficulty": q.difficulty,
-        "xp_reward": q.xp_reward,
-        "xp_award": game::award_xp(q.xp_reward, q.cursed_at.is_some()),
-        "cursed_at": q.cursed_at,
-        "category": q.category,
-        "style_preset": q.style_preset,
-        "bounty": { "total": bounty, "stakes": stakes },
-        "assignee_id": q.assignee_id,
-        "accepted_by": q.accepted_by,
-        "due_date": q.due_date,
-        "due_time": q.due_time,
-        "due_at": q.due_at,
-        "status": q.status,
-        "story_status": q.story_status,
-        "story": story,
-        "series_id": q.series_id,
-        "recurrence": match (q.rrule, q.active) {
-            (Some(rrule), Some(1)) => json!({ "rrule": rrule, "streak": q.streak, "best_streak": q.best_streak }),
-            _ => Value::Null,
-        },
-        "completion": completion_json(conn, &q.id).await?,
-        "created_by": q.created_by,
-        "created_at": q.created_at,
-        "updated_at": q.updated_at,
-    }))
-    .map(|mut quest| {
-        quest.as_object_mut().expect("object").extend(household);
-        quest
-    })
+    .await?;
+    let mut household = household::quest_fields(conn, &ids_json).await?;
+    let mut stakes = stakes(conn, &ids_json).await?;
+    let bounties: HashMap<String, i64> = stakes
+        .iter()
+        .map(|(id, s)| {
+            (
+                id.clone(),
+                s.iter().filter_map(|b| b["amount"].as_i64()).sum(),
+            )
+        })
+        .collect();
+    let mut completions = completions(conn, &ids_json, &bounties).await?;
+    let mut quests: HashMap<String, Value> = rows
+        .into_iter()
+        .map(|q| {
+            let story = match (&q.story_title, &q.story_text) {
+                (Some(title), Some(text)) if q.story_status != "pending" => json!({
+                    "title": title, "text": text, "completion_text": q.completion_story,
+                    "locale": q.story_locale,
+                }),
+                _ => Value::Null,
+            };
+            let mut quest = json!({
+                "id": q.id,
+                "title": q.title,
+                "description": q.description,
+                "difficulty": q.difficulty,
+                "xp_reward": q.xp_reward,
+                "xp_award": game::award_xp(q.xp_reward, q.cursed_at.is_some()),
+                "cursed_at": q.cursed_at,
+                "category": q.category,
+                "style_preset": q.style_preset,
+                "bounty": {
+                    "total": bounties.get(&q.id).copied().unwrap_or(0),
+                    "stakes": stakes.remove(&q.id).unwrap_or_default(),
+                },
+                "assignee_id": q.assignee_id,
+                "accepted_by": q.accepted_by,
+                "due_date": q.due_date,
+                "due_time": q.due_time,
+                "due_at": q.due_at,
+                "status": q.status,
+                "story_status": q.story_status,
+                "story": story,
+                "series_id": q.series_id,
+                "recurrence": match (q.rrule, q.active) {
+                    (Some(rrule), Some(1)) => json!({ "rrule": rrule, "streak": q.streak, "best_streak": q.best_streak }),
+                    _ => Value::Null,
+                },
+                "completion": completions.remove(&q.id),
+                "created_by": q.created_by,
+                "created_at": q.created_at,
+                "updated_at": q.updated_at,
+            });
+            if let Some(fields) = household.remove(&q.id) {
+                quest.as_object_mut().expect("object").extend(fields);
+            }
+            (q.id, quest)
+        })
+        .collect();
+    Ok(ids.iter().filter_map(|id| quests.remove(id)).collect())
 }
 
 // ---------- validation ----------
@@ -314,12 +370,9 @@ async fn list_quests(
         _ => return Err(AppError::invalid("status", "invalid")),
     };
     let (rows, next_cursor) = page(rows, limit, |(id, key)| encode_cursor(key, id));
-    // ponytail: one query per quest; fine for household-sized pages, batch if pages grow.
     let mut conn = state.db.acquire().await?;
-    let mut items = Vec::with_capacity(rows.len());
-    for (id, _) in rows {
-        items.push(load_quest(&mut conn, party_id, &id).await?);
-    }
+    let ids: Vec<String> = rows.into_iter().map(|(id, _)| id).collect();
+    let items = load_quests(&mut conn, party_id, &ids).await?;
     Ok(axum::Json(
         json!({ "items": items, "next_cursor": next_cursor }),
     ))

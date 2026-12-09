@@ -1,11 +1,22 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT user_id, reason, amount, level_before, level_after FROM xp_awards\n         WHERE quest_id = ? ORDER BY reason = 'helped', created_at, id",
+  "query": "SELECT quest_id AS \"quest_id!\", user_id, reason, amount, level_before, level_after\n           FROM xp_awards WHERE quest_id IN (SELECT value FROM json_each(?))\n           ORDER BY quest_id, reason = 'helped', created_at, id",
   "describe": {
     "columns": [
       {
-        "name": "user_id",
+        "name": "quest_id!",
         "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "quest_id"
+          }
+        }
+      },
+      {
+        "name": "user_id",
+        "ordinal": 1,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -16,7 +27,7 @@
       },
       {
         "name": "reason",
-        "ordinal": 1,
+        "ordinal": 2,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,7 +38,7 @@
       },
       {
         "name": "amount",
-        "ordinal": 2,
+        "ordinal": 3,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -38,7 +49,7 @@
       },
       {
         "name": "level_before",
-        "ordinal": 3,
+        "ordinal": 4,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -49,7 +60,7 @@
       },
       {
         "name": "level_after",
-        "ordinal": 4,
+        "ordinal": 5,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -63,6 +74,7 @@
       "Right": 1
     },
     "nullable": [
+      true,
       false,
       false,
       false,
@@ -70,5 +82,5 @@
       false
     ]
   },
-  "hash": "df90c60f4a9eb8fb7933a5a85a183907a939d8541c8c4d23e8e11171276ad957"
+  "hash": "e8b71e034e374f87c3ad1dcbfe640280643c16d31645ffa7d071e585aa1c9d1a"
 }

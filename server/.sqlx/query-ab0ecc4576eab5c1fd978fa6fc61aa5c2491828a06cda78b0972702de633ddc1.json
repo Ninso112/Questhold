@@ -1,11 +1,22 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, title, done_by, done_at FROM quest_steps WHERE quest_id = ? ORDER BY position",
+  "query": "SELECT quest_id, id, title, done_by, done_at FROM quest_steps\n         WHERE quest_id IN (SELECT value FROM json_each(?)) ORDER BY quest_id, position",
   "describe": {
     "columns": [
       {
-        "name": "id",
+        "name": "quest_id",
         "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_steps",
+            "name": "quest_id"
+          }
+        }
+      },
+      {
+        "name": "id",
+        "ordinal": 1,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -16,7 +27,7 @@
       },
       {
         "name": "title",
-        "ordinal": 1,
+        "ordinal": 2,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,7 +38,7 @@
       },
       {
         "name": "done_by",
-        "ordinal": 2,
+        "ordinal": 3,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -38,7 +49,7 @@
       },
       {
         "name": "done_at",
-        "ordinal": 3,
+        "ordinal": 4,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -54,9 +65,10 @@
     "nullable": [
       false,
       false,
+      false,
       true,
       true
     ]
   },
-  "hash": "a6d6c66ab04d9e9acc47d5ec41125262ad0082884aba1ce36e208b22982a9267"
+  "hash": "ab0ecc4576eab5c1fd978fa6fc61aa5c2491828a06cda78b0972702de633ddc1"
 }
