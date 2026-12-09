@@ -306,6 +306,17 @@ erDiagram
 - `server_admin` marks who may change server-wide settings (backups): whoever registered with the
   setup code, on older servers the oldest account ([ADR 0015](decisions/0015-self-updates-and-backups.md)).
 
+### Permissions
+
+Households trust each other: members can do most things, admins manage the party, the server admin
+manages the server. Everything is scoped to the caller's own party; another party's data answers 404.
+
+| Who | May |
+|-----|-----|
+| member | create, edit and delete any open quest (also one assigned to someone else, including its difficulty), check steps (uncheck only their own), add and remove proof photos, claim, complete (an assigned quest only as its assignee), add and withdraw their own bounty, manage rooms, templates and the shopping list, redeem rewards, offer and answer swaps and duels, donate to buildings, react, tip and send thanks, manage their own profile, pet, talents, consumables, rest days and private link |
+| admin | everything a member may, plus: change the party's settings and narrative style, invite, change roles, remove members, issue reset codes (not for the server admin), create, edit and archive rewards, undo redemptions |
+| server admin | the backup settings (`/admin/backup`); a reset code for them comes from `questhold-server reset-code` |
+
 ### Heroes
 
 - A picture (`avatar`) takes precedence over `avatar_icon`. It is served only to the own party.
