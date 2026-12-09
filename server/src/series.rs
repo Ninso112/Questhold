@@ -82,10 +82,13 @@ pub async fn on_completed(
     sqlx::query!(
         "INSERT INTO quests (id, party_id, series_id, created_by, title, description, difficulty, xp_reward,
                              assignee_id, due_date, due_time, due_at, status, story_status, story_title,
-                             story_text, completion_story, story_locale, created_at, updated_at)
+                             story_text, completion_story, story_locale, created_at, updated_at,
+                             style_preset, category)
          SELECT ?, q.party_id, q.series_id, q.created_by, q.title, q.description, q.difficulty, q.xp_reward,
-                q.assignee_id, ?, q.due_time, NULL, 'open', q.story_status, q.story_title,
-                q.story_text, q.completion_story, q.story_locale, ?, ?
+                q.assignee_id, ?, q.due_time, NULL, 'open',
+                -- A cursed quest's dramatic story is not copied: the next one is told anew.
+                CASE WHEN q.cursed_at IS NULL THEN q.story_status ELSE 'pending' END, q.story_title,
+                q.story_text, q.completion_story, q.story_locale, ?, ?, q.style_preset, q.category
          FROM quests q WHERE q.id = ?",
         id,
         next,

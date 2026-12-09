@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM avatars WHERE user_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "0b5c8fddefcd1b2f4bf44c1a8459b9720527a4c40e1bf88735124be62eb4bba3"
+}

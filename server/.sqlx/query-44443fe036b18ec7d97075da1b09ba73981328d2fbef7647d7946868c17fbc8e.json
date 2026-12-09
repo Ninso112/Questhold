@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT fed_until FROM pets WHERE user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "fed_until",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pets",
+            "name": "fed_until"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "44443fe036b18ec7d97075da1b09ba73981328d2fbef7647d7946868c17fbc8e"
+}

@@ -1,0 +1,338 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.id, q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by,\n                  q.due_date, q.due_time, q.due_at, q.status, q.story_status, q.story_title, q.story_text,\n                  q.completion_story, q.story_locale, q.created_by, q.created_at, q.updated_at, q.series_id,\n                  q.style_preset, q.cursed_at, q.category,\n                  s.rrule AS \"rrule?\", s.active AS \"active?\", s.streak AS \"streak?\", s.best_streak AS \"best_streak?\"\n           FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id\n           WHERE q.id = ? AND q.party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "description",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "name": "difficulty",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "difficulty"
+          }
+        }
+      },
+      {
+        "name": "xp_reward",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "xp_reward"
+          }
+        }
+      },
+      {
+        "name": "assignee_id",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "assignee_id"
+          }
+        }
+      },
+      {
+        "name": "accepted_by",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "accepted_by"
+          }
+        }
+      },
+      {
+        "name": "due_date",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_date"
+          }
+        }
+      },
+      {
+        "name": "due_time",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_time"
+          }
+        }
+      },
+      {
+        "name": "due_at",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_at"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "story_status",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_status"
+          }
+        }
+      },
+      {
+        "name": "story_title",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_title"
+          }
+        }
+      },
+      {
+        "name": "story_text",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_text"
+          }
+        }
+      },
+      {
+        "name": "completion_story",
+        "ordinal": 14,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "completion_story"
+          }
+        }
+      },
+      {
+        "name": "story_locale",
+        "ordinal": 15,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_locale"
+          }
+        }
+      },
+      {
+        "name": "created_by",
+        "ordinal": 16,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 17,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 18,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "name": "series_id",
+        "ordinal": 19,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "series_id"
+          }
+        }
+      },
+      {
+        "name": "style_preset",
+        "ordinal": 20,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "style_preset"
+          }
+        }
+      },
+      {
+        "name": "cursed_at",
+        "ordinal": 21,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "cursed_at"
+          }
+        }
+      },
+      {
+        "name": "category",
+        "ordinal": 22,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "name": "rrule?",
+        "ordinal": 23,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "rrule"
+          }
+        }
+      },
+      {
+        "name": "active?",
+        "ordinal": 24,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "name": "streak?",
+        "ordinal": 25,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "streak"
+          }
+        }
+      },
+      {
+        "name": "best_streak?",
+        "ordinal": 26,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "best_streak"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "07c7a66eaf7a0263255d6439590838cee1783fdd2b8db6279c2827e12a2d0641"
+}

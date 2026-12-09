@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO swaps (id, party_id, from_user, to_user, give_quest_id, take_quest_id, status, created_at)\n         VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "b8e85d14efa5a2effbc143764f0534ace5e901df8919a314106b24f9e364ce78"
+}

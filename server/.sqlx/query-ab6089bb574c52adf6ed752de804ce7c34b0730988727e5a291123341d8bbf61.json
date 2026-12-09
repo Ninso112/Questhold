@@ -1,0 +1,170 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT u.id, u.username, u.display_name, u.avatar_icon, u.avatar_frame, u.epithet, u.xp, u.gold,\n                  u.party_role AS \"party_role!\", u.joined_at AS \"joined_at!\",\n                  a.rev AS \"avatar_rev?\", p.species AS \"pet_species?\", p.name AS \"pet_name?\"\n           FROM users u LEFT JOIN avatars a ON a.user_id = u.id LEFT JOIN pets p ON p.user_id = u.id\n           WHERE u.party_id = ? ORDER BY u.joined_at, u.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "username",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "display_name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "avatar_icon",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "avatar_icon"
+          }
+        }
+      },
+      {
+        "name": "avatar_frame",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "avatar_frame"
+          }
+        }
+      },
+      {
+        "name": "epithet",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "epithet"
+          }
+        }
+      },
+      {
+        "name": "xp",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "xp"
+          }
+        }
+      },
+      {
+        "name": "gold",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "gold"
+          }
+        }
+      },
+      {
+        "name": "party_role!",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "party_role"
+          }
+        }
+      },
+      {
+        "name": "joined_at!",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "joined_at"
+          }
+        }
+      },
+      {
+        "name": "avatar_rev?",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "avatars",
+            "name": "rev"
+          }
+        }
+      },
+      {
+        "name": "pet_species?",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pets",
+            "name": "species"
+          }
+        }
+      },
+      {
+        "name": "pet_name?",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pets",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "ab6089bb574c52adf6ed752de804ce7c34b0730988727e5a291123341d8bbf61"
+}

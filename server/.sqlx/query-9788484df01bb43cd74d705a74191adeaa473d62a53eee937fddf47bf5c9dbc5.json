@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE bosses SET texts = ?, status = 'ready' WHERE party_id = ? AND week = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "9788484df01bb43cd74d705a74191adeaa473d62a53eee937fddf47bf5c9dbc5"
+}

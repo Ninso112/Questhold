@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET story_status = ?, story_title = ?, story_text = ?, completion_story = ?,\n                           story_locale = ?, category = COALESCE(?, category),\n                           xp_reward = CASE WHEN status = 'open' THEN COALESCE(?, xp_reward) ELSE xp_reward END\n         WHERE id = ? AND story_rev = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "97573a1a865c37153b5a73a6ce1f67269698b96f939fecf1261192ac5407cf71"
+}

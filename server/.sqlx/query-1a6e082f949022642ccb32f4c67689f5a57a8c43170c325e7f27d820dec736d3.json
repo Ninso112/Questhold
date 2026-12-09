@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.image, a.content_type, u.party_id FROM avatars a JOIN users u ON u.id = a.user_id\n         WHERE a.user_id = ? AND a.rev = ? AND a.status = 'painting'",
+  "describe": {
+    "columns": [
+      {
+        "name": "image",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "avatars",
+            "name": "image"
+          }
+        }
+      },
+      {
+        "name": "content_type",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avatars",
+            "name": "content_type"
+          }
+        }
+      },
+      {
+        "name": "party_id",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "party_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "1a6e082f949022642ccb32f4c67689f5a57a8c43170c325e7f27d820dec736d3"
+}

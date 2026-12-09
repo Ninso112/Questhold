@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE rewards SET archived_at = COALESCE(archived_at, ?) WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "56eb8fd3659e0c6d6d3781d502843e79c8bb1f0b6f19608a99f9dc057e4d80cd"
+}

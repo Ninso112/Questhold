@@ -21,7 +21,7 @@ use crate::{
     AppState,
     auth::{self, AuthUser},
     error::{AppError, AppResult, Json, OptionalJson},
-    me, new_id, time,
+    game, me, new_id, time,
 };
 
 pub fn routes() -> Router<AppState> {
@@ -37,6 +37,28 @@ pub fn routes() -> Router<AppState> {
             "/members/{user_id}/password-reset",
             post(create_password_reset),
         )
+        .route("/members/{user_id}/profile", get(crate::hero::profile))
+        .route("/members/{user_id}/deeds", get(crate::hero::deeds))
+        .route("/stats", get(crate::hero::stats))
+        .route(
+            "/rewards",
+            get(crate::rewards::list).post(crate::rewards::create),
+        )
+        .route(
+            "/rewards/{reward_id}",
+            patch(crate::rewards::update).delete(crate::rewards::archive),
+        )
+        .route("/rewards/{reward_id}/redeem", post(crate::rewards::redeem))
+        .route("/redemptions", get(crate::rewards::redemptions))
+        .route("/redemptions/{redemption_id}", delete(crate::rewards::undo))
+        .route("/boss", get(crate::play::boss))
+        .route(
+            "/swaps",
+            get(crate::play::swaps).post(crate::play::offer_swap),
+        )
+        .route("/swaps/{swap_id}", delete(crate::play::withdraw_swap))
+        .route("/swaps/{swap_id}/accept", post(crate::play::accept_swap))
+        .route("/swaps/{swap_id}/decline", post(crate::play::decline_swap))
         .route("/invites", get(list_invites).post(create_invite))
         .route("/invites/{invite_id}", delete(revoke_invite))
         .nest("/style", crate::style::routes())
@@ -52,15 +74,29 @@ pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Valu
     .await?
     .ok_or_else(AppError::not_found)?;
     let members = sqlx::query!(
-        r#"SELECT id, username, display_name, avatar_icon, xp, party_role AS "party_role!", joined_at AS "joined_at!"
-           FROM users WHERE party_id = ? ORDER BY joined_at, id"#,
+        r#"SELECT u.id, u.username, u.display_name, u.avatar_icon, u.avatar_frame, u.epithet, u.xp, u.gold,
+                  u.party_role AS "party_role!", u.joined_at AS "joined_at!",
+                  a.rev AS "avatar_rev?", p.species AS "pet_species?", p.name AS "pet_name?"
+           FROM users u LEFT JOIN avatars a ON a.user_id = u.id LEFT JOIN pets p ON p.user_id = u.id
+           WHERE u.party_id = ? ORDER BY u.joined_at, u.id"#,
         party_id
     )
     .fetch_all(db)
     .await?
     .into_iter()
     .map(|m| {
-        let mut v = me::character_json(&m.id, &m.display_name, m.avatar_icon.as_deref(), m.xp);
+        let mut v = me::character_json(&me::CharacterRow {
+            id: m.id,
+            display_name: m.display_name,
+            avatar_icon: m.avatar_icon,
+            avatar_frame: m.avatar_frame,
+            epithet: m.epithet,
+            xp: m.xp,
+            gold: m.gold,
+            avatar_rev: m.avatar_rev,
+            pet_species: m.pet_species,
+            pet_name: m.pet_name,
+        });
         let obj = v.as_object_mut().expect("object");
         obj.insert("username".into(), json!(m.username));
         obj.insert("party_role".into(), json!(m.party_role));
@@ -68,12 +104,25 @@ pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Valu
         v
     })
     .collect::<Vec<_>>();
+    let party_xp = sqlx::query_scalar!(
+        r#"SELECT COALESCE(SUM(a.amount), 0) AS "xp!: i64" FROM xp_awards a JOIN quests q ON q.id = a.quest_id
+           WHERE q.party_id = ?"#,
+        party_id
+    )
+    .fetch_one(db)
+    .await?;
+    let level = game::party_level(party_xp);
     Ok(json!({
         "id": party.id,
         "name": party.name,
         "time_zone": party.time_zone,
         "chronicle": { "time": party.chronicle_time, "when_empty": party.chronicle_when_empty },
         "members": members,
+        "level": level,
+        "title_key": game::party_title_key(level),
+        "xp": party_xp,
+        "level_xp_start": game::xp_for_level(level) * 3,
+        "level_xp_next": game::xp_for_level(level + 1) * 3,
         "created_at": party.created_at,
     }))
 }
@@ -111,7 +160,8 @@ async fn add_member(
     )
     .execute(&mut **tx)
     .await?;
-    auth::add_activity(tx, party_id, user_id, "member_joined", None, json!({})).await
+    auth::add_activity(tx, party_id, user_id, "member_joined", None, json!({})).await?;
+    Ok(())
 }
 
 /// Removes a user from their party. The last member leaving deletes the party; the last admin
@@ -165,7 +215,8 @@ async fn remove_from_party(
     )
     .execute(&mut **tx)
     .await?;
-    auth::add_activity(tx, party_id, user_id, "member_left", None, json!({})).await
+    auth::add_activity(tx, party_id, user_id, "member_left", None, json!({})).await?;
+    Ok(())
 }
 
 /// Errors with 404 unless `user_id` is a member of `party_id`; returns their role.

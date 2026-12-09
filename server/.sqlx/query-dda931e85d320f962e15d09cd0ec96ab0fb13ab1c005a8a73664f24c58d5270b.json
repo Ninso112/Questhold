@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.status, q.assignee_id, q.xp_reward, q.title, q.story_title, q.difficulty, q.cursed_at,\n                c.completed_by AS \"completed_by?\"\n         FROM quests q LEFT JOIN quest_completions c ON c.quest_id = q.id\n         WHERE q.id = ? AND q.party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "status",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "assignee_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "assignee_id"
+          }
+        }
+      },
+      {
+        "name": "xp_reward",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "xp_reward"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "story_title",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_title"
+          }
+        }
+      },
+      {
+        "name": "difficulty",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "difficulty"
+          }
+        }
+      },
+      {
+        "name": "cursed_at",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "cursed_at"
+          }
+        }
+      },
+      {
+        "name": "completed_by?",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_completions",
+            "name": "completed_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "dda931e85d320f962e15d09cd0ec96ab0fb13ab1c005a8a73664f24c58d5270b"
+}

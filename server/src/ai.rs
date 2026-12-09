@@ -55,6 +55,13 @@ impl std::fmt::Display for AiError {
 
 /// Test double: receives (system, user) and returns the raw model output.
 pub type MockFn = Arc<dyn Fn(&str, &str) -> Result<String, AiError> + Send + Sync>;
+/// Test double for [`Ai::paint`]: receives the prompt and returns the image.
+pub type PaintFn = Arc<dyn Fn(&str) -> Result<Vec<u8>, AiError> + Send + Sync>;
+
+/// Largest painted image the server keeps.
+const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
+/// Image models take longer than text.
+const IMAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(180);
 
 pub struct Prompt {
     pub system: String,
@@ -67,6 +74,7 @@ pub struct Ai {
     config: AiConfig,
     client: reqwest::Client,
     mock: Option<MockFn>,
+    painter: Option<PaintFn>,
     /// Cleared after an endpoint rejected structured output (mode `auto`).
     structured: AtomicBool,
     permits: Semaphore,
@@ -89,6 +97,7 @@ impl Ai {
             config,
             client,
             mock: None,
+            painter: None,
             permits: Semaphore::new(PARALLEL),
         }
     }
@@ -99,6 +108,111 @@ impl Ai {
             mock: Some(f),
             ..Self::new(config)
         }
+    }
+
+    /// Paints with `f` instead of calling an image model (tests).
+    #[must_use]
+    pub fn with_painter(mut self, f: PaintFn) -> Self {
+        self.painter = Some(f);
+        self
+    }
+
+    /// Whether [`Ai::paint`] can work: an image model on the OpenAI-compatible provider.
+    pub fn can_paint(&self) -> bool {
+        self.painter.is_some()
+            || (self.config.provider == ProviderKind::OpenAi && self.config.image_model.is_some())
+    }
+
+    /// Paints an image from `prompt` with `photo` as reference (OpenRouter's Images API).
+    /// Returns the image and its content type.
+    pub async fn paint(
+        &self,
+        prompt: &str,
+        photo: &[u8],
+        content_type: &str,
+    ) -> Result<(Vec<u8>, &'static str), AiError> {
+        let image = match &self.painter {
+            Some(f) => f(prompt)?,
+            None => self.request_image(prompt, photo, content_type).await?,
+        };
+        if image.len() > MAX_IMAGE_BYTES {
+            return Err(AiError::Permanent("the painted image is too large".into()));
+        }
+        let kind = image_type(&image)
+            .ok_or_else(|| AiError::Permanent("the reply is not a PNG, JPEG or WebP".into()))?;
+        Ok((image, kind))
+    }
+
+    async fn request_image(
+        &self,
+        prompt: &str,
+        photo: &[u8],
+        content_type: &str,
+    ) -> Result<Vec<u8>, AiError> {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let c = &self.config;
+        let model = c.image_model.as_deref().ok_or(AiError::Disabled)?;
+        let body = json!({
+            "model": model,
+            "prompt": prompt,
+            "n": 1,
+            "aspect_ratio": "1:1",
+            "input_references": [{
+                "type": "image_url",
+                "image_url": { "url": format!("data:{content_type};base64,{}", STANDARD.encode(photo)) },
+            }],
+        });
+        let _permit = self.permits.acquire().await.expect("semaphore open");
+        let mut attempt = 0;
+        let res = loop {
+            let mut req = self
+                .client
+                .post(format!("{}/images", c.base_url))
+                .timeout(IMAGE_TIMEOUT);
+            if let Some(key) = &c.api_key {
+                req = req.bearer_auth(key);
+            }
+            if let Some(referer) = &c.http_referer {
+                req = req.header("HTTP-Referer", referer);
+            }
+            if let Some(title) = &c.title {
+                req = req.header("X-Title", title);
+            }
+            match send(req.json(&body)).await {
+                Ok(res) => break res,
+                Err(Rejected::Other(AiError::Transient(e))) if attempt < c.max_retries => {
+                    let delay = c.backoff * 2u32.pow(attempt);
+                    tracing::info!(error = %e, ?delay, "image request failed, retrying");
+                    tokio::time::sleep(delay).await;
+                    attempt += 1;
+                }
+                Err(Rejected::BadRequest(e)) => return Err(AiError::Permanent(e)),
+                Err(Rejected::Other(e)) => return Err(e),
+            }
+        };
+        let item = &res["data"][0];
+        if let Some(b64) = item["b64_json"].as_str() {
+            let b64 = b64.rsplit_once(',').map_or(b64, |(_, data)| data);
+            return STANDARD
+                .decode(b64.trim())
+                .map_err(|e| AiError::Permanent(format!("unreadable image: {e}")));
+        }
+        let url = item["url"]
+            .as_str()
+            .ok_or_else(|| AiError::Permanent("the reply has no image".into()))?;
+        let res = self
+            .client
+            .get(url)
+            .timeout(IMAGE_TIMEOUT)
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|e| AiError::Transient(e.to_string()))?;
+        Ok(res
+            .bytes()
+            .await
+            .map_err(|e| AiError::Transient(e.to_string()))?
+            .to_vec())
     }
 
     pub fn enabled(&self) -> bool {
@@ -304,6 +418,19 @@ async fn send(req: reqwest::RequestBuilder) -> Result<Value, Rejected> {
     })
 }
 
+/// The content type of a PNG, JPEG or WebP image, from its first bytes.
+pub fn image_type(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("image/png")
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some("image/jpeg")
+    } else if bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        Some("image/webp")
+    } else {
+        None
+    }
+}
+
 /// Finds the JSON object in a reply that may wrap it in prose or code fences.
 pub fn extract_json(text: &str) -> Option<Value> {
     let start = text.find('{')?;
@@ -451,6 +578,50 @@ mod tests {
         assert_eq!(requests[0]["messages"][0]["role"], "system");
         assert_eq!(requests[0]["_headers"]["authorization"], "Bearer k");
         assert_eq!(requests[0]["_headers"]["x-title"], "Questhold");
+    }
+
+    #[tokio::test]
+    async fn paints_through_the_images_api() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+        let (url, requests) = fake_endpoint(
+            "/images",
+            vec![
+                (503, json!({})),
+                (
+                    200,
+                    json!({ "data": [{ "b64_json": STANDARD.encode(&png) }] }),
+                ),
+                (200, json!({ "data": [{ "b64_json": "not an image" }] })),
+            ],
+        )
+        .await;
+        let config = AiConfig {
+            provider: ProviderKind::OpenAi,
+            base_url: url,
+            model: "text".into(),
+            image_model: Some("painter".into()),
+            api_key: Some("k".into()),
+            backoff: Duration::from_millis(1),
+            ..AiConfig::default()
+        };
+        let ai = Ai::new(config);
+        assert!(ai.can_paint());
+        let photo = [0xFF, 0xD8, 0xFF, 1];
+        assert_eq!(
+            ai.paint("a hero", &photo, "image/jpeg").await,
+            Ok((png, "image/png"))
+        );
+        assert!(ai.paint("a hero", &photo, "image/jpeg").await.is_err());
+        let requests = requests.lock().unwrap();
+        assert_eq!(requests[1]["model"], "painter");
+        assert_eq!(requests[1]["prompt"], "a hero");
+        assert_eq!(
+            requests[1]["input_references"][0]["image_url"]["url"],
+            "data:image/jpeg;base64,/9j/AQ=="
+        );
+        assert_eq!(requests[1]["_headers"]["authorization"], "Bearer k");
+        assert!(!Ai::new(AiConfig::default()).can_paint());
     }
 
     #[tokio::test]

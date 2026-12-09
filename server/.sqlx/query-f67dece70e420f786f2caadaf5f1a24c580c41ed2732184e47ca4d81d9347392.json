@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET display_name = ?, email = ?, avatar_icon = ?, avatar_frame = ?, epithet = ?, locale = ?\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "f67dece70e420f786f2caadaf5f1a24c580c41ed2732184e47ca4d81d9347392"
+}

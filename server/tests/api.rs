@@ -1037,6 +1037,16 @@ async fn recurring_quests_roll_on_with_streaks() {
     );
 }
 
+/// The first daily chronicle of a list (on Sundays a weekly review comes first).
+fn first_day(list: &Value) -> &Value {
+    list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["kind"] == "day")
+        .unwrap()
+}
+
 #[tokio::test]
 async fn nightly_chronicle_is_idempotent_and_per_language() {
     let prompts: Prompts = Arc::default();
@@ -1131,9 +1141,10 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
             && chronicle_prompts[0].1.contains("\"xp\":20")
     );
     let (_, list) = api.get("/api/v1/party/chronicles", &bob).await;
-    assert_eq!(list["items"][0]["locale"], "de", "{list}");
-    assert_eq!(list["items"][0]["day"], json!(local_day(0)));
-    assert_eq!(list["items"][0]["text"], "The heroes triumphed.");
+    let day = first_day(&list);
+    assert_eq!(day["locale"], "de", "{list}");
+    assert_eq!(day["day"], json!(local_day(0)));
+    assert_eq!(day["text"], "The heroes triumphed.");
 
     // Without AI: template texts; an empty day either encourages or is skipped.
     let api = Api::new().await;
@@ -1186,7 +1197,7 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
         .await
         .unwrap();
     let (_, list) = api.get("/api/v1/party/chronicles", &alice).await;
-    let text = list["items"][0]["text"].as_str().unwrap();
+    let text = first_day(&list)["text"].as_str().unwrap();
     assert!(
         text.contains("alice, bob") && text.contains("One quest"),
         "{text}"
@@ -1373,4 +1384,382 @@ async fn pushes_respect_settings_and_drop_dead_tokens() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _) = api.call(Method::DELETE, &path, Some(&bob), None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
+}
+
+impl Api {
+    /// Uploads raw bytes as the caller's avatar.
+    async fn upload_avatar(&self, token: &str, bytes: Vec<u8>, kind: &str) -> (StatusCode, Value) {
+        let mut req = Request::builder()
+            .method(Method::PUT)
+            .uri("/api/v1/me/avatar")
+            .header("authorization", format!("Bearer {token}"))
+            .header("content-type", kind)
+            .body(Body::from(bytes))
+            .unwrap();
+        req.extensions_mut()
+            .insert(ConnectInfo(SocketAddr::from(([10, 0, 0, 1], 1234))));
+        let res = self.app.clone().oneshot(req).await.unwrap();
+        let status = res.status();
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
+    }
+
+    async fn complete(&self, token: &str, quest: &Value, body: Value) -> Value {
+        let (status, done) = self
+            .post(
+                &format!("/api/v1/quests/{}/complete", quest["id"].as_str().unwrap()),
+                Some(token),
+                body,
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "{done}");
+        done
+    }
+}
+
+#[tokio::test]
+async fn heroes_gold_rewards_and_bounties() {
+    let api = Api::new().await;
+    let ((alice, alice_id), (bob, bob_id)) = api.party_of_two().await;
+    let (_, meta) = api.call(Method::GET, "/api/v1/meta", None, None).await;
+    assert_eq!(meta["avatar_portraits"], false);
+    assert_eq!(meta["unlocks"]["epithet_level"], 5);
+
+    // Bob puts 10 gold on a quest he can't afford yet.
+    let dishes = api
+        .quest(
+            &alice,
+            json!({ "title": "Do the dishes", "difficulty": "medium" }),
+        )
+        .await;
+    let bounty = format!("/api/v1/quests/{}/bounty", dishes["id"].as_str().unwrap());
+    let (status, res) = api.post(&bounty, Some(&bob), json!({ "amount": 10 })).await;
+    assert_eq!(
+        (status, res["error"]["code"].as_str()),
+        (StatusCode::CONFLICT, Some("not_enough_gold"))
+    );
+
+    // Alice completes with bob's help: 40 gold for her, 44 for the helper.
+    api.complete(&alice, &dishes, json!({ "helper_ids": [bob_id] }))
+        .await;
+    let (_, me) = api.get("/api/v1/me", &bob).await;
+    assert_eq!(
+        (me["xp"].clone(), me["gold"].clone()),
+        (json!(40), json!(44))
+    );
+
+    // A bounty goes to whoever completes the quest; deleting refunds it.
+    let floor = api
+        .quest(
+            &alice,
+            json!({ "title": "Mop the floor", "difficulty": "easy" }),
+        )
+        .await;
+    let bounty = format!("/api/v1/quests/{}/bounty", floor["id"].as_str().unwrap());
+    let (status, q) = api.post(&bounty, Some(&bob), json!({ "amount": 10 })).await;
+    assert_eq!(
+        (status, q["bounty"]["total"].clone()),
+        (StatusCode::OK, json!(10)),
+        "{q}"
+    );
+    let done = api.complete(&alice, &floor, json!({})).await;
+    assert_eq!(done["bounty"], 10, "{done}");
+    let (_, me) = api.get("/api/v1/me", &alice).await;
+    assert_eq!(me["gold"], json!(40 + 20 + 10));
+
+    // Rewards: admins create them, members redeem them with gold, admins can undo.
+    let (status, _) = api
+        .post(
+            "/api/v1/party/rewards",
+            Some(&bob),
+            json!({ "title": "Film night", "cost": 30 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, reward) = api
+        .post(
+            "/api/v1/party/rewards",
+            Some(&alice),
+            json!({ "title": "Film night", "cost": 30 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{reward}");
+    let redeem = format!(
+        "/api/v1/party/rewards/{}/redeem",
+        reward["id"].as_str().unwrap()
+    );
+    let (status, redemption) = api.post(&redeem, Some(&bob), json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{redemption}");
+    let (_, me) = api.get("/api/v1/me", &bob).await;
+    assert_eq!(me["gold"], 4);
+    let (status, _) = api
+        .call(
+            Method::DELETE,
+            &format!(
+                "/api/v1/party/redemptions/{}",
+                redemption["id"].as_str().unwrap()
+            ),
+            Some(&alice),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, me) = api.get("/api/v1/me", &bob).await;
+    assert_eq!(me["gold"], 34);
+
+    // Epithets and frames wait for their level.
+    let (status, res) = api
+        .call(
+            Method::PATCH,
+            "/api/v1/me",
+            Some(&bob),
+            Some(json!({ "epithet": "the Tidy" })),
+        )
+        .await;
+    assert_eq!(
+        (status, res["error"]["code"].as_str()),
+        (StatusCode::CONFLICT, Some("level_too_low"))
+    );
+    let (status, me) = api
+        .call(
+            Method::PATCH,
+            "/api/v1/me",
+            Some(&bob),
+            Some(json!({ "avatar_icon": "🦊" })),
+        )
+        .await;
+    assert_eq!(
+        (status, me["avatar_icon"].clone()),
+        (StatusCode::OK, json!("🦊"))
+    );
+
+    // Profile and deeds of another member.
+    let (status, profile) = api
+        .get(&format!("/api/v1/party/members/{alice_id}/profile"), &bob)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{profile}");
+    assert_eq!(profile["stats"]["quests_completed"], 2);
+    assert_eq!(profile["stats"]["current_day_streak"], 1);
+    assert_eq!(profile["badges"][0]["key"], "first_quest");
+    assert!(profile["description"].as_str().unwrap().contains("alice"));
+    let (_, deeds) = api
+        .get(
+            &format!("/api/v1/party/members/{bob_id}/deeds?limit=1"),
+            &alice,
+        )
+        .await;
+    assert_eq!(deeds["items"][0]["reason"], "helped");
+    assert!(deeds["next_cursor"].is_null());
+    let (_, stats) = api.get("/api/v1/party/stats?days=7", &alice).await;
+    assert_eq!(stats["members"][0]["xp"], 60);
+
+    // Avatars: a photo stays a photo without an image model, and only the party sees it.
+    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+    let (status, res) = api.upload_avatar(&bob, png.clone(), "image/jpeg").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{res}");
+    let (status, me) = api.upload_avatar(&bob, png, "image/png").await;
+    assert_eq!(
+        (status, me["avatar_status"].clone()),
+        (StatusCode::OK, json!("photo")),
+        "{me}"
+    );
+    let (status, _) = api
+        .call(
+            Method::GET,
+            &format!("/api/v1/users/{bob_id}/avatar"),
+            Some(&alice),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn boss_shop_pets_swaps_and_curses() {
+    let api = Api::new().await;
+    let ((alice, alice_id), (bob, bob_id)) = api.party_of_two().await;
+    let (_, boss) = api.get("/api/v1/party/boss", &alice).await;
+    assert_eq!(
+        (boss["hp"].clone(), boss["damage"].clone()),
+        (json!(300), json!(0)),
+        "{boss}"
+    );
+    assert!(boss["name"].is_string());
+
+    // An epic quest with a helper hits the boss for both awards.
+    let epic = api
+        .quest(
+            &alice,
+            json!({ "title": "Clean the attic", "difficulty": "epic" }),
+        )
+        .await;
+    api.complete(&alice, &epic, json!({ "helper_ids": [bob_id] }))
+        .await;
+    let (_, boss) = api.get("/api/v1/party/boss", &bob).await;
+    assert_eq!(boss["damage"], 300);
+    assert!(boss["defeated_at"].is_string(), "{boss}");
+    let (_, me) = api.get("/api/v1/me", &bob).await;
+    let reward = boss["reward"].as_i64().unwrap();
+    assert!(me["gold"].as_i64().unwrap() >= 165 + reward);
+    let (_, feed) = api.get("/api/v1/feed?limit=10", &bob).await;
+    assert!(
+        feed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["type"] == "boss_defeated")
+    );
+
+    // Shop, showcase, pets, shields.
+    let (_, catalog) = api.call(Method::GET, "/api/v1/items", None, None).await;
+    assert_eq!(catalog["items"].as_array().unwrap().len(), 20);
+    let (status, _) = api
+        .post("/api/v1/me/items/crown/buy", Some(&bob), json!({}))
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _) = api
+        .post("/api/v1/me/items/tea_mug/buy", Some(&bob), json!({}))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = api
+        .post("/api/v1/me/items/tea_mug/buy", Some(&bob), json!({}))
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _) = api
+        .call(
+            Method::PATCH,
+            "/api/v1/me/items/tea_mug",
+            Some(&bob),
+            Some(json!({ "displayed": true })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, me) = api
+        .call(
+            Method::PUT,
+            "/api/v1/me/pet",
+            Some(&bob),
+            Some(json!({ "species": "owl", "name": "Hoot" })),
+        )
+        .await;
+    assert_eq!(
+        (status, me["pet"]["stage"].clone()),
+        (StatusCode::OK, json!("baby")),
+        "{me}"
+    );
+    let (status, _) = api.post("/api/v1/me/pet/feed", Some(&bob), json!({})).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, me) = api
+        .post("/api/v1/me/shields", Some(&alice), json!({}))
+        .await;
+    assert_eq!(
+        (status, me["shields"]["held"].clone()),
+        (StatusCode::OK, json!(1)),
+        "{me}"
+    );
+    let (_, profile) = api
+        .get(&format!("/api/v1/party/members/{bob_id}/profile"), &alice)
+        .await;
+    assert_eq!(profile["member"]["pet"]["mood"], "happy", "{profile}");
+    assert_eq!(profile["items"][0]["displayed"], true);
+
+    // Swaps hand quests over in both directions.
+    let mine = api
+        .quest(
+            &alice,
+            json!({ "title": "Laundry", "difficulty": "easy", "assignee_id": alice_id }),
+        )
+        .await;
+    let theirs = api
+        .quest(
+            &alice,
+            json!({ "title": "Groceries", "difficulty": "easy", "assignee_id": bob_id }),
+        )
+        .await;
+    let (status, swap) = api
+        .post(
+            "/api/v1/party/swaps",
+            Some(&alice),
+            json!({ "to_user_id": bob_id, "give_quest_id": mine["id"], "take_quest_id": theirs["id"] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{swap}");
+    let (_, open) = api.get("/api/v1/party/swaps", &bob).await;
+    assert_eq!(open["items"].as_array().unwrap().len(), 1);
+    let accept = format!(
+        "/api/v1/party/swaps/{}/accept",
+        swap["id"].as_str().unwrap()
+    );
+    let (status, _) = api.post(&accept, Some(&alice), json!({})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, swap) = api.post(&accept, Some(&bob), json!({})).await;
+    assert_eq!(
+        (status, swap["status"].clone()),
+        (StatusCode::OK, json!("accepted"))
+    );
+    let (_, laundry) = api
+        .get(
+            &format!("/api/v1/quests/{}", mine["id"].as_str().unwrap()),
+            &bob,
+        )
+        .await;
+    assert_eq!(laundry["assignee_id"], bob_id.as_str());
+
+    // Unclaimed quests are cursed after three days and pay half again as much.
+    let later = jiff::Timestamp::now() + jiff::SignedDuration::from_hours(24 * 4);
+    let open_quest = api
+        .quest(
+            &bob,
+            json!({ "title": "Fix the shelf", "difficulty": "medium" }),
+        )
+        .await;
+    assert!(
+        questhold_server::play::curse_due(&api.state, later)
+            .await
+            .unwrap()
+            >= 1
+    );
+    let cursed = api.settled(&bob, open_quest["id"].as_str().unwrap()).await;
+    assert!(cursed["cursed_at"].is_string());
+    assert_eq!(cursed["xp_award"], 60);
+}
+
+#[tokio::test]
+async fn sunday_brings_the_weekly_review() {
+    let api = Api::new().await;
+    let ((alice, _), (bob, _)) = api.party_of_two().await;
+    let quest = api
+        .quest(&alice, json!({ "title": "Dishes", "difficulty": "easy" }))
+        .await;
+    api.complete(&bob, &quest, json!({})).await;
+    // Late on this week's Sunday in the party's time zone.
+    let tz = jiff::tz::TimeZone::get("Europe/Berlin").unwrap();
+    let today = jiff::Timestamp::now().to_zoned_datetime(tz.clone()).date();
+    let sunday = (0..7)
+        .map(|n| today.checked_add(jiff::Span::new().days(n)).unwrap())
+        .find(|d| d.weekday() == jiff::civil::Weekday::Sunday)
+        .unwrap();
+    let at = sunday
+        .at(23, 30, 0, 0)
+        .to_zoned_datetime(tz)
+        .unwrap()
+        .timestamp();
+    chronicle::run_due(&api.state, at).await.unwrap();
+    let (_, list) = api.get("/api/v1/party/chronicles?limit=1", &alice).await;
+    let review = &list["items"][0];
+    assert_eq!(review["kind"], "week", "{list}");
+    assert!(review["text"].as_str().unwrap().contains("bob"), "{review}");
+    let (_, older) = api
+        .get(
+            &format!(
+                "/api/v1/party/chronicles?cursor={}",
+                list["next_cursor"].as_str().unwrap()
+            ),
+            &alice,
+        )
+        .await;
+    assert_eq!(older["items"][0]["kind"], "day", "{older}");
 }

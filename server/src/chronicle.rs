@@ -23,6 +23,7 @@ use crate::{
 };
 
 const PROMPT: &str = include_str!("../prompts/chronicle.v1.md");
+const WEEKLY_PROMPT: &str = include_str!("../prompts/weekly.v1.md");
 
 /// What happened on one day, ready for the prompt and the template.
 pub struct Day {
@@ -124,14 +125,32 @@ pub async fn write(
 }
 
 fn prompt(state: &AppState, style: &Style, locale: &str, day: &Day) -> Prompt {
+    text_prompt(
+        state,
+        PROMPT,
+        style,
+        locale,
+        "Write the chronicle of this day.",
+        "day_data",
+        &day.data,
+    )
+}
+
+/// A prompt whose answer is `{"text": ...}`, with `data` in a `<tag>` block.
+fn text_prompt(
+    state: &AppState,
+    system: &str,
+    style: &Style,
+    locale: &str,
+    task: &str,
+    tag: &str,
+    data: &Value,
+) -> Prompt {
     Prompt {
-        system: PROMPT
+        system: system
             .replace("{language}", locale)
             .replace("{style}", &state.styles.instructions(style)),
-        user: format!(
-            "Write the chronicle of this day.\n\n<day_data>\n{}\n</day_data>",
-            story::as_data(&day.data)
-        ),
+        user: format!("{task}\n\n<{tag}>\n{}\n</{tag}>", story::as_data(data)),
         schema: json!({
             "type": "object",
             "properties": { "text": { "type": "string" } },
@@ -142,13 +161,17 @@ fn prompt(state: &AppState, style: &Style, locale: &str, day: &Day) -> Prompt {
 }
 
 fn validate(v: &Value) -> Result<String, String> {
+    validate_len(v, 400)
+}
+
+fn validate_len(v: &Value, max: usize) -> Result<String, String> {
     let text = v["text"]
         .as_str()
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .ok_or("`text` must be a non-empty string")?;
-    if text.chars().count() > 400 {
-        return Err("`text` is longer than 400 characters".into());
+    if text.chars().count() > max {
+        return Err(format!("`text` is longer than {max} characters"));
     }
     Ok(text.to_owned())
 }
@@ -219,6 +242,18 @@ async fn run_party(
     let (from, to) = day_bounds(date, &tz).ok_or_else(AppError::internal)?;
     let day = day(state, party_id, &from, &to).await?;
     let style = crate::style::party_style(state, party_id).await?.style;
+    if date.weekday() == jiff::civil::Weekday::Sunday {
+        weekly(
+            state,
+            party_id,
+            date,
+            &tz,
+            &style,
+            &missing,
+            when_empty == "skip",
+        )
+        .await?;
+    }
     for locale in &missing {
         let (text, source) = if day.names.is_empty() && when_empty == "skip" {
             (None, "skipped")
@@ -267,6 +302,131 @@ async fn run_party(
     Ok(missing.len())
 }
 
+/// Writes the weekly review ending on `sunday` for `locales` (ADR 0013).
+#[allow(clippy::too_many_arguments)]
+async fn weekly(
+    state: &AppState,
+    party_id: &str,
+    sunday: civil::Date,
+    tz: &TimeZone,
+    style: &Style,
+    locales: &[String],
+    skip_empty: bool,
+) -> AppResult<()> {
+    let monday = sunday
+        .checked_sub(jiff::Span::new().days(6))
+        .map_err(|_| AppError::internal())?;
+    let (from, _) = day_bounds(monday, tz).ok_or_else(AppError::internal)?;
+    let (_, to) = day_bounds(sunday, tz).ok_or_else(AppError::internal)?;
+    let week = crate::play::iso_week(sunday);
+    let heroes = sqlx::query!(
+        r#"SELECT u.display_name, u.epithet, SUM(a.amount) AS "xp!: i64",
+                  SUM(a.reason = 'completed') AS "completed!: i64", SUM(a.reason = 'helped') AS "helped!: i64"
+           FROM xp_awards a JOIN users u ON u.id = a.user_id JOIN quests q ON q.id = a.quest_id
+           WHERE q.party_id = ? AND a.created_at >= ? AND a.created_at < ?
+           GROUP BY u.id ORDER BY 3 DESC, u.display_name"#,
+        party_id,
+        from,
+        to
+    )
+    .fetch_all(&state.db)
+    .await?;
+    let waiting = sqlx::query!(
+        "SELECT title, created_at FROM quests WHERE party_id = ? AND status = 'open' ORDER BY created_at LIMIT 1",
+        party_id
+    )
+    .fetch_optional(&state.db)
+    .await?;
+    let boss = sqlx::query!(
+        "SELECT texts, defeated_at FROM bosses WHERE party_id = ? AND week = ?",
+        party_id,
+        week
+    )
+    .fetch_optional(&state.db)
+    .await?;
+    if heroes.is_empty() && skip_empty {
+        return Ok(());
+    }
+    let total_xp: i64 = heroes.iter().map(|h| h.xp).sum();
+    let quests: i64 = heroes.iter().map(|h| h.completed).sum();
+    let names: Vec<String> = heroes
+        .iter()
+        .map(|h| match &h.epithet {
+            Some(e) => format!("{} {e}", h.display_name),
+            None => h.display_name.clone(),
+        })
+        .collect();
+    let top_helper = heroes
+        .iter()
+        .filter(|h| h.helped > 0)
+        .max_by_key(|h| h.helped)
+        .map(|h| h.display_name.clone());
+    let data = json!({
+        "heroes": heroes.iter().zip(&names).map(|(h, name)| json!({
+            "name": name, "xp": h.xp, "completed": h.completed, "helped": h.helped,
+        })).collect::<Vec<_>>(),
+        "top_helper": top_helper,
+        "longest_waiting": waiting.as_ref().map(|w| w.title.clone()),
+        "boss": boss.as_ref().map(|b| json!({
+            "names": serde_json::from_str::<Value>(&b.texts).unwrap_or_default(),
+            "defeated": b.defeated_at.is_some(),
+        })),
+        "xp": total_xp,
+        "quests": quests,
+    });
+    for locale in locales {
+        let fallback = if heroes.is_empty() {
+            i18n::message(locale, "weekly-empty")
+        } else {
+            i18n::message_with(
+                locale,
+                "weekly-fallback",
+                &[
+                    ("xp", total_xp.into()),
+                    ("count", quests.into()),
+                    ("heroes", names.join(", ").into()),
+                ],
+            )
+        };
+        let (text, source) = if state.ai.enabled() && story::reserve(state, party_id).await? {
+            let prompt = text_prompt(
+                state,
+                WEEKLY_PROMPT,
+                style,
+                locale,
+                "Write the review of this week.",
+                "week_data",
+                &data,
+            );
+            match state.ai.generate(&prompt, |v| validate_len(v, 600)).await {
+                Ok(text) => (text, "ai"),
+                Err(e) => {
+                    tracing::warn!(error = %e, "weekly review failed; using a template");
+                    (fallback, "fallback")
+                }
+            }
+        } else {
+            (fallback, "fallback")
+        };
+        let (day, now, stored) = (sunday.to_string(), time::now_str(), data.to_string());
+        sqlx::query!(
+            "INSERT OR IGNORE INTO weekly_reviews (party_id, week, locale, day, text, source, data, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            party_id,
+            week,
+            locale,
+            day,
+            text,
+            source,
+            stored,
+            now
+        )
+        .execute(&state.db)
+        .await?;
+    }
+    Ok(())
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new().route("/", get(list))
 }
@@ -274,11 +434,12 @@ pub fn routes() -> Router<AppState> {
 #[derive(Deserialize)]
 struct ListQuery {
     limit: Option<i64>,
-    /// The `day` of the last item of the previous page.
+    /// The `cursor` of the last item of the previous page.
     cursor: Option<String>,
 }
 
-/// `GET /party/chronicles`: newest first, one per day, in the user's language where available.
+/// `GET /party/chronicles`: daily chronicles and weekly reviews, newest first, in the user's
+/// language where available. A weekly review comes before the chronicle of its Sunday.
 async fn list(
     State(state): State<AppState>,
     user: AuthUser,
@@ -286,7 +447,9 @@ async fn list(
 ) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
     let limit = check_limit(q.limit)?;
-    if q.cursor.as_deref().is_some_and(|c| !time::valid_date(c)) {
+    let valid_cursor =
+        |c: &str| c.len() == 11 && time::valid_date(&c[..10]) && matches!(&c[10..], "a" | "b");
+    if q.cursor.as_deref().is_some_and(|c| !valid_cursor(c)) {
         return Err(AppError::invalid("cursor", "invalid"));
     }
     let locale = sqlx::query_scalar!("SELECT locale FROM users WHERE id = ?", user.id)
@@ -294,12 +457,20 @@ async fn list(
         .await?;
     let fetch = limit + 1;
     let rows = sqlx::query!(
-        r#"SELECT day AS "day!", locale AS "locale!", text AS "text!", source AS "source!", created_at AS "created_at!"
-           FROM (SELECT *, ROW_NUMBER() OVER (
-                     PARTITION BY day ORDER BY locale = ?1 DESC, locale = 'en' DESC, locale) AS rank
-                 FROM chronicles
-                 WHERE party_id = ?2 AND source != 'skipped' AND (?3 IS NULL OR day < ?3))
-           WHERE rank = 1 ORDER BY day DESC LIMIT ?4"#,
+        r#"SELECT key AS "key!: String", kind AS "kind!: String", week, day AS "day!: String",
+                  locale AS "locale!: String", text AS "text!: String", source AS "source!: String",
+                  data AS "data?: String", created_at AS "created_at!: String"
+           FROM (SELECT day || 'a' AS key, 'day' AS kind, NULL AS week, day, locale, text, source, NULL AS data,
+                        created_at,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY day ORDER BY locale = ?1 DESC, locale = 'en' DESC, locale) AS rank
+                 FROM chronicles WHERE party_id = ?2 AND source != 'skipped'
+                 UNION ALL
+                 SELECT day || 'b', 'week', week, day, locale, text, source, data, created_at,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY week ORDER BY locale = ?1 DESC, locale = 'en' DESC, locale)
+                 FROM weekly_reviews WHERE party_id = ?2)
+           WHERE rank = 1 AND (?3 IS NULL OR key < ?3) ORDER BY key DESC LIMIT ?4"#,
         locale,
         party_id,
         q.cursor,
@@ -307,11 +478,15 @@ async fn list(
     )
     .fetch_all(&state.db)
     .await?;
-    let (rows, next) = page(rows, limit, |r| r.day.clone());
+    let (rows, next) = page(rows, limit, |r| r.key.clone());
     let items: Vec<_> = rows
         .into_iter()
         .map(|r| {
-            json!({ "day": r.day, "locale": r.locale, "text": r.text, "source": r.source, "created_at": r.created_at })
+            json!({
+                "kind": r.kind, "day": r.day, "week": r.week, "locale": r.locale, "text": r.text,
+                "source": r.source, "created_at": r.created_at,
+                "data": r.data.and_then(|d| serde_json::from_str::<Value>(&d).ok()),
+            })
         })
         .collect();
     Ok(axum::Json(json!({ "items": items, "next_cursor": next })))

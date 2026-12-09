@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET assignee_id = CASE WHEN assignee_id = ?1 THEN ?2 ELSE assignee_id END,\n                           accepted_by = ?2, updated_at = ?3\n         WHERE id = ?4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "01fd833c31947c78a94606437d1991ca4c1c7e40d1c519efcd9fbf2dc5ffef83"
+}

@@ -56,6 +56,8 @@ pub enum Kind {
     QuestCompleted,
     LevelUp,
     Chronicle,
+    /// Party events: redeemed rewards, bosses, swap offers.
+    Party,
 }
 
 impl Kind {
@@ -65,6 +67,7 @@ impl Kind {
             Kind::QuestCompleted => "quest_completed",
             Kind::LevelUp => "level_up",
             Kind::Chronicle => "chronicle",
+            Kind::Party => "party",
         }
     }
 }
@@ -120,6 +123,7 @@ async fn deliver(
                  AND CASE ?3 WHEN 'quest_assigned' THEN u.notify_quest_assigned
                              WHEN 'quest_completed' THEN u.notify_quest_completed
                              WHEN 'level_up' THEN u.notify_level_up
+                             WHEN 'party' THEN u.notify_party
                              ELSE u.notify_chronicle END = 1"#,
             user,
             platform,

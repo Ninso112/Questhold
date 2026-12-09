@@ -1,0 +1,146 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by, q.due_date,\n                  q.due_time, q.status, q.style_preset, s.id AS \"series_id?\"\n           FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id AND s.active = 1\n           WHERE q.id = ? AND q.party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "title",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "description",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "name": "difficulty",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "difficulty"
+          }
+        }
+      },
+      {
+        "name": "xp_reward",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "xp_reward"
+          }
+        }
+      },
+      {
+        "name": "assignee_id",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "assignee_id"
+          }
+        }
+      },
+      {
+        "name": "accepted_by",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "accepted_by"
+          }
+        }
+      },
+      {
+        "name": "due_date",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_date"
+          }
+        }
+      },
+      {
+        "name": "due_time",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_time"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "style_preset",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "style_preset"
+          }
+        }
+      },
+      {
+        "name": "series_id?",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_series",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "e504d89f7f936d7ecdd7fc9c5718e6d1cf1ac9b1ad42096f54d1f10d67f56d77"
+}

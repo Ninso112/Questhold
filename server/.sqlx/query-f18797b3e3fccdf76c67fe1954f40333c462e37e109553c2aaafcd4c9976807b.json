@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET gold = gold - ?1 WHERE id = ?2 AND gold >= ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "f18797b3e3fccdf76c67fe1954f40333c462e37e109553c2aaafcd4c9976807b"
+}

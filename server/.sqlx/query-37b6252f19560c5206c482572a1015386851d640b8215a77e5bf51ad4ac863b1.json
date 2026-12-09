@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id FROM quests WHERE id = ?1 AND party_id = ?2 AND status = 'open'\n           AND (assignee_id = ?3 OR (assignee_id IS NULL AND accepted_by = ?3))",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "37b6252f19560c5206c482572a1015386851d640b8215a77e5bf51ad4ac863b1"
+}

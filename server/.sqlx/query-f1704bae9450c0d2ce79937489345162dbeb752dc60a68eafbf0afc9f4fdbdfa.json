@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT d.id AS \"id!\", d.token FROM devices d JOIN users u ON u.id = d.user_id\n               WHERE d.user_id = ?1 AND d.platform = ?2\n                 AND CASE ?3 WHEN 'quest_assigned' THEN u.notify_quest_assigned\n                             WHEN 'quest_completed' THEN u.notify_quest_completed\n                             WHEN 'level_up' THEN u.notify_level_up\n                             WHEN 'party' THEN u.notify_party\n                             ELSE u.notify_chronicle END = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "devices",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "token",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "devices",
+            "name": "token"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f1704bae9450c0d2ce79937489345162dbeb752dc60a68eafbf0afc9f4fdbdfa"
+}

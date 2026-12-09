@@ -443,6 +443,7 @@ async fn preview(
         task: &task,
         details: Some(&details),
         difficulty: Difficulty::Medium,
+        cursed: false,
     };
     let (story, source) =
         story::write(&state, party_id, &style, &locale, &chore, &new_id()).await?;

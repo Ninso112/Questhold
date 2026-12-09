@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO weekly_reviews (party_id, week, locale, day, text, source, data, created_at)\n             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "be609cc63b160df8970c57561f3d340db9b06ec82af2c40903353e51b4358113"
+}

@@ -26,6 +26,8 @@ QUESTHOLD_AI_API_KEY=sk-or-...
 QUESTHOLD_AI_MODEL=anthropic/claude-haiku-5-5
 QUESTHOLD_AI_HTTP_REFERER=https://quest.example.org   # optional
 QUESTHOLD_AI_TITLE=Questhold                          # optional
+# Paints profile portraits from selfies; any image model OpenRouter offers
+QUESTHOLD_AI_IMAGE_MODEL=google/gemini-nano-banana-3   # optional
 ```
 
 ### Ollama (local model)
@@ -62,6 +64,29 @@ narrative style, once per language spoken in the party. The prompt
 (quest titles, XP, helping, streaks, level-ups), never the whole stories. Each chronicle counts as one
 AI request; without AI it is a template from `server/locales/*/stories.ftl`. On a day without
 finished quests the party gets a playful sentence or, with `when_empty: skip`, nothing.
+
+## Weekly review, boss and hero descriptions
+
+On Sundays the chronicle is joined by a review of the week
+([`weekly.v1.md`](../server/prompts/weekly.v1.md)): who earned how much, who helped most, the
+chore that waited longest and the weekly boss. Each week's boss is invented once per language
+from the open chores ([`boss.v1.md`](../server/prompts/boss.v1.md)). A hero's profile gets a short
+description at most once a day per hero and language ([`hero.v1.md`](../server/prompts/hero.v1.md)),
+built from their statistics, class and recent deeds. Quests nobody claimed for three days are
+cursed and retold more dramatically. All of these count as AI requests and fall back to templates
+from `server/locales/*/stories.ftl`.
+
+The story prompt also sorts each quest into a category (kitchen, cleaning, laundry, …); the
+categories decide the hero classes ([ADR 0014](decisions/0014-character.md)). From level 12 a
+quest's creator can pick another preset for that one quest.
+
+## Profile portraits
+
+With `QUESTHOLD_AI_IMAGE_MODEL` set (OpenAI-compatible providers only), an uploaded selfie is sent
+with a prompt in the party's narrative style to the provider's images API (`POST /images`), and the
+painted portrait replaces the photo. At most three portraits per user and day; each counts as an
+AI request. Without an image model, or if painting fails, the photo stays. See
+[ADR 0012](decisions/0012-heroes.md).
 
 ## Narrative style
 

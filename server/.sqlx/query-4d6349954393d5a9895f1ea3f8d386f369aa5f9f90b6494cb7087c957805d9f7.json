@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO inventory (user_id, item_key, obtained_at) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "4d6349954393d5a9895f1ea3f8d386f369aa5f9f90b6494cb7087c957805d9f7"
+}

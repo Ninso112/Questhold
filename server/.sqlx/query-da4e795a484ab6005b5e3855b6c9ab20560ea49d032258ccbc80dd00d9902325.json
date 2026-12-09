@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE pets SET fed_until = ? WHERE user_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "da4e795a484ab6005b5e3855b6c9ab20560ea49d032258ccbc80dd00d9902325"
+}

@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT username, party_role AS \"party_role!\", joined_at AS \"joined_at!\" FROM users\n           WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "username",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "party_role!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "party_role"
+          }
+        }
+      },
+      {
+        "name": "joined_at!",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "joined_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "6026f0d844ebb2fed850244c15dce2bcc0638ce98ad2534b9dcf5169ca9f537f"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET title = ?, description = ?, difficulty = ?, xp_reward = ?, assignee_id = ?, accepted_by = ?,\n                           due_date = ?, due_time = ?, due_at = ?, updated_at = ?, style_preset = ?,\n                           story_status = CASE WHEN ? THEN 'pending' ELSE story_status END,\n                           story_rev = story_rev + ?\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 14
+    },
+    "nullable": []
+  },
+  "hash": "a907b9edab4690a7bbc233073b27ccb097462bb058c6e3f020cd306c3de34c56"
+}

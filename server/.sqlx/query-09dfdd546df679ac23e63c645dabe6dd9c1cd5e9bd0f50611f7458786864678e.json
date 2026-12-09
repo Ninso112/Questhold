@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT day, text FROM hero_descriptions WHERE user_id = ? AND locale = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "day",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hero_descriptions",
+            "name": "day"
+          }
+        }
+      },
+      {
+        "name": "text",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hero_descriptions",
+            "name": "text"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "09dfdd546df679ac23e63c645dabe6dd9c1cd5e9bd0f50611f7458786864678e"
+}

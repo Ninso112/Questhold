@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE bosses SET damage = damage + ? WHERE party_id = ? AND week = ? AND defeated_at IS NULL\n         RETURNING hp, damage, texts",
+  "describe": {
+    "columns": [
+      {
+        "name": "hp",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "hp"
+          }
+        }
+      },
+      {
+        "name": "damage",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "damage"
+          }
+        }
+      },
+      {
+        "name": "texts",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "texts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8a43709b4500684fb3d4dbf68aac959d626bce9799be00c979f73d05c43ab414"
+}

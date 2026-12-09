@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT user_id, cost FROM redemptions WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "cost",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "cost"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "3d115dbdd7299abeb6eef4f68ce931cee6eed34345f18289cdbc69960f0cb6f9"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO bounties (quest_id, user_id, amount) VALUES (?, ?, ?)\n         ON CONFLICT (quest_id, user_id) DO UPDATE SET amount = amount + excluded.amount",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "3e0373bf93fa6ab95c74917535ce4849ea01ff98a41aaf2e74369818829ac993"
+}

@@ -1,0 +1,122 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT a.id, a.quest_id, a.reason, a.amount, a.created_at, q.title, q.story_title, q.difficulty, q.category\n         FROM xp_awards a JOIN quests q ON q.id = a.quest_id\n         WHERE a.user_id = ? AND q.party_id = ? AND a.id < ? ORDER BY a.id DESC LIMIT ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "quest_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "quest_id"
+          }
+        }
+      },
+      {
+        "name": "reason",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "name": "amount",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "story_title",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_title"
+          }
+        }
+      },
+      {
+        "name": "difficulty",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "difficulty"
+          }
+        }
+      },
+      {
+        "name": "category",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "category"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "cebaeea87cf5c1d14524a17cb306023c8f8b81d60399f6d7ef562bb2cb0c1d1a"
+}

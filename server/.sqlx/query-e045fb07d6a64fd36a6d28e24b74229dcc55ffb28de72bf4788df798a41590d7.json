@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT shields FROM users WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "shields",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "shields"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e045fb07d6a64fd36a6d28e24b74229dcc55ffb28de72bf4788df798a41590d7"
+}

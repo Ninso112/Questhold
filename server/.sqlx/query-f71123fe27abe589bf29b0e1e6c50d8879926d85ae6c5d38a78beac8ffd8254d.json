@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE swaps SET status = ?, decided_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "f71123fe27abe589bf29b0e1e6c50d8879926d85ae6c5d38a78beac8ffd8254d"
+}

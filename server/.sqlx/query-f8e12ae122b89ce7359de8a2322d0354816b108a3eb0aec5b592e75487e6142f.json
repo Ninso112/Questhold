@@ -1,0 +1,105 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.party_id, q.title, q.description, q.difficulty, q.story_rev, q.style_preset, q.cursed_at,\n                  COALESCE(u.locale, 'en') AS \"locale!: String\"\n           FROM quests q LEFT JOIN users u ON u.id = q.created_by\n           WHERE q.id = ? AND q.story_status = 'pending'",
+  "describe": {
+    "columns": [
+      {
+        "name": "party_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "party_id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "description",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "name": "difficulty",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "difficulty"
+          }
+        }
+      },
+      {
+        "name": "story_rev",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "story_rev"
+          }
+        }
+      },
+      {
+        "name": "style_preset",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "style_preset"
+          }
+        }
+      },
+      {
+        "name": "cursed_at",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "cursed_at"
+          }
+        }
+      },
+      {
+        "name": "locale!: String",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "f8e12ae122b89ce7359de8a2322d0354816b108a3eb0aec5b592e75487e6142f"
+}

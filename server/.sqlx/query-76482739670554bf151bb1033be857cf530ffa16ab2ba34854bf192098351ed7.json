@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT texts FROM bosses WHERE party_id = ? AND week = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "texts",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "texts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "76482739670554bf151bb1033be857cf530ffa16ab2ba34854bf192098351ed7"
+}

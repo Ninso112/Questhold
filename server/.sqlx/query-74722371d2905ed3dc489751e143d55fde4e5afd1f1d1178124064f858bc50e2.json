@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO avatars (user_id, image, content_type, rev, status, portrait_day, portraits, updated_at)\n         VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6, ?7)\n         ON CONFLICT (user_id) DO UPDATE SET image = ?2, content_type = ?3, rev = rev + 1, status = ?4,\n             portraits = CASE WHEN portrait_day = ?5 THEN portraits + ?6 ELSE ?6 END,\n             portrait_day = ?5, updated_at = ?7\n         RETURNING rev",
+  "describe": {
+    "columns": [
+      {
+        "name": "rev",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "avatars",
+            "name": "rev"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "74722371d2905ed3dc489751e143d55fde4e5afd1f1d1178124064f858bc50e2"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT MAX(c.completed_at) AS \"at?: String\" FROM quest_completions c JOIN quests q ON q.id = c.quest_id\n           WHERE q.party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "at?: String",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "9605e24fa4aacef921d9bbaf7e2053a55dfa7f8edebe38f4ffeb36c7b3363aa7"
+}

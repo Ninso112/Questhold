@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT hp FROM bosses WHERE party_id = ? AND week = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "hp",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "hp"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "59813b8818126558155e7b175dd81aafb2e52b7def1ca1dce16d763e858f22fa"
+}

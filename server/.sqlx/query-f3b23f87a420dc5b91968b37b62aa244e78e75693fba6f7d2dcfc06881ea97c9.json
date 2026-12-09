@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT portraits FROM avatars WHERE user_id = ? AND portrait_day = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "portraits",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "avatars",
+            "name": "portraits"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f3b23f87a420dc5b91968b37b62aa244e78e75693fba6f7d2dcfc06881ea97c9"
+}

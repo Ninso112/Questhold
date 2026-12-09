@@ -34,6 +34,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   quests, completions, level-ups and the evening chronicle, each with its own Android channel and
   switch in the profile. Pushes through Firebase Cloud Messaging when the server and the APK are
   configured for it, otherwise the app polls in the background; device registration API.
+- Heroes: profile pictures from a photo, painted into a portrait by an image model if one is
+  configured; any emoji as avatar; hero profiles with statistics, day streaks, badges, a class
+  from the kind of chores done, a showcase of items and a daily AI description; a member's deeds
+  and the party's load distribution.
+- Levels unlock avatar frames, app themes, an epithet (level 5), a quest's own narrative style
+  (level 12) and a free weekly streak shield (level 10).
+- Gold earned with XP (helpers get 10 % more): party rewards set by admins and redeemed by
+  members, bounties on quests, streak shields, a shop of cosmetic items and food for a pet.
+- Party play: a weekly boss defeated by the party's XP, a party level with its own titles and
+  banners, quests that are cursed after three unclaimed days and pay more, a weekly review on
+  Sundays, quest swaps between members, item drops on completion and pets whose mood follows
+  the party's activity.
 - `installer.sh`: guided server setup on Debian/Ubuntu, Fedora and Arch (native with a hardened
   systemd unit and checksum-verified binary, or Docker Compose), free-port detection, DNS check,
   Caddy with HTTPS or a snippet for an existing nginx/Caddy, firewall, generated secrets, AI and

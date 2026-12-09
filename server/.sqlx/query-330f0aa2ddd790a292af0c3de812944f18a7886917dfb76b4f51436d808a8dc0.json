@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT hp, damage, texts, status, reward, defeated_at FROM bosses WHERE party_id = ? AND week = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "hp",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "hp"
+          }
+        }
+      },
+      {
+        "name": "damage",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "damage"
+          }
+        }
+      },
+      {
+        "name": "texts",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "texts"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "reward",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "reward"
+          }
+        }
+      },
+      {
+        "name": "defeated_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "defeated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "330f0aa2ddd790a292af0c3de812944f18a7886917dfb76b4f51436d808a8dc0"
+}

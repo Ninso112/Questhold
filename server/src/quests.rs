@@ -43,6 +43,10 @@ pub fn routes() -> Router<AppState> {
             post(accept_quest).delete(unaccept_quest),
         )
         .route("/{quest_id}/complete", post(complete_quest))
+        .route(
+            "/{quest_id}/bounty",
+            post(crate::rewards::add_bounty).delete(crate::rewards::withdraw_bounty),
+        )
 }
 
 pub fn feed_routes() -> Router<AppState> {
@@ -75,20 +79,23 @@ async fn completion_json(
     .map(|a| {
         json!({
             "user_id": a.user_id, "reason": a.reason, "amount": a.amount,
+            "gold": game::award_gold(a.amount, a.reason == "helped"),
             "level_before": a.level_before, "level_after": a.level_after,
         })
     })
     .collect();
+    let bounty = crate::rewards::bounty_of(tx, quest_id).await?;
     Ok(Some(json!({
         "quest_id": quest_id,
         "completed_by": c.completed_by,
         "completed_at": c.completed_at,
         "awards": awards,
+        "bounty": bounty,
     })))
 }
 
 /// Full quest JSON, or 404 if it does not exist in this party.
-async fn load_quest(
+pub(crate) async fn load_quest(
     conn: &mut sqlx::SqliteConnection,
     party_id: &str,
     quest_id: &str,
@@ -97,6 +104,7 @@ async fn load_quest(
         r#"SELECT q.id, q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by,
                   q.due_date, q.due_time, q.due_at, q.status, q.story_status, q.story_title, q.story_text,
                   q.completion_story, q.story_locale, q.created_by, q.created_at, q.updated_at, q.series_id,
+                  q.style_preset, q.cursed_at, q.category,
                   s.rrule AS "rrule?", s.active AS "active?", s.streak AS "streak?", s.best_streak AS "best_streak?"
            FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id
            WHERE q.id = ? AND q.party_id = ?"#,
@@ -112,12 +120,27 @@ async fn load_quest(
         }),
         _ => Value::Null,
     };
+    let bounty = crate::rewards::bounty_of(conn, &q.id).await?;
+    let stakes: Vec<Value> = sqlx::query!(
+        "SELECT user_id, amount FROM bounties WHERE quest_id = ? ORDER BY amount DESC, user_id",
+        q.id
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .map(|b| json!({ "user_id": b.user_id, "amount": b.amount }))
+    .collect();
     Ok(json!({
         "id": q.id,
         "title": q.title,
         "description": q.description,
         "difficulty": q.difficulty,
         "xp_reward": q.xp_reward,
+        "xp_award": game::award_xp(q.xp_reward, q.cursed_at.is_some()),
+        "cursed_at": q.cursed_at,
+        "category": q.category,
+        "style_preset": q.style_preset,
+        "bounty": { "total": bounty, "stakes": stakes },
         "assignee_id": q.assignee_id,
         "accepted_by": q.accepted_by,
         "due_date": q.due_date,
@@ -194,6 +217,28 @@ pub(crate) fn page<T>(
 }
 
 // ---------- validation ----------
+
+/// A quest's own narrative preset: it must exist, and the creator must have reached the level.
+async fn check_style_preset(
+    state: &AppState,
+    db: &mut sqlx::SqliteConnection,
+    user_id: &str,
+    preset: Option<&str>,
+) -> AppResult<()> {
+    let Some(preset) = preset else {
+        return Ok(());
+    };
+    if !state.styles.presets.contains_key(preset) {
+        return Err(AppError::invalid("style_preset", "unknown"));
+    }
+    let xp = sqlx::query_scalar!("SELECT xp FROM users WHERE id = ?", user_id)
+        .fetch_one(db)
+        .await?;
+    if game::level_for_xp(xp) < game::QUEST_STYLE_LEVEL {
+        return Err(AppError::conflict("level_too_low"));
+    }
+    Ok(())
+}
 
 fn validate_title(title: &str) -> AppResult<String> {
     let title = title.trim();
@@ -337,6 +382,7 @@ struct QuestCreate {
     due_date: Option<String>,
     due_time: Option<String>,
     recurrence: Option<RecurrenceInput>,
+    style_preset: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -385,6 +431,7 @@ async fn create_quest(
     {
         return Err(AppError::invalid("assignee_id", "not_a_member"));
     }
+    check_style_preset(&state, &mut tx, &user.id, req.style_preset.as_deref()).await?;
     let tz = party_time_zone(&mut tx, party_id).await?;
     let due_at = due_date
         .as_deref()
@@ -399,8 +446,9 @@ async fn create_quest(
     let difficulty = difficulty.as_str();
     sqlx::query!(
         "INSERT INTO quests (id, party_id, series_id, created_by, title, description, difficulty, xp_reward,
-                             assignee_id, due_date, due_time, due_at, status, story_status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?)",
+                             assignee_id, due_date, due_time, due_at, status, story_status, created_at, updated_at,
+                             style_preset)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?, ?)",
         id,
         party_id,
         series_id,
@@ -414,7 +462,8 @@ async fn create_quest(
         req.due_time,
         due_at,
         now,
-        now
+        now,
+        req.style_preset
     )
     .execute(&mut *tx)
     .await?;
@@ -461,6 +510,8 @@ struct QuestUpdate {
     /// `null` ends the series; an object starts or changes it.
     #[serde(default, deserialize_with = "nullable")]
     recurrence: Option<Option<RecurrenceInput>>,
+    #[serde(default, deserialize_with = "nullable")]
+    style_preset: Option<Option<String>>,
 }
 
 /// Loads an open quest for changing it; 404 if missing, 409 if completed.
@@ -472,7 +523,7 @@ async fn open_quest(
     let q = sqlx::query_as!(
         OpenQuest,
         r#"SELECT q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by, q.due_date,
-                  q.due_time, q.status, s.id AS "series_id?"
+                  q.due_time, q.status, q.style_preset, s.id AS "series_id?"
            FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id AND s.active = 1
            WHERE q.id = ? AND q.party_id = ?"#,
         quest_id,
@@ -488,6 +539,7 @@ async fn open_quest(
 }
 
 struct OpenQuest {
+    style_preset: Option<String>,
     title: String,
     description: Option<String>,
     difficulty: String,
@@ -514,13 +566,25 @@ async fn update_quest(
         && req.assignee_id.is_none()
         && req.due_date.is_none()
         && req.due_time.is_none()
-        && req.recurrence.is_none();
+        && req.recurrence.is_none()
+        && req.style_preset.is_none();
     if empty {
         return Err(AppError::invalid("body", "empty"));
     }
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let q = open_quest(&mut tx, party_id, &quest_id).await?;
-    let old_text = (q.title.clone(), q.description.clone());
+    let old_text = (
+        q.title.clone(),
+        q.description.clone(),
+        q.style_preset.clone(),
+    );
+    let style_preset = match req.style_preset {
+        Some(preset) => {
+            check_style_preset(&state, &mut tx, &user.id, preset.as_deref()).await?;
+            preset
+        }
+        None => q.style_preset,
+    };
 
     let title = req
         .title
@@ -576,11 +640,11 @@ async fn update_quest(
         .as_deref()
         .and_then(|d| time::due_at(d, due_time.as_deref(), &tz));
     let now = time::now_str();
-    // A new title or description gets a new story.
-    let retell = (&title, &description) != (&old_text.0, &old_text.1);
+    // A new title, description or style gets a new story.
+    let retell = (&title, &description, &style_preset) != (&old_text.0, &old_text.1, &old_text.2);
     sqlx::query!(
         "UPDATE quests SET title = ?, description = ?, difficulty = ?, xp_reward = ?, assignee_id = ?, accepted_by = ?,
-                           due_date = ?, due_time = ?, due_at = ?, updated_at = ?,
+                           due_date = ?, due_time = ?, due_at = ?, updated_at = ?, style_preset = ?,
                            story_status = CASE WHEN ? THEN 'pending' ELSE story_status END,
                            story_rev = story_rev + ?
          WHERE id = ?",
@@ -594,6 +658,7 @@ async fn update_quest(
         due_time,
         due_at,
         now,
+        style_preset,
         retell,
         retell,
         quest_id
@@ -666,6 +731,7 @@ async fn delete_quest(
             .execute(&mut *tx)
             .await?;
     }
+    crate::rewards::refund_bounties(&mut tx, &quest_id).await?;
     sqlx::query!("DELETE FROM quests WHERE id = ?", quest_id)
         .execute(&mut *tx)
         .await?;
@@ -746,7 +812,8 @@ async fn complete_quest(
 
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let q = sqlx::query!(
-        "SELECT q.status, q.assignee_id, q.xp_reward, q.title, q.story_title, c.completed_by AS \"completed_by?\"
+        "SELECT q.status, q.assignee_id, q.xp_reward, q.title, q.story_title, q.difficulty, q.cursed_at,
+                c.completed_by AS \"completed_by?\"
          FROM quests q LEFT JOIN quest_completions c ON c.quest_id = q.id
          WHERE q.id = ? AND q.party_id = ?",
         quest_id,
@@ -790,15 +857,28 @@ async fn complete_quest(
     .await?;
     let next = series::on_completed(&mut tx, &quest_id).await?;
     let streak = next.as_ref().map(|(streak, _)| *streak);
+    let cursed = q.cursed_at.is_some();
+    let amount = game::award_xp(q.xp_reward, cursed);
+    let bounty = crate::rewards::bounty_of(&mut tx, &quest_id).await?;
     auth::add_activity(
         &mut tx,
         party_id,
         &user.id,
         "quest_completed",
         Some(&quest_id),
-        json!({ "title": q.title, "story_title": q.story_title, "xp": q.xp_reward, "helper_ids": helpers,
-                "streak": streak }),
+        json!({ "title": q.title, "story_title": q.story_title, "xp": amount, "helper_ids": helpers,
+                "streak": streak, "cursed": cursed, "bounty": bounty }),
     )
+    .await?;
+    if bounty > 0 {
+        crate::rewards::earn(&mut tx, &user.id, bounty).await?;
+    }
+    let party_xp_before = sqlx::query_scalar!(
+        r#"SELECT COALESCE(SUM(a.amount), 0) AS "xp!: i64" FROM xp_awards a JOIN quests q ON q.id = a.quest_id
+           WHERE q.party_id = ?"#,
+        party_id
+    )
+    .fetch_one(&mut *tx)
     .await?;
 
     let mut leveled = Vec::new();
@@ -808,12 +888,18 @@ async fn complete_quest(
         let xp_before = sqlx::query_scalar!("SELECT xp FROM users WHERE id = ?", recipient)
             .fetch_one(&mut *tx)
             .await?;
-        let xp_after = xp_before + q.xp_reward;
+        let xp_after = xp_before + amount;
         let (level_before, level_after) =
             (game::level_for_xp(xp_before), game::level_for_xp(xp_after));
-        sqlx::query!("UPDATE users SET xp = ? WHERE id = ?", xp_after, recipient)
-            .execute(&mut *tx)
-            .await?;
+        let gold = game::award_gold(amount, reason == "helped");
+        sqlx::query!(
+            "UPDATE users SET xp = ?, gold = gold + ? WHERE id = ?",
+            xp_after,
+            gold,
+            recipient
+        )
+        .execute(&mut *tx)
+        .await?;
         let award_id = new_id();
         sqlx::query!(
             "INSERT INTO xp_awards (id, user_id, quest_id, reason, amount, level_before, level_after, created_at)
@@ -822,7 +908,7 @@ async fn complete_quest(
             recipient,
             quest_id,
             reason,
-            q.xp_reward,
+            amount,
             level_before,
             level_after,
             now
@@ -843,8 +929,30 @@ async fn complete_quest(
             .await?;
         }
     }
+    let total = amount * (1 + helpers.len() as i64);
+    let party_level = (
+        game::party_level(party_xp_before),
+        game::party_level(party_xp_before + total),
+    );
+    if party_level.1 > party_level.0 {
+        let data =
+            json!({ "level": party_level.1, "title_key": game::party_title_key(party_level.1) });
+        auth::add_activity(&mut tx, party_id, &user.id, "party_level_up", None, data).await?;
+    }
+    let defeated = crate::play::damage(&mut tx, party_id, &user.id, total).await?;
+    let difficulty = Difficulty::parse(&q.difficulty).unwrap_or(Difficulty::Medium);
+    crate::items::roll_drop(&mut tx, party_id, &user.id, difficulty, cursed).await?;
     let completion = completion_json(&mut tx, &quest_id).await?;
     tx.commit().await?;
+    if let Some(activity) = defeated {
+        let everyone = push::members_except(&state, party_id, "").await?;
+        push::notify(
+            &state,
+            everyone,
+            push::Kind::Party,
+            ("activity_id", activity),
+        );
+    }
     let others = push::members_except(&state, party_id, &user.id).await?;
     if !leveled.is_empty() {
         // The completer saw their own level-up in the app, but not a helper's.

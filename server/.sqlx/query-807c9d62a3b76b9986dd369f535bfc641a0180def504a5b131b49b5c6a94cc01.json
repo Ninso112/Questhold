@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO hero_descriptions (user_id, locale, day, text) VALUES (?1, ?2, ?3, ?4)\n         ON CONFLICT (user_id, locale) DO UPDATE SET day = ?3, text = ?4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "807c9d62a3b76b9986dd369f535bfc641a0180def504a5b131b49b5c6a94cc01"
+}

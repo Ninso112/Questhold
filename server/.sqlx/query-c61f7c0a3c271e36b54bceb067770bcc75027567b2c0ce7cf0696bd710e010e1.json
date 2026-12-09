@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE bosses SET defeated_at = ?, reward = ? WHERE party_id = ? AND week = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "c61f7c0a3c271e36b54bceb067770bcc75027567b2c0ce7cf0696bd710e010e1"
+}

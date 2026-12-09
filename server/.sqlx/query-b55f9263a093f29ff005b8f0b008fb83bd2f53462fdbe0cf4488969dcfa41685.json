@@ -1,0 +1,59 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT u.display_name, u.epithet, SUM(a.amount) AS \"xp!: i64\",\n                  SUM(a.reason = 'completed') AS \"completed!: i64\", SUM(a.reason = 'helped') AS \"helped!: i64\"\n           FROM xp_awards a JOIN users u ON u.id = a.user_id JOIN quests q ON q.id = a.quest_id\n           WHERE q.party_id = ? AND a.created_at >= ? AND a.created_at < ?\n           GROUP BY u.id ORDER BY 3 DESC, u.display_name",
+  "describe": {
+    "columns": [
+      {
+        "name": "display_name",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "name": "epithet",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "epithet"
+          }
+        }
+      },
+      {
+        "name": "xp!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "completed!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "helped!: i64",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b55f9263a093f29ff005b8f0b008fb83bd2f53462fdbe0cf4488969dcfa41685"
+}

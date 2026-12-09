@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE rewards SET title = ?, description = ?, cost = ?, min_level = ? WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "8012d2918417bd94ff471e216b65aae05699e6263c2bdbaf2bc4445bdf03a290"
+}

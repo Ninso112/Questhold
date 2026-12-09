@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO pets (user_id, species, name, adopted_at) VALUES (?1, ?2, ?3, ?4)\n         ON CONFLICT (user_id) DO UPDATE SET species = ?2, name = ?3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "a648b8757b3e3e80eb30c93016d3d4f2136cc6b69290a6cf47a9e0a52895cc3e"
+}

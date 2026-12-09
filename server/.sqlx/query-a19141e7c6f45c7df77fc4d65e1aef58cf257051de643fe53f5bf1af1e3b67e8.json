@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT item_key, displayed, obtained_at FROM inventory WHERE user_id = ? ORDER BY obtained_at, item_key",
+  "describe": {
+    "columns": [
+      {
+        "name": "item_key",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inventory",
+            "name": "item_key"
+          }
+        }
+      },
+      {
+        "name": "displayed",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "inventory",
+            "name": "displayed"
+          }
+        }
+      },
+      {
+        "name": "obtained_at",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inventory",
+            "name": "obtained_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a19141e7c6f45c7df77fc4d65e1aef58cf257051de643fe53f5bf1af1e3b67e8"
+}

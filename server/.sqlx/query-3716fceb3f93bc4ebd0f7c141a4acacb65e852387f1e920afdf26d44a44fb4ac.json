@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT from_user, to_user, give_quest_id, take_quest_id, status FROM swaps WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "from_user",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "from_user"
+          }
+        }
+      },
+      {
+        "name": "to_user",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "to_user"
+          }
+        }
+      },
+      {
+        "name": "give_quest_id",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "give_quest_id"
+          }
+        }
+      },
+      {
+        "name": "take_quest_id",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "take_quest_id"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "status"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3716fceb3f93bc4ebd0f7c141a4acacb65e852387f1e920afdf26d44a44fb4ac"
+}

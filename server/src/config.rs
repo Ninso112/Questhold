@@ -49,6 +49,8 @@ pub struct AiConfig {
     pub api_key: Option<String>,
     pub base_url: String,
     pub model: String,
+    /// Image model for portraits (OpenRouter's Images API); `None` keeps uploaded photos.
+    pub image_model: Option<String>,
     pub structured_output: StructuredOutput,
     /// Anthropic `output_config.effort`; `None` leaves it out.
     pub effort: Option<String>,
@@ -70,6 +72,7 @@ impl Default for AiConfig {
             api_key: None,
             base_url: String::new(),
             model: String::new(),
+            image_model: None,
             structured_output: StructuredOutput::Auto,
             effort: None,
             timeout: Duration::from_secs(60),
@@ -196,6 +199,7 @@ fn ai_from_env(var: &dyn Fn(&str) -> Option<String>) -> Result<AiConfig, String>
         api_key,
         base_url: base_url.trim_end_matches('/').to_owned(),
         model,
+        image_model: var("QUESTHOLD_AI_IMAGE_MODEL").filter(|_| provider == ProviderKind::OpenAi),
         structured_output: match var("QUESTHOLD_AI_STRUCTURED_OUTPUT").as_deref() {
             None | Some("auto") => StructuredOutput::Auto,
             Some("on") => StructuredOutput::On,

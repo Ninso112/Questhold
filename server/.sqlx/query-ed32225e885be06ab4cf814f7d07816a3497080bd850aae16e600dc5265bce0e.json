@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT b.defeated_at AS \"at!\" FROM bosses b WHERE b.party_id = ? AND b.defeated_at IS NOT NULL\n           ORDER BY b.defeated_at",
+  "describe": {
+    "columns": [
+      {
+        "name": "at!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bosses",
+            "name": "defeated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "ed32225e885be06ab4cf814f7d07816a3497080bd850aae16e600dc5265bce0e"
+}

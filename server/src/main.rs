@@ -41,6 +41,9 @@ async fn run() -> Result<(), String> {
     story::resume(&state)
         .await
         .map_err(|e| format!("resuming stories: {e}"))?;
+    questhold_server::avatar::resume(&state)
+        .await
+        .map_err(|e| format!("resuming portraits: {e}"))?;
     spawn_scheduler(state.clone());
 
     let bind = state.config.bind;

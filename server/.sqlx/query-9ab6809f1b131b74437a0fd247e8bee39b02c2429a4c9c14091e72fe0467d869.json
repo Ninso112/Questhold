@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE avatars SET image = ?, content_type = ?, status = ?, rev = rev + 1, updated_at = ?\n         WHERE user_id = ? AND rev = ? AND status = 'painting'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "9ab6809f1b131b74437a0fd247e8bee39b02c2429a4c9c14091e72fe0467d869"
+}

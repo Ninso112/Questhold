@@ -1,0 +1,47 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT u.id AS \"user_id!\",\n                  COALESCE(SUM(a.amount), 0) AS \"xp!: i64\",\n                  COALESCE(SUM(a.reason = 'completed'), 0) AS \"completed!: i64\",\n                  COALESCE(SUM(a.reason = 'helped'), 0) AS \"helped!: i64\"\n           FROM users u\n           LEFT JOIN (SELECT a.* FROM xp_awards a JOIN quests q ON q.id = a.quest_id\n                      WHERE q.party_id = ?1 AND a.created_at >= ?2) a ON a.user_id = u.id\n           WHERE u.party_id = ?1 GROUP BY u.id ORDER BY u.joined_at, u.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "xp!: i64",
+        "ordinal": 1,
+        "type_info": "Float",
+        "origin": "Expression"
+      },
+      {
+        "name": "completed!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "helped!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b318ea3d1e68949583c320f5d2e9f895a5e850adaa4b5bec7a8f063aa15b124e"
+}

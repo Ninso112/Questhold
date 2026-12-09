@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO bosses (party_id, week, hp, texts, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "898a68fac4cf13b530ff88e6249f49d84a56595aa19efd24c1036ae20b78c95b"
+}

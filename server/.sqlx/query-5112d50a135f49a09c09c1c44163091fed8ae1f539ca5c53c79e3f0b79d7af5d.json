@@ -1,0 +1,134 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT s.id, s.from_user, s.to_user, s.give_quest_id, s.take_quest_id, s.status, s.created_at,\n                  s.decided_at, g.title AS give_title, t.title AS take_title\n           FROM swaps s JOIN quests g ON g.id = s.give_quest_id JOIN quests t ON t.id = s.take_quest_id\n           WHERE s.id = ? AND s.party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "from_user",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "from_user"
+          }
+        }
+      },
+      {
+        "name": "to_user",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "to_user"
+          }
+        }
+      },
+      {
+        "name": "give_quest_id",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "give_quest_id"
+          }
+        }
+      },
+      {
+        "name": "take_quest_id",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "take_quest_id"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "decided_at",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "swaps",
+            "name": "decided_at"
+          }
+        }
+      },
+      {
+        "name": "give_title",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "take_title",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "5112d50a135f49a09c09c1c44163091fed8ae1f539ca5c53c79e3f0b79d7af5d"
+}

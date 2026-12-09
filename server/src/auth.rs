@@ -290,7 +290,7 @@ pub async fn issue_tokens(
         "expires_in": ACCESS_TOKEN_SECS,
         "refresh_token": refresh_token,
         "refresh_expires_at": expires_at,
-        "user": me::load_me(&mut **tx, user_id).await?,
+        "user": me::load_me(tx, user_id).await?,
     });
     Ok((body, id))
 }
@@ -328,13 +328,13 @@ pub async fn redeem_invite(tx: &mut Transaction<'_, Sqlite>, code: &str) -> AppR
 }
 
 pub async fn add_activity(
-    tx: &mut Transaction<'_, Sqlite>,
+    tx: &mut sqlx::SqliteConnection,
     party_id: &str,
     actor_id: &str,
     kind: &str,
     quest_id: Option<&str>,
     data: Value,
-) -> AppResult<()> {
+) -> AppResult<String> {
     let id = new_id();
     let data = data.to_string();
     let now = time::now_str();
@@ -348,9 +348,9 @@ pub async fn add_activity(
         data,
         now
     )
-    .execute(&mut **tx)
+    .execute(tx)
     .await?;
-    Ok(())
+    Ok(id)
 }
 
 // ---------- handlers ----------

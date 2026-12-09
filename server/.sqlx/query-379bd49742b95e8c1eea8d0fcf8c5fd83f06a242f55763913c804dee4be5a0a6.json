@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE inventory SET displayed = ? WHERE user_id = ? AND item_key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "379bd49742b95e8c1eea8d0fcf8c5fd83f06a242f55763913c804dee4be5a0a6"
+}

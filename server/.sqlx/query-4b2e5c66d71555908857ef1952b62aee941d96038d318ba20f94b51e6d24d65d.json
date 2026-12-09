@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT title, cost, min_level, archived_at FROM rewards WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "title",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rewards",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "cost",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "rewards",
+            "name": "cost"
+          }
+        }
+      },
+      {
+        "name": "min_level",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "rewards",
+            "name": "min_level"
+          }
+        }
+      },
+      {
+        "name": "archived_at",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rewards",
+            "name": "archived_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "4b2e5c66d71555908857ef1952b62aee941d96038d318ba20f94b51e6d24d65d"
+}

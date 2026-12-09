@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO rewards (id, party_id, title, description, cost, min_level, created_by, created_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "22f0850a95ff7ca68515082c647d14e57d67da051d25c1e057f9c333517a9fd3"
+}

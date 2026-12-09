@@ -5,17 +5,22 @@
 
 pub mod ai;
 pub mod auth;
+pub mod avatar;
 pub mod chronicle;
 pub mod config;
 pub mod error;
 pub mod game;
+pub mod hero;
 pub mod i18n;
+pub mod items;
 pub mod me;
 pub mod party;
+pub mod play;
 pub mod push;
 pub mod quests;
 pub mod ratelimit;
 pub mod recurrence;
+pub mod rewards;
 pub mod series;
 pub mod story;
 pub mod style;
@@ -24,7 +29,7 @@ pub mod time;
 use std::{str::FromStr, sync::Arc, time::Duration};
 
 use axum::{Router, extract::State, middleware, response::IntoResponse, routing::get};
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::{
     SqlitePool,
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions},
@@ -50,6 +55,19 @@ pub struct AppState {
     pub styles: Arc<Styles>,
     /// None when push is not configured: apps then poll.
     pub push: Option<Arc<dyn push::PushSender>>,
+    /// Keys of background jobs in progress (e.g. a hero description), so they run once.
+    pub busy: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+}
+
+impl AppState {
+    /// Marks `key` busy; false if it already was. Pair with [`AppState::done`].
+    pub fn start(&self, key: &str) -> bool {
+        self.busy.lock().expect("lock").insert(key.to_owned())
+    }
+
+    pub fn done(&self, key: &str) {
+        self.busy.lock().expect("lock").remove(key);
+    }
 }
 
 impl AppState {
@@ -65,11 +83,13 @@ impl AppState {
             },
             config: Arc::new(config),
             limiter: Arc::default(),
+            busy: Arc::default(),
         })
     }
 }
 
-/// Background jobs, once a minute: moves overdue recurring quests and writes due chronicles.
+/// Background jobs, once a minute: moves overdue recurring quests, writes due chronicles and
+/// weekly reviews, curses neglected quests and spends streak shields.
 pub fn spawn_scheduler(state: AppState) {
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(60));
@@ -81,6 +101,12 @@ pub fn spawn_scheduler(state: AppState) {
             }
             if let Err(e) = chronicle::run_due(&state, now).await {
                 tracing::error!(error = ?e, "nightly chronicles failed");
+            }
+            if let Err(e) = play::curse_due(&state, now).await {
+                tracing::error!(error = ?e, "cursing quests failed");
+            }
+            if let Err(e) = play::guard_streaks(&state, now).await {
+                tracing::error!(error = ?e, "streak shields failed");
             }
         }
     });
@@ -107,6 +133,8 @@ pub fn app(state: AppState) -> Router {
     let api = Router::new()
         .route("/meta", get(meta))
         .route("/styles", get(style::list_presets))
+        .route("/items", get(items::catalog))
+        .route("/users/{user_id}/avatar", get(avatar::get))
         .nest("/auth", auth::routes())
         .nest("/me", me::routes())
         .nest("/party", party::routes())
@@ -145,5 +173,28 @@ async fn meta(State(state): State<AppState>) -> AppResult<impl IntoResponse> {
         "languages": i18n::languages(),
         "difficulties": difficulties,
         "push_providers": state.push.iter().map(|p| p.platform()).collect::<Vec<_>>(),
+        "avatar_portraits": state.ai.can_paint(),
+        "unlocks": {
+            "frames": level_unlocks(&game::FRAMES),
+            "themes": level_unlocks(&game::THEMES),
+            "banners": level_unlocks(&game::BANNERS),
+            "epithet_level": game::EPITHET_LEVEL,
+            "quest_style_level": game::QUEST_STYLE_LEVEL,
+            "free_shield_level": game::FREE_SHIELD_LEVEL,
+        },
+        "prices": {
+            "shield": game::SHIELD_PRICE,
+            "max_shields": game::MAX_SHIELDS,
+            "pet_food": game::PET_FOOD_PRICE,
+        },
+        "pet_species": game::PET_SPECIES,
+        "categories": game::CATEGORIES,
     })))
+}
+
+fn level_unlocks(table: &[(&str, u32)]) -> Vec<Value> {
+    table
+        .iter()
+        .map(|(key, level)| json!({ "key": key, "level": level }))
+        .collect()
 }

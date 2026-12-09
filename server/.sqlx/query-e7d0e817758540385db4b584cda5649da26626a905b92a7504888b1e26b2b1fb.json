@@ -1,0 +1,194 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT u.username, u.email, u.locale, u.party_id, u.party_role, u.created_at, u.shields,\n                  notify_quest_assigned AS \"quest_assigned: bool\", notify_quest_completed AS \"quest_completed: bool\",\n                  notify_level_up AS \"level_up: bool\", notify_chronicle AS \"chronicle: bool\",\n                  notify_reminders AS \"reminders: bool\", notify_party AS \"party: bool\",\n                  a.status AS \"avatar_status?\", p.time_zone AS \"time_zone?\"\n           FROM users u LEFT JOIN avatars a ON a.user_id = u.id LEFT JOIN parties p ON p.id = u.party_id\n           WHERE u.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "username",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "name": "email",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "name": "locale",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "locale"
+          }
+        }
+      },
+      {
+        "name": "party_id",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "party_id"
+          }
+        }
+      },
+      {
+        "name": "party_role",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "party_role"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "shields",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "shields"
+          }
+        }
+      },
+      {
+        "name": "quest_assigned: bool",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_quest_assigned"
+          }
+        }
+      },
+      {
+        "name": "quest_completed: bool",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_quest_completed"
+          }
+        }
+      },
+      {
+        "name": "level_up: bool",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_level_up"
+          }
+        }
+      },
+      {
+        "name": "chronicle: bool",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_chronicle"
+          }
+        }
+      },
+      {
+        "name": "reminders: bool",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_reminders"
+          }
+        }
+      },
+      {
+        "name": "party: bool",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "notify_party"
+          }
+        }
+      },
+      {
+        "name": "avatar_status?",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "avatars",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "time_zone?",
+        "ordinal": 14,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "time_zone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "e7d0e817758540385db4b584cda5649da26626a905b92a7504888b1e26b2b1fb"
+}
