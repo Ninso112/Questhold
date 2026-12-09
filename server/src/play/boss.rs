@@ -235,13 +235,11 @@ async fn write_texts(state: &AppState, party_id: &str, week: &str) -> AppResult<
     .await?;
     let mut texts: Value = serde_json::from_str(&stored).unwrap_or_default();
     let style = crate::style::party_style(state, party_id).await?.style;
-    for locale in party_locales(&mut conn, party_id).await? {
-        if !story::reserve(state, party_id).await? {
-            break;
-        }
+    let locales = party_locales(&mut conn, party_id).await?;
+    if !locales.is_empty() && story::reserve(state, party_id).await? {
         let prompt = Prompt {
             system: PROMPT
-                .replace("{language}", &locale)
+                .replace("{language}", &story::languages(&locales))
                 .replace("{style}", &state.styles.instructions(&style)),
             user: format!(
                 "Invent this week's boss.\n\n<boss_data>\n{}\n</boss_data>",
@@ -258,8 +256,8 @@ async fn write_texts(state: &AppState, party_id: &str, week: &str) -> AppResult<
                 "additionalProperties": false,
             }),
         };
-        match state.ai.generate(&prompt, validate_boss).await {
-            Ok(t) => texts[locale] = t,
+        match story::generate_all(state, prompt, &locales, validate_boss).await {
+            Ok(all) => all.into_iter().for_each(|(locale, t)| texts[locale] = t),
             Err(e) => tracing::warn!(error = %e, "boss generation failed; keeping the template"),
         }
     }

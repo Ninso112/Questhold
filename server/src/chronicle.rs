@@ -83,43 +83,50 @@ pub async fn day(state: &AppState, party_id: &str, from: &str, to: &str) -> AppR
     })
 }
 
-/// Writes the chronicle text; never fails because of the AI (template instead).
+/// Writes the chronicle text for each of `locales`, in that order, in one AI request; never fails
+/// because of the AI (template instead).
 pub async fn write(
     state: &AppState,
     party_id: &str,
     style: &Style,
-    locale: &str,
+    locales: &[String],
     day: &Day,
-) -> AppResult<(String, Source)> {
-    let fallback = || {
-        if day.names.is_empty() {
-            i18n::message(locale, "chronicle-empty")
-        } else {
-            i18n::message_with(
-                locale,
-                "chronicle-fallback",
-                &[
-                    ("heroes", day.names.join(", ").into()),
-                    ("count", day.quests.into()),
-                ],
-            )
-        }
+) -> AppResult<Vec<(String, Source)>> {
+    let fallback = |source: Source| {
+        locales
+            .iter()
+            .map(|locale| {
+                let text = if day.names.is_empty() {
+                    i18n::message(locale, "chronicle-empty")
+                } else {
+                    i18n::message_with(
+                        locale,
+                        "chronicle-fallback",
+                        &[
+                            ("heroes", day.names.join(", ").into()),
+                            ("count", day.quests.into()),
+                        ],
+                    )
+                };
+                (text, source)
+            })
+            .collect()
     };
     if !state.ai.enabled() {
-        return Ok((fallback(), Source::Fallback));
+        return Ok(fallback(Source::Fallback));
     }
     if !story::reserve(state, party_id).await? {
-        return Ok((fallback(), Source::LimitReached));
+        return Ok(fallback(Source::LimitReached));
     }
-    match state
-        .ai
-        .generate(&prompt(state, style, locale, day), validate)
-        .await
-    {
-        Ok(text) => Ok((text, Source::Ai)),
+    let prompt = prompt(state, style, &story::languages(locales), day);
+    match story::generate_all(state, prompt, locales, validate).await {
+        Ok(all) => Ok(all
+            .into_iter()
+            .map(|(_, text)| (text, Source::Ai))
+            .collect()),
         Err(e) => {
             tracing::warn!(error = %e, "chronicle generation failed; using a template");
-            Ok((fallback(), Source::Fallback))
+            Ok(fallback(Source::Fallback))
         }
     }
 }
@@ -230,7 +237,8 @@ async fn run_party(
     let today = date.to_string();
     let missing = sqlx::query_scalar!(
         "SELECT DISTINCT locale FROM users WHERE party_id = ?
-         AND locale NOT IN (SELECT locale FROM chronicles WHERE party_id = ? AND day = ?)",
+         AND locale NOT IN (SELECT locale FROM chronicles WHERE party_id = ? AND day = ?)
+         ORDER BY locale",
         party_id,
         party_id,
         today
@@ -255,19 +263,25 @@ async fn run_party(
         )
         .await?;
     }
-    for locale in &missing {
-        let (text, source) = if day.names.is_empty() && when_empty == "skip" {
-            (None, "skipped")
-        } else {
-            let (text, source) = write(state, party_id, &style, locale, &day).await?;
-            (
-                Some(text),
-                if source == Source::Ai {
-                    "ai"
-                } else {
-                    "fallback"
-                },
-            )
+    let texts = if day.names.is_empty() && when_empty == "skip" {
+        None
+    } else {
+        Some(write(state, party_id, &style, &missing, &day).await?)
+    };
+    for (i, locale) in missing.iter().enumerate() {
+        let (text, source) = match &texts {
+            None => (None, "skipped"),
+            Some(texts) => {
+                let (text, source) = texts[i].clone();
+                (
+                    Some(text),
+                    if source == Source::Ai {
+                        "ai"
+                    } else {
+                        "fallback"
+                    },
+                )
+            }
         };
         let created = time::now_str();
         let written = sqlx::query!(
@@ -375,7 +389,27 @@ async fn weekly(
         "xp": total_xp,
         "quests": quests,
     });
-    for locale in locales {
+    let written = if state.ai.enabled() && story::reserve(state, party_id).await? {
+        let prompt = text_prompt(
+            state,
+            WEEKLY_PROMPT,
+            style,
+            &story::languages(locales),
+            "Write the review of this week.",
+            "week_data",
+            &data,
+        );
+        match story::generate_all(state, prompt, locales, |v| validate_len(v, 600)).await {
+            Ok(texts) => Some(texts),
+            Err(e) => {
+                tracing::warn!(error = %e, "weekly review failed; using a template");
+                None
+            }
+        }
+    } else {
+        None
+    };
+    for (i, locale) in locales.iter().enumerate() {
         let fallback = if heroes.is_empty() {
             i18n::message(locale, "weekly-empty")
         } else {
@@ -389,25 +423,9 @@ async fn weekly(
                 ],
             )
         };
-        let (text, source) = if state.ai.enabled() && story::reserve(state, party_id).await? {
-            let prompt = text_prompt(
-                state,
-                WEEKLY_PROMPT,
-                style,
-                locale,
-                "Write the review of this week.",
-                "week_data",
-                &data,
-            );
-            match state.ai.generate(&prompt, |v| validate_len(v, 600)).await {
-                Ok(text) => (text, "ai"),
-                Err(e) => {
-                    tracing::warn!(error = %e, "weekly review failed; using a template");
-                    (fallback, "fallback")
-                }
-            }
-        } else {
-            (fallback, "fallback")
+        let (text, source) = match &written {
+            Some(texts) => (texts[i].1.clone(), "ai"),
+            None => (fallback, "fallback"),
         };
         let (day, now, stored) = (sunday.to_string(), time::now_str(), data.to_string());
         sqlx::query!(

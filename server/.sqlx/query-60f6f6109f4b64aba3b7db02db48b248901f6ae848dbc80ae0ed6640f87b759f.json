@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT DISTINCT locale FROM users WHERE party_id = ?\n         AND locale NOT IN (SELECT locale FROM chronicles WHERE party_id = ? AND day = ?)",
+  "query": "SELECT DISTINCT locale FROM users WHERE party_id = ?\n         AND locale NOT IN (SELECT locale FROM chronicles WHERE party_id = ? AND day = ?)\n         ORDER BY locale",
   "describe": {
     "columns": [
       {
@@ -22,5 +22,5 @@
       false
     ]
   },
-  "hash": "8b9f0e7467d4965f65ea00f8ec196f850445ecb936bb2c69cb03dff9b6077989"
+  "hash": "60f6f6109f4b64aba3b7db02db48b248901f6ae848dbc80ae0ed6640f87b759f"
 }

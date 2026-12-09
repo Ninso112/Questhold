@@ -154,13 +154,17 @@ async fn write_chapter(state: &AppState, party_id: &str, chapter: i64) -> AppRes
     .await?;
     let mut texts: Value = serde_json::from_str(&stored).unwrap_or_default();
     let style = crate::style::party_style(state, party_id).await?.style;
-    for locale in party_locales(&mut conn, party_id).await? {
-        if !story::reserve(state, party_id).await? {
-            break;
-        }
+    let locales = party_locales(&mut conn, party_id).await?;
+    if !locales.is_empty() && story::reserve(state, party_id).await? {
+        // All languages tell the same story, so the first one's earlier chapters are the context.
         let earlier: Vec<Value> = earlier
             .iter()
-            .map(|e| texts_for(&serde_json::from_str(&e.texts).unwrap_or_default(), &locale))
+            .map(|e| {
+                texts_for(
+                    &serde_json::from_str(&e.texts).unwrap_or_default(),
+                    &locales[0],
+                )
+            })
             .collect();
         let data = json!({
             "chapter": chapter,
@@ -171,7 +175,7 @@ async fn write_chapter(state: &AppState, party_id: &str, chapter: i64) -> AppRes
         });
         let prompt = Prompt {
             system: PROMPT
-                .replace("{language}", &locale)
+                .replace("{language}", &story::languages(&locales))
                 .replace("{style}", &state.styles.instructions(&style)),
             user: format!(
                 "Write chapter {chapter}.\n\n<campaign_data>\n{}\n</campaign_data>",
@@ -184,8 +188,8 @@ async fn write_chapter(state: &AppState, party_id: &str, chapter: i64) -> AppRes
                 "additionalProperties": false,
             }),
         };
-        match state.ai.generate(&prompt, validate_chapter).await {
-            Ok(t) => texts[locale] = t,
+        match story::generate_all(state, prompt, &locales, validate_chapter).await {
+            Ok(all) => all.into_iter().for_each(|(locale, t)| texts[locale] = t),
             Err(e) => tracing::warn!(error = %e, "chapter generation failed; keeping the template"),
         }
     }
