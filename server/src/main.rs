@@ -88,6 +88,7 @@ async fn run_command(
     let (code, expires_at) = auth::issue_reset_code(&mut conn, &user, None)
         .await
         .map_err(|e| format!("{e:?}"))?;
-    println!("Reset code for {username}: {code} (valid until {expires_at})");
+    // The operator named the user; repeating the name is not needed (and CodeQL flags it).
+    println!("Reset code: {code} (valid until {expires_at})");
     Ok(())
 }
