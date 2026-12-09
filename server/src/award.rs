@@ -6,7 +6,12 @@
 use serde_json::json;
 use sqlx::SqliteConnection;
 
-use crate::{activity, error::AppResult, game, new_id};
+use crate::{
+    activity,
+    error::AppResult,
+    features::{self, Feature},
+    game, new_id,
+};
 
 /// What a member gets for a quest (`quest_id`) or an errand (`None`).
 pub struct Award<'a> {
@@ -18,7 +23,7 @@ pub struct Award<'a> {
     pub gold: i64,
 }
 
-/// Adds the XP and gold, records the award and writes a level-up to the feed; returns whether
+/// Adds the XP and gold (none in a party without gold), records the award and writes a level-up to the feed; returns whether
 /// the member reached a new level.
 pub async fn give(
     conn: &mut SqliteConnection,
@@ -31,8 +36,12 @@ pub async fn give(
         quest_id,
         reason,
         xp,
-        gold,
+        mut gold,
     } = award;
+    // A party without gold earns none (ADR 0019).
+    if gold != 0 && !features::on(conn, party_id, Feature::Gold).await? {
+        gold = 0;
+    }
     let xp_before = sqlx::query_scalar!("SELECT xp FROM users WHERE id = ?", user_id)
         .fetch_one(&mut *conn)
         .await?;

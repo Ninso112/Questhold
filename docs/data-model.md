@@ -47,6 +47,7 @@ erDiagram
     party ||--o{ swap : "trades in"
     user ||--o{ inventory_item : owns
     user ||--o| pet : keeps
+    party ||--o{ party_feature_off : "turned off"
 
     party {
         text id PK
@@ -57,6 +58,10 @@ erDiagram
         text chronicle_when_empty "encourage | skip"
         text created_at
         text streak_day "last local day shields were checked"
+    }
+    party_feature_off {
+        text party_id PK,FK
+        text feature PK "gold | boss | curses | swaps | drops | pets | perks | duels | adventure | rooms | shopping | achievements | portraits | chronicle"
     }
     user {
         text id PK
@@ -304,6 +309,11 @@ erDiagram
   A party always keeps at least one admin; the last member leaving deletes it.
 - Level and title are not stored: they are derived from `xp` through the XP curve, so a curve change
   needs no migration.
+- Optional game systems are on unless the party has a row in `party_features_off` for them
+  ([ADR 0019](decisions/0019-feature-toggles.md)). Founding picks a profile (`simple`, `standard`,
+  `all`); admins change single systems later, and dependencies follow on write (turning `gold` off
+  also turns off `drops`, `pets`, `perks`, `duels` and `adventure`). Turning a system off deletes
+  nothing; its endpoints answer `feature_disabled` until it is back.
 - `server_admin` marks who may change server-wide settings (backups): whoever registered with the
   setup code, on older servers the oldest account ([ADR 0015](decisions/0015-self-updates-and-backups.md)).
 
@@ -315,7 +325,7 @@ manages the server. Everything is scoped to the caller's own party; another part
 | Who | May |
 |-----|-----|
 | member | create, edit and delete any open quest (also one assigned to someone else, including its difficulty), check steps (uncheck only their own), add and remove proof photos, claim, complete (an assigned quest only as its assignee), add and withdraw their own bounty, manage rooms, templates and the shopping list, redeem rewards, offer and answer swaps and duels, donate to buildings, react, tip and send thanks, manage their own profile, pet, talents, consumables, rest days and private link |
-| admin | everything a member may, plus: change the party's settings and narrative style, invite, change roles, remove members, issue reset codes (not for the server admin), create, edit and archive rewards, undo redemptions |
+| admin | everything a member may, plus: change the party's settings (including which game systems are on) and narrative style, invite, change roles, remove members, issue reset codes (not for the server admin), create, edit and archive rewards, undo redemptions |
 | server admin | the backup settings (`/admin/backup`); a reset code for them comes from `questhold-server reset-code` |
 
 ### Heroes

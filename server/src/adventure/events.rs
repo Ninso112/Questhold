@@ -70,7 +70,8 @@ pub async fn run_events(state: &AppState, now: Timestamp) -> AppResult<usize> {
            (SELECT 1 FROM events e WHERE e.party_id = p.id AND e.ends_at > ?)
            -- Someone opened the app in the last 30 days (tokens refresh every 15 minutes).
            AND EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id
-                       WHERE u.party_id = p.id AND r.created_at >= ?)",
+                       WHERE u.party_id = p.id AND r.created_at >= ?)
+           AND NOT EXISTS (SELECT 1 FROM party_features_off o WHERE o.party_id = p.id AND o.feature = 'adventure')",
         at,
         active_since
     )

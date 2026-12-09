@@ -9,8 +9,8 @@ use sqlx::SqliteConnection;
 
 use super::iso_week;
 use crate::{
-    AppState, activity, ai::Prompt, auth::AuthUser, error::AppResult, game, i18n, rewards::earn,
-    story, time,
+    AppState, activity, ai::Prompt, auth::AuthUser, error::AppResult, features::Feature, game,
+    i18n, rewards::earn, story, time,
 };
 
 const PROMPT: &str = include_str!("../../prompts/boss.v1.md");
@@ -92,11 +92,13 @@ async fn ensure_boss(db: &mut SqliteConnection, party_id: &str, ai: bool) -> App
 }
 
 /// Deals `amount` damage to this week's boss; returns the `boss_defeated` activity if it fell.
+/// Without `gold` the party plays without it, and the boss pays nothing.
 pub async fn damage(
     tx: &mut SqliteConnection,
     party_id: &str,
     actor: &str,
     amount: i64,
+    gold: bool,
 ) -> AppResult<Option<String>> {
     let week = ensure_boss(tx, party_id, false).await?;
     let Some(b) = sqlx::query!(
@@ -117,7 +119,11 @@ pub async fn damage(
     let members = sqlx::query_scalar!("SELECT id FROM users WHERE party_id = ?", party_id)
         .fetch_all(&mut *tx)
         .await?;
-    let reward = game::boss_reward(b.hp, members.len() as i64);
+    let reward = if gold {
+        game::boss_reward(b.hp, members.len() as i64)
+    } else {
+        0
+    };
     let now = time::now_str();
     sqlx::query!(
         "UPDATE bosses SET defeated_at = ?, reward = ? WHERE party_id = ? AND week = ?",
@@ -161,7 +167,7 @@ pub fn texts_for(texts: &Value, locale: &str) -> Value {
 
 /// `GET /party/boss`: this week's boss and how last week's fight ended.
 pub async fn boss(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Boss)?;
     let mut conn = state.db.acquire().await?;
     let week = ensure_boss(&mut conn, party_id, state.ai.enabled()).await?;
     let locale = sqlx::query_scalar!("SELECT locale FROM users WHERE id = ?", user.id)

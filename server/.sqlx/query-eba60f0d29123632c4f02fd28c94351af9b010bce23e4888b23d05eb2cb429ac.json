@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO party_features_off (party_id, feature) VALUES (?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "eba60f0d29123632c4f02fd28c94351af9b010bce23e4888b23d05eb2cb429ac"
+}

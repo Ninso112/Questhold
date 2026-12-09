@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, party_id, party_role FROM users WHERE id = ?",
+  "query": "SELECT id, party_id, party_role,\n                    (SELECT group_concat(feature) FROM party_features_off o WHERE o.party_id = u.party_id) AS off\n             FROM users u WHERE id = ?",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,12 @@
             "name": "party_role"
           }
         }
+      },
+      {
+        "name": "off",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -43,8 +49,9 @@
     "nullable": [
       false,
       true,
+      true,
       true
     ]
   },
-  "hash": "3d1700a4d9b6cfd86fe3350f1f43eb5dcfd8e414e450dbc062ed60bc8c7190f6"
+  "hash": "7e1679c99c183bd504731a891f874ed47c6cfed7e2298fb745dd3ebba0be6aaf"
 }

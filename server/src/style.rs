@@ -25,6 +25,7 @@ use crate::{
     auth::AuthUser,
     config::StyleConfig,
     error::{AppError, AppResult, Json, OptionalJson},
+    features::Feature,
     game::Difficulty,
     i18n, new_id,
     story::{self, Chore, Source},
@@ -379,6 +380,7 @@ async fn preview_chronicle(
     user: AuthUser,
     OptionalJson(req): OptionalJson<PreviewRequest>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Chronicle)?;
     let party_id = user.admin_party()?;
     let style = match req.style {
         Some(input) => state.styles.check(input)?,

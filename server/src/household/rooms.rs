@@ -17,6 +17,7 @@ use crate::{
     AppState,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
+    features::Feature,
     new_id, time,
 };
 
@@ -74,7 +75,7 @@ pub(super) async fn list_rooms(
     State(state): State<AppState>,
     user: AuthUser,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Rooms)?;
     let mut conn = state.db.acquire().await?;
     Ok(axum::Json(
         json!({ "items": rooms(&mut conn, party_id, None).await? }),
@@ -90,7 +91,7 @@ pub(super) async fn create_room(
     user: AuthUser,
     Json(req): Json<RoomInput>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Rooms)?;
     let (name, emoji) = room_input(&req)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let count = sqlx::query_scalar!(
@@ -124,7 +125,7 @@ pub(super) async fn update_room(
     Path(id): Path<String>,
     Json(req): Json<RoomInput>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Rooms)?;
     let (name, emoji) = room_input(&req)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let done = sqlx::query!(
@@ -149,7 +150,7 @@ pub(super) async fn delete_room(
     user: AuthUser,
     Path(id): Path<String>,
 ) -> AppResult<StatusCode> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Rooms)?;
     let done = sqlx::query!(
         "DELETE FROM rooms WHERE id = ? AND party_id = ?",
         id,

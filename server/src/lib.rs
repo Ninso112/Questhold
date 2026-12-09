@@ -15,6 +15,7 @@ pub mod cleanup;
 pub mod clients;
 pub mod config;
 pub mod error;
+pub mod features;
 pub mod game;
 pub mod hero;
 pub mod household;

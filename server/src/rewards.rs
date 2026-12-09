@@ -17,6 +17,7 @@ use crate::{
     AppState, activity,
     auth::AuthUser,
     error::{AppError, AppResult, Json, Query},
+    features::Feature,
     game, new_id,
     paging::{check_limit, page},
     push, time,
@@ -102,7 +103,7 @@ pub async fn list(
     user: AuthUser,
     Query(q): Query<ListQuery>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Gold)?;
     let items: Vec<Value> = sqlx::query!(
         "SELECT id, title, description, cost, min_level, created_by, created_at, archived_at
          FROM rewards WHERE party_id = ? AND (archived_at IS NOT NULL) = ? ORDER BY cost, title",
@@ -167,6 +168,7 @@ pub async fn create(
     user: AuthUser,
     Json(req): Json<RewardInput>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Gold)?;
     let party_id = user.admin_party()?;
     let (title, description, cost, min_level) = req.check()?;
     let id = new_id();
@@ -196,6 +198,7 @@ pub async fn update(
     Path(reward_id): Path<String>,
     Json(req): Json<RewardInput>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Gold)?;
     let party_id = user.admin_party()?;
     let (title, description, cost, min_level) = req.check()?;
     let mut conn = state.db.acquire().await?;
@@ -224,6 +227,7 @@ pub async fn archive(
     user: AuthUser,
     Path(reward_id): Path<String>,
 ) -> AppResult<StatusCode> {
+    user.features.require(Feature::Gold)?;
     let party_id = user.admin_party()?;
     let now = time::now_str();
     let done = sqlx::query!(
@@ -258,7 +262,7 @@ pub async fn redeem(
     user: AuthUser,
     Path(reward_id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Gold)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let r = sqlx::query!(
         "SELECT title, cost, min_level, archived_at FROM rewards WHERE id = ? AND party_id = ?",
@@ -337,7 +341,7 @@ pub async fn redemptions(
     user: AuthUser,
     Query(q): Query<PageQuery>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Gold)?;
     let limit = check_limit(q.limit)?;
     let fetch = limit + 1;
     let before = q.cursor.unwrap_or_else(|| "~".into());
@@ -364,6 +368,7 @@ pub async fn undo(
     user: AuthUser,
     Path(redemption_id): Path<String>,
 ) -> AppResult<StatusCode> {
+    user.features.require(Feature::Gold)?;
     let party_id = user.admin_party()?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let r = sqlx::query!(
@@ -426,7 +431,7 @@ pub async fn add_bounty(
     Path(quest_id): Path<String>,
     Json(req): Json<BountyInput>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Gold)?;
     if !(1..=10_000).contains(&req.amount) {
         return Err(AppError::invalid("amount", "out_of_range"));
     }
@@ -453,7 +458,7 @@ pub async fn withdraw_bounty(
     user: AuthUser,
     Path(quest_id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Gold)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     open_quest_in_party(&mut tx, party_id, &quest_id).await?;
     if let Some(amount) = sqlx::query_scalar!(

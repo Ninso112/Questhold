@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT SUM(damage) AS \"n!: i64\" FROM bosses",
+  "describe": {
+    "columns": [
+      {
+        "name": "n!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "e96f8523204b60b418a9742d1a061a44ca1ddd06cf1b87824113c706d6f4c542"
+}

@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, party_id, challenger_id, opponent_id, stake, starts_at AS \"starts_at!\", ends_at AS \"ends_at!\"\n           FROM duels WHERE status = 'running' AND ends_at <= ?",
+  "query": "SELECT id, party_id, challenger_id, opponent_id, stake, starts_at AS \"starts_at!\", ends_at AS \"ends_at!\"\n           FROM duels d WHERE status = 'running' AND ends_at <= ?\n             -- Duels wait while the party plays without them (ADR 0019).\n             AND NOT EXISTS (SELECT 1 FROM party_features_off o WHERE o.party_id = d.party_id AND o.feature = 'duels')",
   "describe": {
     "columns": [
       {
@@ -94,5 +94,5 @@
       true
     ]
   },
-  "hash": "540d395f34ccdc5348bd7a435a91adbae3c320d7d904fbe75065a50b12d84e68"
+  "hash": "449112b8bc32e98a60233d085cbb25e30546d6334641a086b433dad75407c65f"
 }

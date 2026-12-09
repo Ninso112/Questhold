@@ -5,6 +5,7 @@
 validation_failed = Some fields are invalid.
 unauthorized = Please sign in again.
 forbidden = Only party admins can do this.
+feature_disabled = Your party has turned this off. Admins can turn it on in the party settings.
 not_found = Not found.
 no_party = Create or join a party first.
 rate_limited = Too many attempts. Please wait a moment.

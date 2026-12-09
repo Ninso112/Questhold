@@ -16,6 +16,7 @@ use crate::{
     AppState, activity,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
+    features::Feature,
     new_id, push, time,
 };
 
@@ -87,7 +88,7 @@ async fn swap_json(db: &mut SqliteConnection, party_id: &str, id: &str) -> AppRe
 
 /// `GET /party/swaps`: open offers to or from the caller.
 pub async fn swaps(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Swaps)?;
     let items: Vec<Value> = sqlx::query_as!(
         SwapRow,
         r#"SELECT s.id, s.from_user, s.to_user, s.give_quest_id, s.take_quest_id, s.status, s.created_at,
@@ -111,7 +112,7 @@ pub async fn offer_swap(
     user: AuthUser,
     Json(req): Json<SwapOffer>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Swaps)?;
     if req.to_user_id == user.id {
         return Err(AppError::invalid("to_user_id", "self"));
     }
@@ -217,7 +218,7 @@ pub async fn accept_swap(
     user: AuthUser,
     Path(swap_id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Swaps)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let (from, to, give, take) = pending_swap(&mut tx, party_id, &swap_id, &user.id, false).await?;
     if !belongs_to(&mut tx, party_id, &give, &from).await?
@@ -253,7 +254,7 @@ pub async fn decline_swap(
     user: AuthUser,
     Path(swap_id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Swaps)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     pending_swap(&mut tx, party_id, &swap_id, &user.id, false).await?;
     close_swap(&mut tx, &swap_id, "declined").await?;
@@ -267,7 +268,7 @@ pub async fn withdraw_swap(
     user: AuthUser,
     Path(swap_id): Path<String>,
 ) -> AppResult<StatusCode> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Swaps)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     pending_swap(&mut tx, party_id, &swap_id, &user.id, true).await?;
     close_swap(&mut tx, &swap_id, "withdrawn").await?;

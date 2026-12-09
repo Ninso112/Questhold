@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT id, time_zone, chronicle_time, chronicle_when_empty FROM parties p\n         WHERE 1 = 1\n           -- Someone opened the app in the last 30 days (tokens refresh every 15 minutes).\n           AND EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id\n                       WHERE u.party_id = p.id AND r.created_at >= ?)",
+  "query": "SELECT id, time_zone, chronicle_time, chronicle_when_empty FROM parties p\n         WHERE NOT EXISTS (SELECT 1 FROM party_features_off o WHERE o.party_id = p.id AND o.feature = 'chronicle')\n           -- Someone opened the app in the last 30 days (tokens refresh every 15 minutes).\n           AND EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id\n                       WHERE u.party_id = p.id AND r.created_at >= ?)",
   "describe": {
     "columns": [
       {
@@ -58,5 +58,5 @@
       false
     ]
   },
-  "hash": "d73c25cc39d2a05021bca218b26717cc9429acd2a0cf004d6ec41dfe3e9980d6"
+  "hash": "b5b353a68f4b3be7953139628ecd3bee569423df50462aa4718d0a4c173acd80"
 }

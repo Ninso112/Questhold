@@ -21,6 +21,7 @@ use crate::{
     AppState, activity,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
+    features::Feature,
     game::{self, Difficulty},
     i18n, me,
     rewards::{earn, spend},
@@ -320,6 +321,7 @@ pub async fn buy(
     user: AuthUser,
     Path(key): Path<String>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Gold)?;
     let item = item(&key).ok_or_else(AppError::not_found)?;
     let price = item
         .price
@@ -358,6 +360,7 @@ pub async fn show(
     Path(key): Path<String>,
     Json(req): Json<Showcase>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Gold)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     if req.displayed {
         let shown = sqlx::query_scalar!(

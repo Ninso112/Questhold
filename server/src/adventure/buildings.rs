@@ -68,7 +68,7 @@ pub(super) async fn donate(
     Path(key): Path<String>,
     Json(req): Json<Donation>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Adventure)?;
     let max = game::BUILDINGS
         .iter()
         .find(|(k, _)| *k == key)

@@ -16,6 +16,7 @@ use crate::{
     AppState,
     auth::AuthUser,
     error::{AppError, AppResult, Query},
+    features::Feature,
     me, story, time,
 };
 
@@ -47,6 +48,7 @@ pub async fn upload(
     .await?
     .unwrap_or(0);
     let paint = state.ai.can_paint()
+        && user.features.on(Feature::Portraits)
         && painted_today < PORTRAITS_PER_DAY
         && match user.party_id.as_deref() {
             Some(party) => story::reserve(&state, party).await?,
