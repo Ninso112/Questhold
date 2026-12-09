@@ -307,6 +307,31 @@ pub async fn revoke_all_sessions(tx: &mut Transaction<'_, Sqlite>, user_id: &str
     Ok(())
 }
 
+/// Stores a one-time password-reset code for `user_id`, valid for a day; returns it and its expiry.
+pub async fn issue_reset_code(
+    conn: &mut sqlx::SqliteConnection,
+    user_id: &str,
+    created_by: Option<&str>,
+) -> AppResult<(String, String)> {
+    let code = random_code();
+    let code_hash = sha256_hex(&code);
+    let id = new_id();
+    let now = time::now_str();
+    let expires_at = time::in_from_now(SignedDuration::from_hours(24));
+    sqlx::query!(
+        "INSERT INTO password_resets (id, user_id, code_hash, created_by, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        id,
+        user_id,
+        code_hash,
+        created_by,
+        expires_at,
+        now
+    )
+    .execute(conn)
+    .await?;
+    Ok((code, expires_at))
+}
+
 // ---------- invites ----------
 
 /// Uses one slot of a valid invite and returns its party id.

@@ -26,6 +26,9 @@ async fn run() -> Result<(), String> {
     let db = connect(&config.database_url)
         .await
         .map_err(|e| format!("database: {e}"))?;
+    if let Some(command) = std::env::args().nth(1) {
+        return run_command(&db, &command, std::env::args().nth(2)).await;
+    }
 
     let users: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
         .fetch_one(&db)
@@ -60,4 +63,31 @@ async fn run() -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())
+}
+
+/// `questhold-server reset-code <username>`: prints a password-reset code, for example for the
+/// server admin, whom party admins cannot reset.
+async fn run_command(
+    db: &sqlx::SqlitePool,
+    command: &str,
+    arg: Option<String>,
+) -> Result<(), String> {
+    let (Some(username), "reset-code") = (arg, command) else {
+        return Err(format!(
+            "unknown command `{command}`; usage: questhold-server [reset-code <username>]"
+        ));
+    };
+    let mut conn = db.acquire().await.map_err(|e| e.to_string())?;
+    let user: Option<String> =
+        sqlx::query_scalar("SELECT id FROM users WHERE lower(username) = lower(?)")
+            .bind(&username)
+            .fetch_optional(&mut *conn)
+            .await
+            .map_err(|e| e.to_string())?;
+    let user = user.ok_or_else(|| format!("no user named `{username}`"))?;
+    let (code, expires_at) = auth::issue_reset_code(&mut conn, &user, None)
+        .await
+        .map_err(|e| format!("{e:?}"))?;
+    println!("Reset code for {username}: {code} (valid until {expires_at})");
+    Ok(())
 }

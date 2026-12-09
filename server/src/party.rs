@@ -459,22 +459,20 @@ async fn create_password_reset(
     let party_id = user.admin_party()?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     member_role(&mut tx, party_id, &target).await?;
-    let code = auth::random_code();
-    let code_hash = auth::sha256_hex(&code);
-    let id = new_id();
-    let now = time::now_str();
-    let expires_at = time::in_from_now(SignedDuration::from_hours(24));
-    sqlx::query!(
-        "INSERT INTO password_resets (id, user_id, code_hash, created_by, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        id,
-        target,
-        code_hash,
-        user.id,
-        expires_at,
-        now
+    // A reset code would hand the server's backup settings to a party admin (audit SEC1).
+    let server_admin = sqlx::query_scalar!(
+        r#"SELECT server_admin AS "a: bool" FROM users WHERE id = ?"#,
+        target
     )
-    .execute(&mut *tx)
+    .fetch_one(&mut *tx)
     .await?;
+    if server_admin && target != user.id {
+        return Err(AppError::new(
+            StatusCode::FORBIDDEN,
+            "server_admin_protected",
+        ));
+    }
+    let (code, expires_at) = auth::issue_reset_code(&mut tx, &target, Some(&user.id)).await?;
     tx.commit().await?;
     Ok((
         StatusCode::CREATED,

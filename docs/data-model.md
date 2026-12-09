@@ -299,7 +299,8 @@ erDiagram
 - `username` is required and unique (compared case-insensitively). `email` is optional; if set, it is
   unique too and can be used to sign in. The server sends no email.
 - The creator of a party is its first `admin`. Admins invite, remove members, change roles and issue
-  password-reset codes. A party always keeps at least one admin; the last member leaving deletes it.
+  password-reset codes (not for the server admin, whose code comes from `questhold-server reset-code`).
+  A party always keeps at least one admin; the last member leaving deletes it.
 - Level and title are not stored: they are derived from `xp` through the XP curve, so a curve change
   needs no migration.
 - `server_admin` marks who may change server-wide settings (backups): whoever registered with the

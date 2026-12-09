@@ -1043,7 +1043,9 @@ paths:
       tags: [party]
       operationId: createPasswordReset
       summary: Issue a one-time password reset code (admin)
-      description: The code is shown once; hand it to the member in person. Valid for 24 hours.
+      description: >-
+        The code is shown once; hand it to the member in person. Valid for 24 hours. Refused with
+        `server_admin_protected` for the server admin, who gets a code with `questhold-server reset-code`.
       responses:
         "201":
           description: Reset code
