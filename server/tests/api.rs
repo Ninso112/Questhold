@@ -70,6 +70,7 @@ impl Api {
             fcm_credentials: None,
         };
         let mut state = AppState::new(db, config).unwrap();
+        state.item_drops = false;
         if let Some(mock) = mock {
             state.ai = Arc::new(Ai::mock(ai, mock));
         }

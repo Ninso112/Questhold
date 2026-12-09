@@ -941,7 +941,9 @@ async fn complete_quest(
     }
     let defeated = crate::play::damage(&mut tx, party_id, &user.id, total).await?;
     let difficulty = Difficulty::parse(&q.difficulty).unwrap_or(Difficulty::Medium);
-    crate::items::roll_drop(&mut tx, party_id, &user.id, difficulty, cursed).await?;
+    if state.item_drops {
+        crate::items::roll_drop(&mut tx, party_id, &user.id, difficulty, cursed).await?;
+    }
     let completion = completion_json(&mut tx, &quest_id).await?;
     tx.commit().await?;
     if let Some(activity) = defeated {

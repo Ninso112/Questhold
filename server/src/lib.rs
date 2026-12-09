@@ -57,6 +57,8 @@ pub struct AppState {
     pub push: Option<Arc<dyn push::PushSender>>,
     /// Keys of background jobs in progress (e.g. a hero description), so they run once.
     pub busy: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+    /// Random item drops on completion; tests turn them off to stay deterministic.
+    pub item_drops: bool,
 }
 
 impl AppState {
@@ -84,6 +86,7 @@ impl AppState {
             config: Arc::new(config),
             limiter: Arc::default(),
             busy: Arc::default(),
+            item_drops: true,
         })
     }
 }
