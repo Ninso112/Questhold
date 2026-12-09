@@ -5,6 +5,7 @@ package app.questhold.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,9 +60,11 @@ import app.questhold.ui.hero.PartyPlaySection
 import app.questhold.ui.main.AdventureKey
 import app.questhold.ui.main.BackupKey
 import app.questhold.ui.main.HeroKey
+import app.questhold.ui.main.LinkKey
 import app.questhold.ui.main.PerksKey
 import app.questhold.ui.main.RewardsKey
 import app.questhold.ui.main.ShopKey
+import app.questhold.ui.main.StatsKey
 import app.questhold.ui.main.StyleKey
 import app.questhold.ui.main.SwapsKey
 import app.questhold.update.UpdateSection
@@ -229,6 +232,13 @@ fun ProfileTab(
                 HorizontalDivider()
                 ChronicleSettingsForm(current.chronicle, status.busy, viewModel::setChronicle)
                 OutlinedButton(onClick = { open(StyleKey) }) { Text(stringResource(R.string.style_title)) }
+            }
+        }
+        if (character.partyId != null) {
+            HorizontalDivider()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { open(StatsKey) }) { Text(stringResource(R.string.stats_title)) }
+                OutlinedButton(onClick = { open(LinkKey) }) { Text(stringResource(R.string.link_title)) }
             }
         }
         HorizontalDivider()

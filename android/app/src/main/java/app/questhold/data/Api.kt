@@ -423,6 +423,20 @@ interface Api {
         @Body body: ThanksInput,
     ): Activity
 
+    @GET("api/v1/party/stats/monthly")
+    suspend fun monthlyStats(
+        @Query("months") months: Int,
+    ): MonthlyStats
+
+    @GET("api/v1/me/link")
+    suspend fun linkState(): LinkState
+
+    @POST("api/v1/me/link")
+    suspend fun createLink(): Link
+
+    @DELETE("api/v1/me/link")
+    suspend fun deleteLink()
+
     @GET("api/v1/admin/backup")
     suspend fun backup(): Backup
 

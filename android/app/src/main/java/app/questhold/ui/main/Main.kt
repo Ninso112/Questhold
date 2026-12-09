@@ -52,12 +52,14 @@ import app.questhold.ui.hero.ShopScreen
 import app.questhold.ui.hero.SwapsScreen
 import app.questhold.ui.home.HouseholdTab
 import app.questhold.ui.profile.BackupScreen
+import app.questhold.ui.profile.LinkScreen
 import app.questhold.ui.profile.ProfileTab
 import app.questhold.ui.profile.StyleScreen
 import app.questhold.ui.quests.EditQuestScreen
 import app.questhold.ui.quests.Prefill
 import app.questhold.ui.quests.QuestDetailScreen
 import app.questhold.ui.quests.QuestLogTab
+import app.questhold.ui.stats.StatsScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -134,6 +136,12 @@ data object AdventureKey : NavKey
 data object PerksKey : NavKey
 
 @Serializable
+data object StatsKey : NavKey
+
+@Serializable
+data object LinkKey : NavKey
+
+@Serializable
 data object BackupKey : NavKey
 
 /** Signed in: party setup until the user has a party, then the tabs and their detail screens. */
@@ -189,6 +197,8 @@ private fun PartyNavigation(me: Me) {
                 entry<SwapsKey> { SwapsScreen(onBack = back) }
                 entry<AdventureKey> { AdventureScreen(onBack = back) }
                 entry<PerksKey> { PerksScreen(onBack = back) }
+                entry<StatsKey> { StatsScreen(onBack = back) }
+                entry<LinkKey> { LinkScreen(onBack = back) }
                 entry<BackupKey> { BackupScreen(onBack = back) }
             },
     )

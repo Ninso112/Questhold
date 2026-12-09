@@ -59,6 +59,7 @@ import app.questhold.data.QuestRepository
 import app.questhold.data.StepCheck
 import app.questhold.ui.BusyButton
 import app.questhold.ui.ErrorText
+import app.questhold.ui.ReadAloud
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
 import app.questhold.ui.adventure.eventName
@@ -240,7 +241,10 @@ private fun QuestBody(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     when {
-        quest.story != null -> Text(quest.story.text, style = MaterialTheme.typography.bodyLarge)
+        quest.story != null -> {
+            Text(quest.story.text, style = MaterialTheme.typography.bodyLarge)
+            ReadAloud(quest.story.text)
+        }
         quest.storyStatus == "pending" -> Text(stringResource(R.string.quest_story_pending))
     }
     quest.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

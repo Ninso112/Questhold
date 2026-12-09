@@ -788,6 +788,39 @@ data class DuelChallenge(
 )
 
 @Serializable
+data class MonthlyStats(
+    val months: List<MonthStats>,
+)
+
+@Serializable
+data class MonthStats(
+    val month: String,
+    val members: List<MonthMember>,
+    val categories: Map<String, Int> = emptyMap(),
+)
+
+@Serializable
+data class MonthMember(
+    @SerialName("user_id") val userId: String,
+    val xp: Int,
+    @SerialName("quests_completed") val questsCompleted: Int,
+)
+
+@Serializable
+data class LinkState(
+    val active: Boolean,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class Link(
+    val token: String,
+    @SerialName("calendar_path") val calendarPath: String,
+    @SerialName("board_path") val boardPath: String,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
 data class Donation(
     val amount: Int,
 )

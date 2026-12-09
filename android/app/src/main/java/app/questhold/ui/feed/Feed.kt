@@ -44,6 +44,7 @@ import app.questhold.data.ReactionInput
 import app.questhold.data.ThanksInput
 import app.questhold.data.outcome
 import app.questhold.ui.ErrorText
+import app.questhold.ui.ReadAloud
 import app.questhold.ui.UiError
 import app.questhold.ui.error
 import app.questhold.ui.formatDay
@@ -314,6 +315,7 @@ fun ChronicleTab(viewModel: FeedViewModel = hiltViewModel()) {
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(chronicle.text, style = MaterialTheme.typography.bodyLarge)
+                ReadAloud(chronicle.text)
             }
         }
     }

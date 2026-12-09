@@ -617,4 +617,38 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="widget_title">Next quests</string>
+    <string name="widget_empty">Nothing open for you. Well done!</string>
+    <string name="widget_signed_out">Open Questhold to sign in.</string>
+    <string name="widget_done">✓</string>
+    <string name="widget_complete">Complete %1$s</string>
+    <string name="widget_description">Your next quests, with a button to complete them</string>
+    <string name="read_aloud">🔊 Read aloud</string>
+    <string name="read_aloud_stop">⏹ Stop reading</string>
+    <string name="link_title">Calendar &amp; kitchen board</string>
+    <string name="link_hint">A private link shows your party\'s due quests in any calendar app and as a board for a tablet in the kitchen, without signing in.</string>
+    <string name="link_warning">Anyone with the link can see your party\'s open quests and shopping list. Renew it to make the old one stop working.</string>
+    <string name="link_calendar">Calendar subscription</string>
+    <string name="link_board">Kitchen board</string>
+    <string name="link_active">Your link is on. It is only shown when it is made: renew it to see a new one.</string>
+    <string name="link_create">Create link</string>
+    <string name="link_renew">Renew link</string>
+    <string name="link_delete">Switch link off</string>
+    <string name="link_share">Share</string>
+    <string name="stats_title">Statistics</string>
+    <string name="stats_months" tools:ignore="PluralsCandidate">%1$d months</string>
+    <string name="stats_xp">XP per month</string>
+    <string name="stats_member" tools:ignore="PluralsCandidate">%1$s: %2$d XP · %3$d quests</string>
+    <string name="stats_categories">Quests by kind</string>
+    <string name="stats_category">%1$s: %2$d</string>
+    <string name="stats_nothing">No quests completed in this time.</string>
+    <string name="category_kitchen">Kitchen</string>
+    <string name="category_cleaning">Cleaning</string>
+    <string name="category_laundry">Laundry</string>
+    <string name="category_garden">Garden</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_repairs">Repairs</string>
+    <string name="category_care">Care</string>
+    <string name="category_paperwork">Paperwork</string>
+    <string name="category_other">Other</string>
 </resources>
