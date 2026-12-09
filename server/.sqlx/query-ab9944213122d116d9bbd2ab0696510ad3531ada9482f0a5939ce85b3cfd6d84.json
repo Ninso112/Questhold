@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO links (user_id, party_id, token_hash, created_at) VALUES (?1, ?2, ?3, ?4)\n         ON CONFLICT (user_id) DO UPDATE SET party_id = ?2, token_hash = ?3, created_at = ?4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "ab9944213122d116d9bbd2ab0696510ad3531ada9482f0a5939ce85b3cfd6d84"
+}

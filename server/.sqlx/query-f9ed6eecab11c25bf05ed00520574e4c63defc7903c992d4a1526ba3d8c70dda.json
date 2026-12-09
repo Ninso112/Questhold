@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.title, q.due_date AS \"due_date!\", u.display_name AS \"assignee?\"\n           FROM quests q LEFT JOIN users u ON u.id = q.assignee_id\n           WHERE q.party_id = ? AND q.status = 'open' AND q.due_date IS NOT NULL AND q.due_date <= ?\n           ORDER BY q.due_date, q.due_time, q.id LIMIT 30",
+  "describe": {
+    "columns": [
+      {
+        "name": "title",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "due_date!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "due_date"
+          }
+        }
+      },
+      {
+        "name": "assignee?",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "f9ed6eecab11c25bf05ed00520574e4c63defc7903c992d4a1526ba3d8c70dda"
+}

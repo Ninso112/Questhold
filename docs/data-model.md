@@ -399,6 +399,13 @@ erDiagram
 - A running duel holds both stakes; the scheduler settles it once (`status = 'ended'`).
 - `reactions.tip` is the total a member gave the actor of that entry (at most 100).
 
+### Private links
+
+- A member has at most one link (`links`, keyed by the member); only the SHA-256 of its token is
+  stored, so the link is shown once, at creation ([ADR 0018](decisions/0018-clients.md)).
+- A link opens the iCalendar subscription and the kitchen board of the party it was made in, and
+  only while its member still belongs to that party.
+
 ### Backups
 
 - One `backup_settings` row. A daily copy (`VACUUM INTO`) goes to `auto-backups/` next to the

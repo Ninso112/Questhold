@@ -1296,6 +1296,89 @@ async fn adventure_perks_duels_and_praise() {
     assert_eq!(feed["items"][0]["reactions"], json!([]));
 }
 
+#[tokio::test]
+async fn private_link_calendar_board_and_monthly_stats() {
+    let api = Api::new().await;
+    let ((alice, _), (bob, bob_id)) = api.party_of_two().await;
+    let (_, state) = api.get("/api/v1/me/link", &alice).await;
+    assert_eq!(state["active"], false);
+
+    let today = jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+        .date();
+    let yesterday = today.yesterday().unwrap().to_string();
+    api.quest(&alice, json!({ "title": "Water <the> plants, now", "difficulty": "easy", "due_date": yesterday, "assignee_id": bob_id }))
+        .await;
+    api.quest(&alice, json!({ "title": "Dentist", "difficulty": "easy", "due_date": "2099-03-04", "due_time": "09:30" }))
+        .await;
+    let done = api
+        .quest(
+            &alice,
+            json!({ "title": "Done already", "difficulty": "easy", "due_date": yesterday }),
+        )
+        .await;
+    api.complete(&alice, &done, json!({})).await;
+    api.post(
+        "/api/v1/party/shopping",
+        Some(&bob),
+        json!({ "name": "Milk & honey" }),
+    )
+    .await;
+
+    let (status, link) = api.post("/api/v1/me/link", Some(&alice), json!({})).await;
+    assert_eq!(status, StatusCode::CREATED, "{link}");
+    let calendar = link["calendar_path"].as_str().unwrap().to_owned();
+    let board = link["board_path"].as_str().unwrap().to_owned();
+    let (_, state) = api.get("/api/v1/me/link", &alice).await;
+    assert_eq!(state["active"], true);
+
+    let (status, kind, ics) = api.page(&calendar).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(kind.starts_with("text/calendar"), "{kind}");
+    assert_eq!(ics.matches("BEGIN:VEVENT").count(), 2, "{ics}");
+    assert!(ics.contains("SUMMARY:Water <the> plants\\, now"), "{ics}");
+    assert!(
+        ics.contains(&format!(
+            "DTSTART;VALUE=DATE:{}",
+            yesterday.replace('-', "")
+        )),
+        "{ics}"
+    );
+    assert!(!ics.contains("Done already"));
+
+    let (status, kind, html) = api.page(&board).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(kind.starts_with("text/html"), "{kind}");
+    assert!(html.contains("Water &lt;the&gt; plants, now"), "{html}");
+    assert!(html.contains("class=\"late\""));
+    assert!(html.contains("Milk &amp; honey"));
+    assert!(!html.contains("Dentist"), "not due yet");
+
+    // A new link replaces the old one; switching it off ends both views.
+    let (_, renewed) = api.post("/api/v1/me/link", Some(&alice), json!({})).await;
+    assert_eq!(api.page(&calendar).await.0, StatusCode::NOT_FOUND);
+    let board = renewed["board_path"].as_str().unwrap().to_owned();
+    assert_eq!(api.page(&board).await.0, StatusCode::OK);
+    let (status, _) = api
+        .call(Method::DELETE, "/api/v1/me/link", Some(&alice), None)
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(api.page(&board).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(api.page("/calendar/nothing").await.0, StatusCode::NOT_FOUND);
+
+    let (status, stats) = api.get("/api/v1/party/stats/monthly?months=3", &bob).await;
+    assert_eq!(status, StatusCode::OK, "{stats}");
+    let months = stats["months"].as_array().unwrap();
+    assert_eq!(months.len(), 3);
+    let now = &months[2];
+    assert_eq!(now["month"], today.strftime("%Y-%m").to_string());
+    assert_eq!(now["members"][0]["quests_completed"], 1);
+    assert_eq!(now["members"][1]["xp"], 0);
+    assert_eq!(now["categories"]["other"], 1, "{now}");
+    let (status, _) = api.get("/api/v1/party/stats/monthly?months=25", &bob).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
 /// A WebDAV folder in memory: PUT stores, PROPFIND lists, DELETE removes.
 async fn webdav() -> (String, Arc<Mutex<Vec<String>>>) {
     use axum::extract::{Path, State};
@@ -2107,6 +2190,22 @@ impl Api {
             status,
             serde_json::from_slice(&bytes).unwrap_or(Value::Null),
         )
+    }
+
+    /// A page outside the API, without login: status, content type and text.
+    async fn page(&self, uri: &str) -> (StatusCode, String, String) {
+        let mut req = Request::builder().uri(uri).body(Body::empty()).unwrap();
+        req.extensions_mut()
+            .insert(ConnectInfo(SocketAddr::from(([10, 0, 0, 1], 1234))));
+        let res = self.app.clone().oneshot(req).await.unwrap();
+        let status = res.status();
+        let kind = res
+            .headers()
+            .get("content-type")
+            .map(|v| v.to_str().unwrap().to_owned())
+            .unwrap_or_default();
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        (status, kind, String::from_utf8_lossy(&bytes).into_owned())
     }
 
     async fn complete(&self, token: &str, quest: &Value, body: Value) -> Value {

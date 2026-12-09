@@ -1,0 +1,47 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT substr(a.created_at, 1, 7) AS \"month!: String\", a.user_id AS \"user_id!\",\n                  SUM(a.amount) AS \"xp!: i64\", SUM(a.reason = 'completed') AS \"completed!: i64\"\n           FROM xp_awards a JOIN quests q ON q.id = a.quest_id\n           WHERE q.party_id = ? AND a.created_at >= ? GROUP BY 1, 2",
+  "describe": {
+    "columns": [
+      {
+        "name": "month!: String",
+        "ordinal": 0,
+        "type_info": "Null",
+        "origin": "Expression"
+      },
+      {
+        "name": "user_id!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "xp_awards",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "xp!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "completed!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e5aef1470d6d9403c6f347307cd06100dc98f81df5e576b6856cf211afd4c262"
+}

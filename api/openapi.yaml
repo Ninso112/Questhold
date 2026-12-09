@@ -69,6 +69,48 @@ paths:
                 type: string
                 const: ok
 
+  /calendar/{token}.ics:
+    get:
+      tags: [system]
+      operationId: getCalendar
+      summary: The party's open quests with a due date, as an iCalendar subscription (ADR 0018)
+      description: Read-only, opened with a member's private link instead of a login.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The calendar
+          content:
+            text/calendar:
+              schema: { type: string }
+        "404":
+          description: Unknown or switched-off link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /board/{token}:
+    get:
+      tags: [system]
+      operationId: getBoard
+      summary: A read-only kitchen board of the party, reloading every minute (ADR 0018)
+      description: Quests due today or overdue, the boss, the shopping list and the current event.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The board
+          content:
+            text/html:
+              schema: { type: string }
+        "404":
+          description: Unknown or switched-off link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /api/v1/meta:
     get:
       tags: [system]
@@ -701,6 +743,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PartyStats" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/stats/monthly:
+    get:
+      tags: [heroes]
+      operationId: getMonthlyStats
+      summary: XP and completed quests per member and month, quests per category (ADR 0018)
+      parameters:
+        - name: months
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 24, default: 12 }
+      responses:
+        "200":
+          description: One entry per month, oldest first, the current month last
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonthlyStats" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NoParty" }
@@ -1806,6 +1867,39 @@ paths:
         "204": { description: Removed }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/link:
+    get:
+      tags: [me]
+      operationId: getLink
+      summary: Whether the member has a private calendar and board link
+      responses:
+        "200":
+          description: The link's state; the link itself is only shown at creation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkState" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [me]
+      operationId: createLink
+      summary: Create a private link for the calendar and the board; replaces an earlier one
+      responses:
+        "201":
+          description: The new link, shown this once
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Link" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    delete:
+      tags: [me]
+      operationId: deleteLink
+      summary: Switch the private link off
+      responses:
+        "204": { description: Switched off }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /api/v1/me/rest:
     put:
@@ -3754,6 +3848,45 @@ components:
               xp: { type: integer }
               quests_completed: { type: integer }
               quests_helped: { type: integer }
+    MonthlyStats:
+      type: object
+      required: [months]
+      properties:
+        months:
+          type: array
+          items:
+            type: object
+            required: [month, members, categories]
+            properties:
+              month: { type: string, examples: ["2026-12"] }
+              members:
+                type: array
+                description: Every current member, in joining order
+                items:
+                  type: object
+                  required: [user_id, xp, quests_completed]
+                  properties:
+                    user_id: { $ref: "#/components/schemas/Id" }
+                    xp: { type: integer }
+                    quests_completed: { type: integer }
+              categories:
+                type: object
+                description: Completed quests per category (`other` for quests without one)
+                additionalProperties: { type: integer }
+    LinkState:
+      type: object
+      required: [active, created_at]
+      properties:
+        active: { type: boolean }
+        created_at: { type: [string, "null"], format: date-time }
+    Link:
+      type: object
+      required: [token, calendar_path, board_path, created_at]
+      properties:
+        token: { type: string }
+        calendar_path: { type: string, examples: ["/calendar/abc.ics"] }
+        board_path: { type: string, examples: ["/board/abc"] }
+        created_at: { type: string, format: date-time }
     Boss:
       type: object
       required: [week, name, description, defeat_text, texts_pending, hp, damage, defeated_at, reward, previous]

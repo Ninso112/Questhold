@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   combo bonus for quests in a row.
 - Praise: reactions with a gold tip on feed entries, and thank-you cards.
 - Achievements tell a short story once earned.
+- A private link per member: an iCalendar subscription of due quests and a read-only kitchen
+  board for a tablet.
+- Monthly statistics per member and category.
 
 ## [0.1.1] - 2026-12-09
 

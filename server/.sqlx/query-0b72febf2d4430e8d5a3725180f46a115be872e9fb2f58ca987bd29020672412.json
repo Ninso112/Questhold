@@ -1,0 +1,40 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT substr(c.completed_at, 1, 7) AS \"month!: String\", q.category, COUNT(*) AS \"n!: i64\"\n           FROM quest_completions c JOIN quests q ON q.id = c.quest_id\n           WHERE q.party_id = ? AND c.completed_at >= ? GROUP BY 1, 2",
+  "describe": {
+    "columns": [
+      {
+        "name": "month!: String",
+        "ordinal": 0,
+        "type_info": "Null",
+        "origin": "Expression"
+      },
+      {
+        "name": "category",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "name": "n!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "0b72febf2d4430e8d5a3725180f46a115be872e9fb2f58ca987bd29020672412"
+}

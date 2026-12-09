@@ -9,6 +9,7 @@ pub mod auth;
 pub mod avatar;
 pub mod backup;
 pub mod chronicle;
+pub mod clients;
 pub mod config;
 pub mod error;
 pub mod game;
@@ -158,14 +159,16 @@ pub fn app(state: AppState) -> Router {
             "/me",
             me::routes()
                 .merge(household::me_routes())
-                .merge(perks::routes()),
+                .merge(perks::routes())
+                .merge(clients::me_routes()),
         )
         .nest(
             "/party",
             party::routes()
                 .merge(household::party_routes())
                 .merge(adventure::routes())
-                .merge(social::party_routes()),
+                .merge(social::party_routes())
+                .merge(clients::party_routes()),
         )
         .nest("/quests", quests::routes().merge(household::quest_routes()))
         .nest("/feed", quests::feed_routes().merge(social::feed_routes()))
@@ -174,6 +177,7 @@ pub fn app(state: AppState) -> Router {
     Router::new()
         .route("/healthz", get(healthz))
         .nest("/api/v1", api)
+        .merge(clients::public_routes())
         .fallback(|| async { AppError::not_found() })
         .layer(middleware::from_fn(error::localize))
         .with_state(state)

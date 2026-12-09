@@ -22,3 +22,4 @@ format: Context, Decision, Consequences. Superseded ADRs stay and link to their 
 | [0015](0015-self-updates-and-backups.md) | Self-updates and backups | Accepted |
 | [0016](0016-household.md) | Household: templates, steps, photos, rest days, shopping, maintenance, rooms, dependencies, time windows | Accepted |
 | [0017](0017-adventure.md) | Adventure: perks, party goals, duels and praise | Accepted |
+| [0018](0018-clients.md) | Clients: widget, read aloud, calendar link, kitchen board and monthly statistics | Accepted |

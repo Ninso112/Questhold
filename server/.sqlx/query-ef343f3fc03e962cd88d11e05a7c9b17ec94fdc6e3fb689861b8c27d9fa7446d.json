@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT l.party_id AS \"party_id!\", u.locale FROM links l JOIN users u ON u.id = l.user_id\n           WHERE l.token_hash = ? AND u.party_id = l.party_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "party_id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "links",
+            "name": "party_id"
+          }
+        }
+      },
+      {
+        "name": "locale",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "locale"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ef343f3fc03e962cd88d11e05a7c9b17ec94fdc6e3fb689861b8c27d9fa7446d"
+}
