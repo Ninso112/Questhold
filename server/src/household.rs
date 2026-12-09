@@ -21,7 +21,6 @@ use sqlx::SqliteConnection;
 
 use crate::{
     AppState,
-    ai::image_type,
     auth::{self, AuthUser},
     error::{AppError, AppResult, Json},
     game, i18n, me, new_id, time,
@@ -461,19 +460,10 @@ async fn put_photo(
     body: Bytes,
 ) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
-    if body.len() > MAX_PHOTO {
-        return Err(AppError::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large"));
-    }
-    let declared = headers
-        .get(header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default();
-    let kind = image_type(&body)
-        .filter(|k| *k != "image/webp" && declared.starts_with(k))
-        .ok_or_else(|| AppError::invalid("image", "not_jpeg_or_png"))?;
+    let (kind, image) = crate::upload::picture(&headers, &body, MAX_PHOTO)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     open_quest_tz(&mut tx, party_id, &quest_id).await?;
-    let (now, image) = (time::now_str(), body.to_vec());
+    let now = time::now_str();
     sqlx::query!(
         "INSERT INTO quest_photos (quest_id, user_id, image, content_type, created_at) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (quest_id) DO UPDATE SET user_id = excluded.user_id, image = excluded.image,

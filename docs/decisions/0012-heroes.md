@@ -20,7 +20,8 @@ quests, swaps) follows in [ADR 0013](0013-party-play.md), classes, items and pet
   set, takes precedence over the emoji; without either the app shows initials.
 - **Picture upload.** The app crops a photo to a square, scales it to 512 px and uploads it as
   JPEG (`PUT /me/avatar`, at most 1 MB). The server stores it in the database (table `avatars`,
-  one row per user, a revision number for caching) and serves it only to members of the same
+  one row per user, a revision number for caching) without metadata (EXIF with the location, XMP,
+  comments) and serves it only to members of the same
   party (`GET /users/{id}/avatar`).
 - **Painted portrait when possible.** If an image model is configured
   (`QUESTHOLD_AI_IMAGE_MODEL`, OpenRouter's Images API on the OpenAI-compatible provider), the
