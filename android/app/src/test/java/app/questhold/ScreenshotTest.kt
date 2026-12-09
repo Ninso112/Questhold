@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.questhold.data.ServerStore
@@ -76,7 +77,10 @@ class ScreenshotTest {
     }
 
     @After
-    fun tearDown() = server.close()
+    fun tearDown() {
+        server.close()
+        SampleHousehold.features = ""
+    }
 
     @Test
     fun light() = screens("light")
@@ -111,6 +115,25 @@ class ScreenshotTest {
         }
     }
 
+    /** A party on the `simple` profile: no game systems beyond quests, XP and stories, and their switches. */
+    @Test
+    fun simple() {
+        SampleHousehold.features = SIMPLE
+
+        fun capture(name: String) {
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("../../docs/screenshots/$name-light.png")
+        }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTextExists("· Jonas") }
+        capture("simple-quests")
+        compose.onNodeWithText("Hero").performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTextExists("Game systems") }
+        capture("simple-hero")
+        compose.onNodeWithText("Game systems").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTextExists("Shopping") }
+        capture("features")
+    }
+
     private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.onAllNodesWithTextExists(text: String) =
         onAllNodes(
             androidx.compose.ui.test
@@ -119,6 +142,23 @@ class ScreenshotTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        val SIMPLE =
+            listOf(
+                "gold",
+                "boss",
+                "curses",
+                "swaps",
+                "drops",
+                "pets",
+                "perks",
+                "duels",
+                "adventure",
+                "rooms",
+                "shopping",
+                "achievements",
+                "portraits",
+                "chronicle",
+            ).joinToString(",", ""","features":{""", "}") { "\"$it\":false" }
     }
 }
 
@@ -130,11 +170,18 @@ private const val LENA = "u-lena"
 private object SampleHousehold : Dispatcher() {
     private val today = LocalDate.now()
 
+    /** Extra JSON for the party, e.g. its game systems; all on without it. */
+    var features = ""
+
     override fun dispatch(request: RecordedRequest): MockResponse {
         val url = request.url
         return when (url.encodedPath) {
             "/api/v1/meta" ->
-                json("""{"api_version":"1","min_app_version_code":1,"registration":"invite","setup_required":false}""")
+                json(
+                    """{"api_version":"1","min_app_version_code":1,"registration":"invite","setup_required":false,
+                    "unlocks":{"epithet_level":5,"quest_style_level":12,"free_shield_level":10},
+                    "prices":{"shield":150,"max_shields":3,"pet_food":30}}""",
+                )
             "/api/v1/me" ->
                 json(
                     member(MARA, "mara", "Mara", 7, "fox", "adventurer", 1_240, 1_100, 1_450, "admin", me = true),
@@ -145,7 +192,7 @@ private object SampleHousehold : Dispatcher() {
                     "chronicle":{"time":"21:00","when_empty":"short"},"members":[
                     ${member(MARA, "mara", "Mara", 7, "fox", "adventurer", 1_240, 1_100, 1_450, "admin")},
                     ${member(JONAS, "jonas", "Jonas", 5, "owl", "squire", 780, 700, 950, "member")},
-                    ${member(LENA, "lena", "Lena", 3, null, "apprentice", 310, 250, 450, "member")}]}""",
+                    ${member(LENA, "lena", "Lena", 3, null, "apprentice", 310, 250, 450, "member")}]$features}""",
                 )
             "/api/v1/quests" ->
                 json(
