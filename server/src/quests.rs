@@ -12,7 +12,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::{Sqlite, Transaction};
+use sqlx::{Sqlite, SqliteConnection, Transaction};
 
 use crate::{
     AppState, activity,
@@ -866,68 +866,145 @@ async fn complete_quest(
     household::check_completable(&mut tx, &quest_id).await?;
 
     let now = time::now_str();
+    let next = record_completion(&mut tx, &quest_id, &user.id, &now).await?;
+    let done = Completed {
+        party_id,
+        quest_id: &quest_id,
+        user_id: &user.id,
+        title: &q.title,
+        story_title: q.story_title.as_deref(),
+        cursed: q.cursed_at.is_some(),
+        difficulty: Difficulty::parse(&q.difficulty).unwrap_or(Difficulty::Medium),
+        streak: next.as_ref().map(|(streak, _)| *streak),
+        now: &now,
+    };
+    let awarded = give_awards(&mut tx, &done, q.xp_reward, &helpers).await?;
+    let effects = party_effects(&state, &mut tx, &done, &awarded).await?;
+    let mut completion = completion_json(&mut tx, &quest_id)
+        .await?
+        .unwrap_or_default();
+    if !awarded.boost.sources.is_empty() {
+        completion["bonuses"] = json!(awarded.boost.sources);
+    }
+    // The stored awards keep only XP; the completer's gold was computed apart.
+    for award in completion["awards"].as_array_mut().into_iter().flatten() {
+        if award["user_id"] == user.id.as_str() && award["reason"] == "completed" {
+            award["gold"] = json!(awarded.completer_gold);
+        }
+    }
+    tx.commit().await?;
+    notify_completion(&state, &done, &awarded.leveled, effects.defeated).await?;
+    if let Some((_, Some(pending))) = next {
+        crate::story::spawn(&state, pending);
+    }
+    for chapter in effects.chapters {
+        crate::adventure::spawn_chapter(&state, party_id, chapter);
+    }
+    Ok((StatusCode::CREATED, axum::Json(completion)).into_response())
+}
+
+/// A quest being completed, as the steps after validation see it.
+struct Completed<'a> {
+    party_id: &'a str,
+    quest_id: &'a str,
+    user_id: &'a str,
+    title: &'a str,
+    story_title: Option<&'a str>,
+    cursed: bool,
+    difficulty: Difficulty,
+    streak: Option<i64>,
+    now: &'a str,
+}
+
+/// What the awards of a completion gave out.
+struct Awarded {
+    /// XP of every share together.
+    total: i64,
+    completer_gold: i64,
+    boost: crate::perks::Boost,
+    /// Members who reached a new level.
+    leveled: Vec<String>,
+}
+
+/// What the completion did to the party: a defeated boss and campaign chapters to write.
+struct PartyEffects {
+    defeated: Option<String>,
+    chapters: Vec<i64>,
+}
+
+/// Marks the quest completed and schedules the next one of its series.
+async fn record_completion(
+    tx: &mut Transaction<'_, Sqlite>,
+    quest_id: &str,
+    user_id: &str,
+    now: &str,
+) -> AppResult<Option<(i64, Option<String>)>> {
     sqlx::query!(
         "INSERT INTO quest_completions (quest_id, completed_by, completed_at) VALUES (?, ?, ?)",
         quest_id,
-        user.id,
+        user_id,
         now
     )
-    .execute(&mut *tx)
+    .execute(&mut **tx)
     .await?;
     sqlx::query!(
         "UPDATE quests SET status = 'completed', updated_at = ? WHERE id = ?",
         now,
         quest_id
     )
-    .execute(&mut *tx)
+    .execute(&mut **tx)
     .await?;
-    let next = series::on_completed(&mut tx, &quest_id).await?;
-    let streak = next.as_ref().map(|(streak, _)| *streak);
-    let cursed = q.cursed_at.is_some();
-    let base = game::award_xp(q.xp_reward, cursed);
-    let mut shares = household::shares(&mut tx, &quest_id, &user.id, &helpers, base).await?;
-    let boost = crate::perks::completion_boost(&mut tx, party_id, &user.id, time::now()).await?;
+    series::on_completed(tx, quest_id).await
+}
+
+/// XP and gold for the completer and helpers, the bounty, and the feed entry.
+async fn give_awards(
+    tx: &mut SqliteConnection,
+    done: &Completed<'_>,
+    xp_reward: i64,
+    helpers: &[String],
+) -> AppResult<Awarded> {
+    let (party_id, quest_id, user_id) = (done.party_id, done.quest_id, done.user_id);
+    let base = game::award_xp(xp_reward, done.cursed);
+    let mut shares = household::shares(tx, quest_id, user_id, helpers, base).await?;
+    let boost = crate::perks::completion_boost(tx, party_id, user_id, time::now()).await?;
     // Gold comes from the award before the XP bonus, so the two bonuses do not multiply (audit B1).
     let completer_gold = boost.gold(game::award_gold(shares[0].2, false));
     shares[0].2 = boost.xp(shares[0].2);
-    let amount = shares[0].2;
     let helper_ids: Vec<&str> = shares[1..].iter().map(|(id, ..)| id.as_str()).collect();
-    let bounty = crate::rewards::bounty_of(&mut tx, &quest_id).await?;
+    let bounty = crate::rewards::bounty_of(tx, quest_id).await?;
+    let data = json!({ "title": done.title, "story_title": done.story_title, "xp": shares[0].2,
+                       "helper_ids": helper_ids, "streak": done.streak, "cursed": done.cursed,
+                       "bounty": bounty });
     activity::add(
-        &mut tx,
-        party_id, Some(&user.id),
+        tx,
+        party_id,
+        Some(user_id),
         "quest_completed",
-        Some(&quest_id),
-        json!({ "title": q.title, "story_title": q.story_title, "xp": amount, "helper_ids": helper_ids,
-                "streak": streak, "cursed": cursed, "bounty": bounty }))
+        Some(quest_id),
+        data,
+    )
     .await?;
     if bounty > 0 {
-        crate::rewards::earn(&mut tx, &user.id, bounty).await?;
+        crate::rewards::earn(tx, user_id, bounty).await?;
     }
-    let party_xp_before = sqlx::query_scalar!(
-        r#"SELECT COALESCE(SUM(a.amount), 0) AS "xp!: i64" FROM xp_awards a JOIN quests q ON q.id = a.quest_id
-           WHERE q.party_id = ?"#,
-        party_id
-    )
-    .fetch_one(&mut *tx)
-    .await?;
-
+    let party_xp_before = party_xp(tx, party_id).await?;
     let mut leveled = Vec::new();
     for (recipient, reason, amount) in &shares {
         let (recipient, reason, amount) = (recipient.as_str(), *reason, *amount);
-        let gold = if recipient == user.id {
+        let gold = if recipient == user_id {
             completer_gold
         } else {
             game::award_gold(amount, reason == "helped")
         };
         let award = Award {
             user_id: recipient,
-            quest_id: Some(&quest_id),
+            quest_id: Some(quest_id),
             reason,
             xp: amount,
             gold,
         };
-        if award::give(&mut tx, party_id, award, &now).await? {
+        if award::give(tx, party_id, award, done.now).await? {
             leveled.push(recipient.to_owned());
         }
     }
@@ -939,74 +1016,91 @@ async fn complete_quest(
     if party_level.1 > party_level.0 {
         let data =
             json!({ "level": party_level.1, "title_key": game::party_title_key(party_level.1) });
-        activity::add(
-            &mut tx,
+        activity::add(tx, party_id, Some(user_id), "party_level_up", None, data).await?;
+    }
+    Ok(Awarded {
+        total,
+        completer_gold,
+        boost,
+        leveled,
+    })
+}
+
+/// Every XP the party's quests awarded.
+async fn party_xp(tx: &mut SqliteConnection, party_id: &str) -> AppResult<i64> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT COALESCE(SUM(a.amount), 0) AS "xp!: i64" FROM xp_awards a JOIN quests q ON q.id = a.quest_id
+           WHERE q.party_id = ?"#,
+        party_id
+    )
+    .fetch_one(tx)
+    .await?)
+}
+
+/// Boss damage, seasons, campaign and orders, and the item drop.
+async fn party_effects(
+    state: &AppState,
+    tx: &mut SqliteConnection,
+    done: &Completed<'_>,
+    awarded: &Awarded,
+) -> AppResult<PartyEffects> {
+    let (party_id, total, boost) = (done.party_id, awarded.total, &awarded.boost);
+    let hit = total + total * boost.boss_pct / 100;
+    let defeated = crate::play::damage(tx, party_id, done.user_id, hit).await?;
+    let chapters =
+        crate::adventure::after_completion(tx, party_id, total, state.ai.enabled()).await?;
+    if state.item_drops {
+        crate::items::roll_drop(
+            tx,
             party_id,
-            Some(&user.id),
-            "party_level_up",
-            None,
-            data,
+            done.user_id,
+            done.difficulty,
+            done.cursed,
+            boost.drop,
         )
         .await?;
     }
-    let hit = total + total * boost.boss_pct / 100;
-    let defeated = crate::play::damage(&mut tx, party_id, &user.id, hit).await?;
-    let chapters =
-        crate::adventure::after_completion(&mut tx, party_id, total, state.ai.enabled()).await?;
-    let difficulty = Difficulty::parse(&q.difficulty).unwrap_or(Difficulty::Medium);
-    if state.item_drops {
-        crate::items::roll_drop(&mut tx, party_id, &user.id, difficulty, cursed, boost.drop)
-            .await?;
-    }
-    let mut completion = completion_json(&mut tx, &quest_id)
-        .await?
-        .unwrap_or_default();
-    if !boost.sources.is_empty() {
-        completion["bonuses"] = json!(boost.sources);
-    }
-    // The stored awards keep only XP; the completer's gold was computed apart.
-    for award in completion["awards"].as_array_mut().into_iter().flatten() {
-        if award["user_id"] == user.id.as_str() && award["reason"] == "completed" {
-            award["gold"] = json!(completer_gold);
-        }
-    }
-    tx.commit().await?;
+    Ok(PartyEffects { defeated, chapters })
+}
+
+/// Pushes for a committed completion: a defeated boss, level-ups, and the completion itself.
+async fn notify_completion(
+    state: &AppState,
+    done: &Completed<'_>,
+    leveled: &[String],
+    defeated: Option<String>,
+) -> AppResult<()> {
+    let (party_id, user_id) = (done.party_id, done.user_id);
     if let Some(activity) = defeated {
-        let everyone = push::members_except(&state, party_id, "").await?;
+        let everyone = push::members_except(state, party_id, "").await?;
         push::notify(
-            &state,
+            state,
             everyone,
             push::Kind::Party,
             ("activity_id", activity),
         );
     }
-    let others = push::members_except(&state, party_id, &user.id).await?;
+    let others = push::members_except(state, party_id, user_id).await?;
     if !leveled.is_empty() {
         // The completer saw their own level-up in the app, but not a helper's.
         let mut to = others.clone();
-        if leveled.iter().any(|l| *l != user.id) {
-            to.push(user.id.clone());
+        if leveled.iter().any(|l| l != user_id) {
+            to.push(user_id.to_owned());
         }
         push::notify(
-            &state,
+            state,
             to,
             push::Kind::LevelUp,
-            ("quest_id", quest_id.clone()),
+            ("quest_id", done.quest_id.to_owned()),
         );
     }
     push::notify(
-        &state,
+        state,
         others,
         push::Kind::QuestCompleted,
-        ("quest_id", quest_id.clone()),
+        ("quest_id", done.quest_id.to_owned()),
     );
-    if let Some((_, Some(pending))) = next {
-        crate::story::spawn(&state, pending);
-    }
-    for chapter in chapters {
-        crate::adventure::spawn_chapter(&state, party_id, chapter);
-    }
-    Ok((StatusCode::CREATED, axum::Json(completion)).into_response())
+    Ok(())
 }
 
 /// "New quest for you": to the assignee, or to everyone but the actor for quests for everyone.
