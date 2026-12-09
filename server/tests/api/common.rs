@@ -111,7 +111,7 @@ impl Api {
         lang: &str,
     ) -> ((StatusCode, Value), Option<String>) {
         let mut req = Request::builder()
-            .method(method)
+            .method(method.clone())
             .uri(uri)
             .header("accept-language", lang);
         if let Some(token) = token {
@@ -135,6 +135,7 @@ impl Api {
             .map(|v| v.to_str().unwrap().to_owned());
         let bytes = res.into_body().collect().await.unwrap().to_bytes();
         let json = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        crate::contract::check(&method, uri, status, &json);
         ((status, json), retry)
     }
 
@@ -395,10 +396,9 @@ impl Api {
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (
-            status,
-            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
-        )
+        let json = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        crate::contract::check(&Method::PUT, uri, status, &json);
+        (status, json)
     }
 
     /// A page outside the API, without login: status, content type and text.

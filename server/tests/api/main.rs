@@ -4,6 +4,7 @@
 //! API integration tests against a temporary SQLite database, one module per area.
 
 mod common;
+mod contract;
 
 mod access;
 mod auth;
