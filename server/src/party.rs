@@ -470,10 +470,7 @@ async fn create_password_reset(
     .fetch_one(&mut *tx)
     .await?;
     if server_admin && target != user.id {
-        return Err(AppError::new(
-            StatusCode::FORBIDDEN,
-            "server_admin_protected",
-        ));
+        return Err(AppError::forbidden_because("server_admin_protected"));
     }
     let (code, expires_at) = auth::issue_reset_code(&mut tx, &target, Some(&user.id)).await?;
     tx.commit().await?;

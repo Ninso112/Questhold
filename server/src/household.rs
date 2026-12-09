@@ -1104,7 +1104,7 @@ async fn user_today(conn: &mut SqliteConnection, user_id: &str) -> AppResult<Dat
     )
     .fetch_optional(conn)
     .await?
-    .ok_or_else(|| AppError::new(StatusCode::NOT_FOUND, "no_party"))?;
+    .ok_or_else(AppError::no_party)?;
     let tz = TimeZone::get(&tz).unwrap_or(TimeZone::UTC);
     Ok(time::now().to_zoned_datetime(tz).date())
 }

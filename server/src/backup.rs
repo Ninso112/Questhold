@@ -6,7 +6,7 @@
 
 use std::{path::PathBuf, time::Duration};
 
-use axum::{extract::State, http::StatusCode, response::IntoResponse, routing::get};
+use axum::{extract::State, response::IntoResponse, routing::get};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -121,7 +121,7 @@ async fn run_now(State(state): State<AppState>, user: AuthUser) -> AppResult<imp
         .limiter
         .check("backup:run", 6, Duration::from_secs(3600))?;
     if !state.start("backup") {
-        return Err(AppError::new(StatusCode::CONFLICT, "backup_running"));
+        return Err(AppError::conflict("backup_running"));
     }
     let result = run(&state).await;
     state.done("backup");

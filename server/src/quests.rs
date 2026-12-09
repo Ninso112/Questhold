@@ -828,7 +828,7 @@ async fn accept_quest(
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let q = open_quest(&mut tx, party_id, &quest_id).await?;
     if q.assignee_id.as_ref().is_some_and(|a| *a != user.id) {
-        return Err(AppError::new(StatusCode::FORBIDDEN, "not_assignee"));
+        return Err(AppError::forbidden_because("not_assignee"));
     }
     let now = time::now_str();
     sqlx::query!(
@@ -911,7 +911,7 @@ async fn complete_quest(
         return Err(AppError::conflict("quest_already_completed"));
     }
     if q.assignee_id.as_ref().is_some_and(|a| *a != user.id) {
-        return Err(AppError::new(StatusCode::FORBIDDEN, "not_assignee"));
+        return Err(AppError::forbidden_because("not_assignee"));
     }
     for helper in &helpers {
         if !is_member(&mut *tx, party_id, helper).await? {

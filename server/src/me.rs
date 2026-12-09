@@ -321,7 +321,7 @@ async fn check_password(state: &AppState, user_id: &str, password: String) -> Ap
     if auth::verify_password(password, hash).await {
         Ok(())
     } else {
-        Err(AppError::new(StatusCode::FORBIDDEN, "password_incorrect"))
+        Err(AppError::forbidden_because("password_incorrect"))
     }
 }
 
