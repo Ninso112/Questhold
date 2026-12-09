@@ -30,7 +30,12 @@ pub async fn upload(
     body: Bytes,
 ) -> AppResult<impl IntoResponse> {
     let (kind, bytes) = crate::upload::picture(&state, &user.id, &headers, &body, MAX_UPLOAD)?;
-    let day = &time::now_str()[..10];
+    // The portrait limit counts the party's local day (UTC without a party).
+    let tz = match user.party_id.as_deref() {
+        Some(party) => crate::play::party_tz(&mut *state.db.acquire().await?, party).await?,
+        None => jiff::tz::TimeZone::UTC,
+    };
+    let day = &time::now().to_zoned_datetime(tz).date().to_string();
     // Decided before the write transaction: `story::reserve` opens its own, and SQLite has one
     // writer at a time, so reserving inside ours would wait for itself until busy_timeout.
     let painted_today = sqlx::query_scalar!(

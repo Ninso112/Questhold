@@ -1005,12 +1005,20 @@ async fn errand(
     user_id: &str,
     now: &str,
 ) -> AppResult<()> {
-    let day = format!("{}%", &now[..10]);
+    // The cap counts the party's local day, like streaks and the chronicle.
+    let tz = crate::play::party_tz(&mut *conn, party_id).await?;
+    let date = now
+        .parse::<Timestamp>()
+        .map_err(|_| AppError::internal())?
+        .to_zoned_datetime(tz.clone())
+        .date();
+    let (from, to) = time::day_bounds(date, &tz).ok_or_else(AppError::internal)?;
     let today = sqlx::query_scalar!(
         r#"SELECT COALESCE(SUM(amount), 0) AS "xp!: i64" FROM xp_awards
-           WHERE user_id = ? AND reason = 'errand' AND created_at LIKE ?"#,
+           WHERE user_id = ? AND reason = 'errand' AND created_at >= ? AND created_at < ?"#,
         user_id,
-        day
+        from,
+        to
     )
     .fetch_one(&mut *conn)
     .await?;
