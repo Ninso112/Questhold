@@ -52,6 +52,7 @@ erDiagram
         text id PK
         text name
         text time_zone "IANA, e.g. Europe/Berlin"
+        int xp "every XP its quests awarded"
         text chronicle_time "local HH:MM, default 20:00"
         text chronicle_when_empty "encourage | skip"
         text created_at

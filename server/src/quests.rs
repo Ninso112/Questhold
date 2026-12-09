@@ -988,7 +988,9 @@ async fn give_awards(
     if bounty > 0 {
         crate::rewards::earn(tx, user_id, bounty).await?;
     }
-    let party_xp_before = party_xp(tx, party_id).await?;
+    let party_xp_before = sqlx::query_scalar!("SELECT xp FROM parties WHERE id = ?", party_id)
+        .fetch_one(&mut *tx)
+        .await?;
     let mut leveled = Vec::new();
     for (recipient, reason, amount) in &shares {
         let (recipient, reason, amount) = (recipient.as_str(), *reason, *amount);
@@ -1024,17 +1026,6 @@ async fn give_awards(
         boost,
         leveled,
     })
-}
-
-/// Every XP the party's quests awarded.
-async fn party_xp(tx: &mut SqliteConnection, party_id: &str) -> AppResult<i64> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT COALESCE(SUM(a.amount), 0) AS "xp!: i64" FROM xp_awards a JOIN quests q ON q.id = a.quest_id
-           WHERE q.party_id = ?"#,
-        party_id
-    )
-    .fetch_one(tx)
-    .await?)
 }
 
 /// Boss damage, seasons, campaign and orders, and the item drop.

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE parties SET xp = xp + ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "3ef6bdbb7464fb4d3f94453d448f7ee21a19bf0510f307a8798f1adee487c589"
+}
