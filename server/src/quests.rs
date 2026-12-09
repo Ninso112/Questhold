@@ -1022,8 +1022,28 @@ async fn give_awards(
     let mut shares = household::shares(tx, quest_id, user_id, helpers, base).await?;
     let boost = crate::perks::completion_boost(tx, party_id, user_id, time::now()).await?;
     // Gold comes from the award before the XP bonus, so the two bonuses do not multiply (audit B1).
-    let completer_gold = boost.gold(shares[0].2);
+    let mut completer_gold = boost.gold(shares[0].2);
     shares[0].2 = boost.xp(shares[0].2);
+    // Daily soft cap (audit B3): beyond the day's full-rate XP, a member gets a quarter; gold alike.
+    let tz = crate::party::time_zone(tx, party_id).await?;
+    let day = time::local_day(done.now, &tz).ok_or_else(AppError::internal)?;
+    let (from, to) = time::day_bounds(day, &tz).ok_or_else(AppError::internal)?;
+    for (recipient, _, xp) in shares.iter_mut() {
+        let earned = sqlx::query_scalar!(
+            r#"SELECT COALESCE(SUM(amount), 0) AS "n!: i64" FROM xp_awards
+               WHERE user_id = ? AND quest_id IS NOT NULL AND created_at >= ? AND created_at < ?"#,
+            *recipient,
+            from,
+            to
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        let capped = game::soft_cap(earned, *xp);
+        if recipient.as_str() == user_id && *xp > 0 {
+            completer_gold = completer_gold * capped / *xp;
+        }
+        *xp = capped;
+    }
     let helper_ids: Vec<&str> = shares[1..].iter().map(|(id, ..)| id.as_str()).collect();
     let bounty = crate::rewards::bounty_of(tx, quest_id).await?;
     let data = json!({ "title": done.title, "story_title": done.story_title, "xp": shares[0].2,

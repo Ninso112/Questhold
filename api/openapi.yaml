@@ -1520,7 +1520,8 @@ paths:
       summary: Complete a quest
       description: |
         Completes the quest once. The caller receives the full `xp_reward`; every helper half the
-        base XP (at least 1), or their share of the quest's steps if that is more.
+        base XP (at least 1), or their share of the quest's steps if that is more. Beyond 600 quest
+        XP in a member's (party-local) day, an award pays 25 %, gold alike.
         Repeating the request as the same user returns the existing completion (200).
         If the quest is assigned, only the assignee may complete it.
       requestBody:
