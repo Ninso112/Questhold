@@ -83,12 +83,13 @@ pub async fn on_completed(
         "INSERT INTO quests (id, party_id, series_id, created_by, title, description, difficulty, xp_reward,
                              assignee_id, due_date, due_time, due_at, status, story_status, story_title,
                              story_text, completion_story, story_locale, created_at, updated_at,
-                             style_preset, category)
+                             style_preset, category, room_id, window_start, window_end, window_days)
          SELECT ?, q.party_id, q.series_id, q.created_by, q.title, q.description, q.difficulty, q.xp_reward,
                 q.assignee_id, ?, q.due_time, NULL, 'open',
                 -- A cursed quest's dramatic story is not copied: the next one is told anew.
                 CASE WHEN q.cursed_at IS NULL THEN q.story_status ELSE 'pending' END, q.story_title,
-                q.story_text, q.completion_story, q.story_locale, ?, ?, q.style_preset, q.category
+                q.story_text, q.completion_story, q.story_locale, ?, ?, q.style_preset, q.category,
+                q.room_id, q.window_start, q.window_end, q.window_days
          FROM quests q WHERE q.id = ?",
         id,
         next,
@@ -99,6 +100,7 @@ pub async fn on_completed(
     .execute(&mut **tx)
     .await?;
     set_due_at(tx, &id, &s.time_zone).await?;
+    crate::household::copy_steps(tx, quest_id, &id).await?;
     let pending = sqlx::query_scalar!("SELECT story_status FROM quests WHERE id = ?", id)
         .fetch_one(&mut **tx)
         .await?

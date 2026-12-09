@@ -1,0 +1,69 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT r.id, r.name, r.emoji, r.created_at,\n                  (SELECT MAX(c.completed_at) FROM quests q JOIN quest_completions c ON c.quest_id = q.id\n                   WHERE q.room_id = r.id) AS \"last_done_at?: String\"\n           FROM rooms r WHERE r.party_id = ?1 AND (?2 IS NULL OR r.id = ?2)\n           ORDER BY r.name COLLATE NOCASE, r.id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rooms",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rooms",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "emoji",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rooms",
+            "name": "emoji"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rooms",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "last_done_at?: String",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "bf4da0792b6ebf95179392a4d83ddc058055d26173ed0261686f6af3ebeb4e0a"
+}

@@ -20,3 +20,4 @@ format: Context, Decision, Consequences. Superseded ADRs stay and link to their 
 | [0013](0013-party-play.md) | Party play: bosses, party level, streak shields, cursed quests, weekly review, swaps | Accepted |
 | [0014](0014-character.md) | Character: classes, items and pets | Accepted |
 | [0015](0015-self-updates-and-backups.md) | Self-updates and backups | Accepted |
+| [0016](0016-household.md) | Household: templates, steps, photos, rest days, shopping, maintenance, rooms, dependencies, time windows | Accepted |

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT p.image, p.content_type FROM quest_photos p JOIN quests q ON q.id = p.quest_id\n         WHERE p.quest_id = ? AND q.party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "image",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "quest_photos",
+            "name": "image"
+          }
+        }
+      },
+      {
+        "name": "content_type",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_photos",
+            "name": "content_type"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1dcb2d88393086fd8b7db848fedf9bf70e781a8d5f2c877512c401acc58b622d"
+}

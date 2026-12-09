@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT p.time_zone FROM users u JOIN parties p ON p.id = u.party_id WHERE u.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "time_zone",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "time_zone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "58ce437ff419af3c30f980d03e78d6d170e7532fa27eaa9702e0854d8dfa3ebd"
+}

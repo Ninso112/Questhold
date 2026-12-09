@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM quest_templates WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "f60a500d0caa50d163850fdf276f95ad19aeaa2efd7ed8e080243f42a4d3a766"
+}

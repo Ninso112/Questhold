@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM rooms WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "9544098ad620654549cd7f1850c6ccf35f5ad1b628057fbbf1eacf54aa89ad6b"
+}

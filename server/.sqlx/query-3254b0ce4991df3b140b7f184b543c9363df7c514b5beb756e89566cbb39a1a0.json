@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT done_by FROM quest_steps WHERE id = ? AND quest_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "done_by",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_steps",
+            "name": "done_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "3254b0ce4991df3b140b7f184b543c9363df7c514b5beb756e89566cbb39a1a0"
+}

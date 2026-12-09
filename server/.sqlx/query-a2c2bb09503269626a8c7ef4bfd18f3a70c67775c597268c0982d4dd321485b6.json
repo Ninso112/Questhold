@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "UPDATE quests SET cursed_at = ?, story_status = 'pending', story_rev = story_rev + 1\n         WHERE status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL AND created_at <= ?\n         RETURNING id, party_id, title",
+  "query": "UPDATE quests SET cursed_at = ?, story_status = 'pending', story_rev = story_rev + 1\n         WHERE status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL AND created_at <= ?\n           -- Nobody curses the chores of someone resting (ADR 0016); the UTC date is close enough.\n           AND NOT EXISTS (SELECT 1 FROM rests r WHERE r.user_id = quests.assignee_id\n                           AND r.from_date <= substr(?, 1, 10) AND r.until_date >= substr(?, 1, 10))\n         RETURNING id, party_id, title",
   "describe": {
     "columns": [
       {
@@ -38,7 +38,7 @@
       }
     ],
     "parameters": {
-      "Right": 2
+      "Right": 4
     },
     "nullable": [
       false,
@@ -46,5 +46,5 @@
       false
     ]
   },
-  "hash": "2b7f371e0c8b0d19549b38c22f12d4e4122fd41d4426e5d14f9109ecfc8aae71"
+  "hash": "a2c2bb09503269626a8c7ef4bfd18f3a70c67775c597268c0982d4dd321485b6"
 }

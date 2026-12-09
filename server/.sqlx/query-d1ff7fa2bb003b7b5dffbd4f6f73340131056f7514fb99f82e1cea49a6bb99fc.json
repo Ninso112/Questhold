@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quest_steps SET done_by = NULL, done_at = NULL WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "d1ff7fa2bb003b7b5dffbd4f6f73340131056f7514fb99f82e1cea49a6bb99fc"
+}

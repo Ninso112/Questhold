@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT done_by AS \"done_by!\" FROM quest_steps WHERE quest_id = ? AND done_by IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "done_by!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_steps",
+            "name": "done_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "0aaabcaf87db264522924933bffec8baa8a2c19bacf25c3a130ec75f2b6d667f"
+}

@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT (SELECT COUNT(*) FROM quest_steps WHERE quest_id = ?1 AND done_at IS NULL) AS \"open!: i64\",\n                  (SELECT b.id FROM quests q JOIN quests b ON b.id = q.blocked_by\n                   WHERE q.id = ?1 AND b.status = 'open') AS \"blocker?: String\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "open!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "blocker?: String",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "7477dbedcff0dde79f419a01d31d177a92bf0a9273530fe6ff9b67dbc7c0ccd7"
+}

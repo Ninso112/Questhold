@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quests (id, party_id, series_id, created_by, title, description, difficulty, xp_reward,\n                             assignee_id, due_date, due_time, due_at, status, story_status, created_at, updated_at,\n                             style_preset, room_id, blocked_by, window_start, window_end, window_days)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 20
+    },
+    "nullable": []
+  },
+  "hash": "1dc23a6b06e000a87172946ede98f3222ca14535a6c7dbef9572d3b9c8d2dc81"
+}

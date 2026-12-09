@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE rooms SET name = ?, emoji = ? WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "9e8d15948c23a01fee7f8dedd1f7019845e4d060a17a2859a76650466f4da6fa"
+}

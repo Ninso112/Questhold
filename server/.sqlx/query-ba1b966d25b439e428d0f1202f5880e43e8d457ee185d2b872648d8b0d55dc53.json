@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.room_id, q.window_start, q.window_end, q.window_days, p.time_zone,\n                  (SELECT b.id FROM quests b WHERE b.id = q.blocked_by AND b.status = 'open') AS \"blocked_by?: String\"\n           FROM quests q JOIN parties p ON p.id = q.party_id WHERE q.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "room_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "room_id"
+          }
+        }
+      },
+      {
+        "name": "window_start",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "window_start"
+          }
+        }
+      },
+      {
+        "name": "window_end",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "window_end"
+          }
+        }
+      },
+      {
+        "name": "window_days",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "window_days"
+          }
+        }
+      },
+      {
+        "name": "time_zone",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "time_zone"
+          }
+        }
+      },
+      {
+        "name": "blocked_by?: String",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "ba1b966d25b439e428d0f1202f5880e43e8d457ee185d2b872648d8b0d55dc53"
+}

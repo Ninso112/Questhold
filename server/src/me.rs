@@ -124,6 +124,10 @@ pub async fn load_me(db: &mut sqlx::SqliteConnection, user_id: &str) -> AppResul
     obj.insert("party_role".into(), json!(u.party_role));
     obj.insert("server_admin".into(), json!(u.server_admin));
     obj.insert(
+        "rest".into(),
+        crate::household::current_rest(&mut *db, user_id).await?,
+    );
+    obj.insert(
         "notifications".into(),
         json!({
             "quest_assigned": u.quest_assigned,

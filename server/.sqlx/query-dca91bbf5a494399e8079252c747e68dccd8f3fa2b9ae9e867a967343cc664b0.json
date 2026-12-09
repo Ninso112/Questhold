@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO rests (id, user_id, from_date, until_date, created_at) VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "dca91bbf5a494399e8079252c747e68dccd8f3fa2b9ae9e867a967343cc664b0"
+}

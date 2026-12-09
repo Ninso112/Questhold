@@ -35,3 +35,7 @@ too_many_shields = Du hast schon so viele Schilde, wie du halten kannst.
 swap_closed = Dieses Tauschangebot ist nicht mehr offen.
 swap_outdated = Eine der Quests hat sich geändert, deshalb wurde der Tausch zurückgezogen.
 backup_running = Es läuft schon ein Backup.
+steps_open = Hake zuerst alle Schritte ab.
+steps_started = Die Schritte lassen sich nicht mehr ändern, sobald einer abgehakt ist.
+quest_blocked = Diese Quest wartet auf eine andere.
+too_many = Es gibt schon zu viele.

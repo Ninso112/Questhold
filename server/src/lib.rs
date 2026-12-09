@@ -12,6 +12,7 @@ pub mod config;
 pub mod error;
 pub mod game;
 pub mod hero;
+pub mod household;
 pub mod i18n;
 pub mod items;
 pub mod me;
@@ -141,11 +142,12 @@ pub fn app(state: AppState) -> Router {
         .route("/meta", get(meta))
         .route("/styles", get(style::list_presets))
         .route("/items", get(items::catalog))
+        .route("/maintenance", get(household::maintenance))
         .route("/users/{user_id}/avatar", get(avatar::get))
         .nest("/auth", auth::routes())
-        .nest("/me", me::routes())
-        .nest("/party", party::routes())
-        .nest("/quests", quests::routes())
+        .nest("/me", me::routes().merge(household::me_routes()))
+        .nest("/party", party::routes().merge(household::party_routes()))
+        .nest("/quests", quests::routes().merge(household::quest_routes()))
         .nest("/feed", quests::feed_routes())
         .nest("/devices", push::routes())
         .nest("/admin", backup::routes());

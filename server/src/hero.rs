@@ -70,9 +70,12 @@ pub async fn streak_days(
 ) -> AppResult<BTreeSet<Date>> {
     let mut days: BTreeSet<Date> = deeds.iter().filter_map(|d| local_day(&d.at, tz)).collect();
     let shields = sqlx::query_scalar!("SELECT day FROM shield_uses WHERE user_id = ?", user_id)
-        .fetch_all(db)
+        .fetch_all(&mut *db)
         .await?;
     days.extend(shields.iter().filter_map(|d| d.parse::<Date>().ok()));
+    // Rest days (ADR 0016) count like a shield; only those already begun.
+    let today = crate::time::now().to_zoned_datetime(tz.clone()).date();
+    days.extend(crate::household::rest_days(db, user_id, today).await?);
     Ok(days)
 }
 

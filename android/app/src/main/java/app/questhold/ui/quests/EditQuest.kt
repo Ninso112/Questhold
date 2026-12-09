@@ -46,7 +46,10 @@ import app.questhold.data.Quest
 import app.questhold.data.QuestDraft
 import app.questhold.data.QuestRepository
 import app.questhold.data.RecurrenceInput
+import app.questhold.data.Room
 import app.questhold.data.StylePreset
+import app.questhold.data.TemplateInput
+import app.questhold.data.TimeWindow
 import app.questhold.data.outcome
 import app.questhold.ui.BusyButton
 import app.questhold.ui.DIFFICULTIES
@@ -61,9 +64,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -76,6 +81,39 @@ import javax.inject.Inject
 
 const val MAX_TITLE = 120
 const val MAX_DESCRIPTION = 1000
+const val MAX_STEPS = 20
+
+/** A time window being edited: shown from [start] to [end] on [days]. */
+data class QuestWindow(
+    val start: LocalTime = LocalTime.of(DEFAULT_WINDOW_START, 0),
+    val end: LocalTime = LocalTime.of(DEFAULT_WINDOW_END, 0),
+    val days: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
+) {
+    fun toWindow() = TimeWindow(start.toString(), end.toString(), days.map { it.value }.sorted())
+
+    companion object {
+        fun of(window: TimeWindow) =
+            QuestWindow(
+                LocalTime.parse(window.start),
+                LocalTime.parse(window.end),
+                window.days.map(DayOfWeek::of).toSet(),
+            )
+    }
+}
+
+private const val DEFAULT_WINDOW_START = 6
+private const val DEFAULT_WINDOW_END = 12
+
+/** What a new quest starts from: a template or a maintenance task. */
+@Serializable
+data class Prefill(
+    val title: String,
+    val description: String? = null,
+    val difficulty: String = "medium",
+    val roomId: String? = null,
+    val steps: List<String> = emptyList(),
+    val rrule: String? = null,
+)
 
 data class QuestForm(
     val title: String = "",
@@ -87,6 +125,12 @@ data class QuestForm(
     val repeat: RepeatRule? = null,
     /** A story style of its own (unlocked by level); null follows the party's. */
     val stylePreset: String? = null,
+    val roomId: String? = null,
+    val blockedBy: String? = null,
+    val window: QuestWindow? = null,
+    val steps: List<String> = emptyList(),
+    /** A step is checked: the steps stay as they are. */
+    val stepsLocked: Boolean = false,
 ) {
     /** The first problem with the form, or null when it can be sent. */
     fun validate(): Int? =
@@ -95,8 +139,12 @@ data class QuestForm(
             description.trim().length > MAX_DESCRIPTION -> R.string.quest_description_too_long
             repeat != null && dueDate == null -> R.string.quest_repeat_needs_date
             repeat != null && repeat.interval !in 1..RepeatRule.MAX_INTERVAL -> R.string.quest_interval_invalid
+            !stepsValid() -> R.string.quest_steps_invalid
+            window != null && (window.days.isEmpty() || window.start == window.end) -> R.string.quest_window_invalid
             else -> null
         }
+
+    private fun stepsValid() = steps.size <= MAX_STEPS && steps.all { it.isNotBlank() && it.trim().length <= MAX_TITLE }
 
     fun toDraft() =
         QuestDraft(
@@ -108,6 +156,10 @@ data class QuestForm(
             dueTime = dueTime?.takeIf { dueDate != null }?.toString(),
             recurrence = repeat?.let { RecurrenceInput(it.toRrule()) },
             stylePreset = stylePreset,
+            roomId = roomId,
+            blockedBy = blockedBy,
+            window = window?.toWindow(),
+            steps = if (stepsLocked) null else steps.map(String::trim),
         )
 
     companion object {
@@ -121,6 +173,22 @@ data class QuestForm(
                 dueTime = quest.dueTime?.let(LocalTime::parse),
                 repeat = quest.recurrence?.let { RepeatRule.parse(it.rrule) },
                 stylePreset = quest.stylePreset,
+                roomId = quest.roomId,
+                blockedBy = quest.blockedBy,
+                window = quest.window?.let(QuestWindow::of),
+                steps = quest.steps.map { it.title },
+                stepsLocked = quest.steps.any { it.doneAt != null },
+            )
+
+        fun of(prefill: Prefill) =
+            QuestForm(
+                title = prefill.title,
+                description = prefill.description.orEmpty(),
+                difficulty = prefill.difficulty,
+                roomId = prefill.roomId,
+                steps = prefill.steps,
+                repeat = prefill.rrule?.let(RepeatRule::parse),
+                dueDate = prefill.rrule?.let { LocalDate.now() },
             )
     }
 }
@@ -143,6 +211,15 @@ class EditQuestViewModel
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(EditQuestState())
         val state = mutableState.asStateFlow()
+        val rooms = MutableStateFlow<List<Room>>(emptyList())
+
+        /** Open quests this one may wait for. */
+        val openQuests =
+            quests.open
+                .map { list -> list.map { it.quest }.filter { it.id != id } }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        private val mutableTemplateSaved = MutableStateFlow(false)
+        val templateSaved = mutableTemplateSaved.asStateFlow()
         val party = repository.party.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val mutablePresets = MutableStateFlow<List<StylePreset>>(emptyList())
 
@@ -160,20 +237,48 @@ class EditQuestViewModel
                 if (level < unlocked) return@launch
                 (outcome { api.stylePresets().items } as? Outcome.Ok)?.let { mutablePresets.value = it.value }
             }
+            viewModelScope.launch {
+                (outcome { api.rooms().items } as? Outcome.Ok)?.let { rooms.value = it.value }
+            }
         }
 
         private var id: String? = null
 
-        fun load(questId: String?) {
+        fun load(
+            questId: String?,
+            prefill: Prefill?,
+        ) {
             if (state.value.loaded) return
             id = questId
             if (questId == null) {
-                mutableState.update { it.copy(loaded = true) }
+                mutableState.update { it.copy(form = prefill?.let(QuestForm::of) ?: it.form, loaded = true) }
                 return
             }
             viewModelScope.launch {
                 val quest = quests.quest(questId).first()?.quest
                 mutableState.update { it.copy(form = quest?.let(QuestForm::of) ?: it.form, loaded = true) }
+            }
+        }
+
+        /** Keeps the form as a template of the party. */
+        fun saveTemplate() {
+            val form = state.value.form
+            form.validate()?.let { problem ->
+                mutableState.update { it.copy(error = UiError.Res(problem)) }
+                return
+            }
+            viewModelScope.launch {
+                val input =
+                    TemplateInput(
+                        form.title.trim(),
+                        form.description.trim().ifEmpty { null },
+                        form.difficulty,
+                        form.roomId,
+                        form.steps.map(String::trim),
+                    )
+                val result = outcome { api.createTemplate(input) }
+                mutableTemplateSaved.value = result is Outcome.Ok
+                mutableState.update { it.copy(error = result.error()) }
             }
         }
 
@@ -199,12 +304,16 @@ class EditQuestViewModel
 fun EditQuestScreen(
     id: String?,
     onDone: () -> Unit,
+    prefill: Prefill? = null,
     viewModel: EditQuestViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(id) { viewModel.load(id) }
+    LaunchedEffect(id) { viewModel.load(id, prefill) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val party by viewModel.party.collectAsStateWithLifecycle()
     val presets by viewModel.presets.collectAsStateWithLifecycle()
+    val rooms by viewModel.rooms.collectAsStateWithLifecycle()
+    val openQuests by viewModel.openQuests.collectAsStateWithLifecycle()
+    val templateSaved by viewModel.templateSaved.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) { if (state.saved) onDone() }
     SubScreen(
         title = stringResource(if (id == null) R.string.quest_new else R.string.quest_edit),
@@ -213,8 +322,14 @@ fun EditQuestScreen(
         if (!state.loaded) return@SubScreen
         QuestFormFields(state.form, party?.members.orEmpty(), viewModel::edit)
         if (presets.isNotEmpty()) StyleField(state.form.stylePreset, presets, viewModel::edit)
+        HouseholdFields(state.form, rooms, openQuests, viewModel::edit)
         ErrorText(state.error)
         BusyButton(stringResource(R.string.action_save), state.busy, viewModel::save)
+        if (templateSaved) {
+            Text(stringResource(R.string.template_saved), color = MaterialTheme.colorScheme.primary)
+        } else {
+            TextButton(onClick = viewModel::saveTemplate) { Text(stringResource(R.string.template_save)) }
+        }
     }
 }
 

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quest_steps (id, quest_id, position, title) VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "6f115a0ec2ac1f198b937ee034367c2ec790f649787eab0beee7feab80c76cb3"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE shopping_items SET checked_by = NULL, checked_at = NULL WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "b4bff041d959eb7f6478fbe65552f4aae827e1625d8c3a50427feeecb68675a1"
+}

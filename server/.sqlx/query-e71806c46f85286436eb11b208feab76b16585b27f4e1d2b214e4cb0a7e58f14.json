@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT rewarded AS \"rewarded: bool\", checked_at FROM shopping_items WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "rewarded: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "shopping_items",
+            "name": "rewarded"
+          }
+        }
+      },
+      {
+        "name": "checked_at",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shopping_items",
+            "name": "checked_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "e71806c46f85286436eb11b208feab76b16585b27f4e1d2b214e4cb0a7e58f14"
+}

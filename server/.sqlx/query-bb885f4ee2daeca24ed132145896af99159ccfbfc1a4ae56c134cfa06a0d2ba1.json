@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM quest_steps WHERE quest_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "bb885f4ee2daeca24ed132145896af99159ccfbfc1a4ae56c134cfa06a0d2ba1"
+}

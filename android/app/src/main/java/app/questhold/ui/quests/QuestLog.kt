@@ -67,6 +67,8 @@ import javax.inject.Inject
 data class QuestLogFilter(
     val done: Boolean = false,
     val onlyMine: Boolean = false,
+    /** Hides quests outside their time window. */
+    val onlyNow: Boolean = false,
 )
 
 data class QuestLogState(
@@ -94,7 +96,11 @@ class QuestLogViewModel
                 val list = if (filter.done) done else open
                 status.copy(
                     filter = filter,
-                    items = list.filter { !filter.onlyMine || it.quest.assigneeId in listOf(null, me.value) },
+                    items =
+                        list.filter {
+                            (!filter.onlyMine || it.quest.assigneeId in listOf(null, me.value)) &&
+                                (!filter.onlyNow || it.quest.inWindow)
+                        },
                     names = party?.members.orEmpty().associate { it.userId to it.displayName },
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT), QuestLogState())
@@ -200,6 +206,11 @@ private fun Filters(
             selected = filter.onlyMine,
             onClick = { onFilter { it.copy(onlyMine = !it.onlyMine) } },
             label = { Text(stringResource(R.string.quests_mine)) },
+        )
+        FilterChip(
+            selected = filter.onlyNow,
+            onClick = { onFilter { it.copy(onlyNow = !it.onlyNow) } },
+            label = { Text(stringResource(R.string.quests_now)) },
         )
     }
 }

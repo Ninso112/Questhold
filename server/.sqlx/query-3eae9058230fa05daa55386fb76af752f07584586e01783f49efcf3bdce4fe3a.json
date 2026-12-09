@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.status, p.time_zone FROM quests q JOIN parties p ON p.id = q.party_id\n         WHERE q.id = ? AND q.party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "status",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "time_zone",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "time_zone"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "3eae9058230fa05daa55386fb76af752f07584586e01783f49efcf3bdce4fe3a"
+}

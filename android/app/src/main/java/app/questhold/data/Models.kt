@@ -113,6 +113,7 @@ data class Me(
     override val gold: Int = 0,
     override val pet: Pet? = null,
     val shields: Shields = Shields(),
+    val rest: Rest? = null,
 ) : Character
 
 @Serializable
@@ -284,6 +285,12 @@ data class Quest(
     val category: String = "other",
     @SerialName("style_preset") val stylePreset: String? = null,
     val bounty: Bounty = Bounty(),
+    @SerialName("room_id") val roomId: String? = null,
+    @SerialName("blocked_by") val blockedBy: String? = null,
+    val window: TimeWindow? = null,
+    @SerialName("in_window") val inWindow: Boolean = true,
+    val steps: List<Step> = emptyList(),
+    val photo: QuestPhoto? = null,
 ) {
     val isOpen get() = status == "open"
 
@@ -307,6 +314,107 @@ data class QuestDraft(
     @SerialName("due_time") val dueTime: String?,
     val recurrence: RecurrenceInput?,
     @SerialName("style_preset") val stylePreset: String? = null,
+    @SerialName("room_id") val roomId: String? = null,
+    @SerialName("blocked_by") val blockedBy: String? = null,
+    val window: TimeWindow? = null,
+    /** `null` leaves the steps as they are (they cannot change once one is checked). */
+    val steps: List<String>? = null,
+)
+
+/** Shown from [start] to [end] (HH:MM, party time) on ISO [days] (1 = Monday). */
+@Serializable
+data class TimeWindow(
+    val start: String,
+    val end: String,
+    val days: List<Int>,
+)
+
+@Serializable
+data class Step(
+    val id: String,
+    val title: String,
+    @SerialName("done_by") val doneBy: String? = null,
+    @SerialName("done_at") val doneAt: String? = null,
+)
+
+@Serializable
+data class StepCheck(
+    val done: Boolean,
+)
+
+@Serializable
+data class QuestPhoto(
+    @SerialName("user_id") val userId: String? = null,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class Room(
+    val id: String,
+    val name: String,
+    val emoji: String,
+    @SerialName("last_done_at") val lastDoneAt: String? = null,
+    val state: String = "tidy",
+)
+
+@Serializable
+data class RoomInput(
+    val name: String,
+    val emoji: String,
+)
+
+@Serializable
+data class Template(
+    val id: String,
+    val title: String,
+    val description: String? = null,
+    val difficulty: String,
+    @SerialName("room_id") val roomId: String? = null,
+    val steps: List<String> = emptyList(),
+)
+
+@Serializable
+data class TemplateInput(
+    val title: String,
+    val description: String?,
+    val difficulty: String,
+    @SerialName("room_id") val roomId: String?,
+    val steps: List<String>,
+)
+
+@Serializable
+data class MaintenanceTask(
+    val key: String,
+    val emoji: String,
+    val title: String,
+    val description: String,
+    val difficulty: String,
+    val rrule: String,
+)
+
+@Serializable
+data class ShoppingItem(
+    val id: String,
+    val name: String,
+    @SerialName("added_by") val addedBy: String? = null,
+    @SerialName("checked_by") val checkedBy: String? = null,
+    @SerialName("checked_at") val checkedAt: String? = null,
+)
+
+@Serializable
+data class ShoppingInput(
+    val name: String,
+)
+
+@Serializable
+data class ShoppingCheck(
+    val checked: Boolean,
+)
+
+@Serializable
+data class Rest(
+    val from: String,
+    val until: String,
 )
 
 @Serializable

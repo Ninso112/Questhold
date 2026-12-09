@@ -381,6 +381,15 @@ erDiagram
 - A push token belongs to one device and one user: registering it again moves it to the current
   user. Tokens the push service reports as invalid are deleted.
 
+### Household
+
+- Rooms, templates, steps, proof photos, rests, the shopping list, dependencies (`quests.blocked_by`)
+  and time windows (`window_start`, `window_end`, `window_days` as weekday bits, Monday = 1) follow
+  [ADR 0016](decisions/0016-household.md). The next occurrence of a series copies room, window and
+  steps (unchecked), not the dependency.
+- `xp_awards.quest_id` is `null` only for `errand` awards (the shopping list). `users.xp` sums all
+  of a user's awards; party XP, the boss, deeds and the chronicle join quests and so leave errands out.
+
 ### Backups
 
 - One `backup_settings` row. A daily copy (`VACUUM INTO`) goes to `auto-backups/` next to the

@@ -4,6 +4,9 @@
 package app.questhold.ui.quests
 
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -52,6 +55,7 @@ import app.questhold.data.PartyRepository
 import app.questhold.data.Quest
 import app.questhold.data.QuestItem
 import app.questhold.data.QuestRepository
+import app.questhold.data.StepCheck
 import app.questhold.ui.BusyButton
 import app.questhold.ui.ErrorText
 import app.questhold.ui.SubScreen
@@ -59,6 +63,7 @@ import app.questhold.ui.UiError
 import app.questhold.ui.difficultyName
 import app.questhold.ui.error
 import app.questhold.ui.formatDue
+import app.questhold.ui.hero.squareJpeg
 import app.questhold.ui.isOverdue
 import app.questhold.ui.titleName
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,6 +73,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 
 /** What the player earned, shown as the completion celebration. */
@@ -145,6 +152,15 @@ class QuestDetailViewModel
                 result.error()
             }
 
+        fun checkStep(
+            step: String,
+            done: Boolean,
+        ) = act { quests.change { it.checkStep(id, step, StepCheck(done)) }.error() }
+
+        /** The proof photo, as a square JPEG like a hero picture. */
+        fun uploadPhoto(jpeg: ByteArray) =
+            act { quests.change { it.putQuestPhoto(id, jpeg.toRequestBody("image/jpeg".toMediaType())) }.error() }
+
         fun dismissReward() = mutableActions.update { it.copy(reward = null) }
 
         private fun act(block: suspend () -> UiError?) {
@@ -183,6 +199,8 @@ fun QuestDetailScreen(
     ) {
         if (current == null) return@SubScreen
         QuestBody(current, members)
+        Steps(current.quest, me, members, actions.busy, viewModel::checkStep)
+        if (current.quest.isOpen) PhotoProof(current.quest, actions.busy, viewModel::uploadPhoto)
         ErrorText(actions.error)
         if (current.quest.isOpen) {
             QuestActions(current.quest, me, members, actions.busy, viewModel)
@@ -255,6 +273,51 @@ private fun QuestBody(
         Text(stringResource(R.string.quest_completed_by, by), style = MaterialTheme.typography.titleMedium)
         quest.story?.completionText?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }
+}
+
+@Composable
+private fun Steps(
+    quest: Quest,
+    me: Me,
+    members: List<Member>,
+    busy: Boolean,
+    check: (String, Boolean) -> Unit,
+) {
+    if (quest.steps.isEmpty()) return
+    val names = members.associate { it.userId to it.displayName }
+    Text(stringResource(R.string.quest_steps), style = MaterialTheme.typography.titleSmall)
+    quest.steps.forEach { step ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = step.doneAt != null,
+                onCheckedChange = { check(step.id, it) },
+                enabled = quest.isOpen && !busy && (step.doneAt == null || step.doneBy == me.userId),
+            )
+            Text(step.title, Modifier.weight(1f))
+            step.doneBy?.let { Text(names[it] ?: "?", style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
+@Composable
+private fun PhotoProof(
+    quest: Quest,
+    busy: Boolean,
+    upload: (ByteArray) -> Unit,
+) {
+    val resolver = LocalContext.current.contentResolver
+    val pick =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            uri?.let { squareJpeg(resolver, it) }?.let(upload)
+        }
+    Text(
+        stringResource(if (quest.photo == null) R.string.quest_photo_hint else R.string.quest_photo_done),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    OutlinedButton(
+        onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        enabled = !busy,
+    ) { Text(stringResource(if (quest.photo == null) R.string.quest_photo_add else R.string.quest_photo_replace)) }
 }
 
 @Composable

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET window_start = ?, window_end = ?, window_days = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "8e31dec1ece79d4ff653ccd7636c6c8f1e14d3e27aecc6dbddd0b79be4c5f2c6"
+}

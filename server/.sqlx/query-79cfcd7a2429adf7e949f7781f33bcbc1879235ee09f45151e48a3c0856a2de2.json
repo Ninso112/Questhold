@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quest_templates (id, party_id, title, description, difficulty, room_id, steps, created_by, created_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "79cfcd7a2429adf7e949f7781f33bcbc1879235ee09f45151e48a3c0856a2de2"
+}

@@ -76,6 +76,14 @@ class QuestRepository
                 quest
             }
 
+        /** A change that answers with the quest (a step, a photo); the cache keeps it. */
+        suspend fun change(call: suspend (Api) -> Quest): Outcome<Quest> =
+            outcome {
+                val quest = call(api)
+                dao.upsertQuests(listOf(entity(quest)))
+                quest
+            }
+
         suspend fun delete(id: String): Outcome<Unit> =
             outcome {
                 api.deleteQuest(id)

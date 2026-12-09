@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM quest_photos WHERE quest_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "dd433041064c9917536749f4c24b6b835dbdf28b334b7bb7ebc0d36731ba58df"
+}

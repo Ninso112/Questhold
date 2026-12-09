@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Household tab: a shared shopping list (2 XP and 1 gold per item, up to 20 XP a day), rooms that
+  grow dusty and wild until a quest in them is done, quest templates and a maintenance catalogue.
+- Quests can have steps that several members check off (XP is shared by steps), a photo as proof
+  (10 % more XP), a quest they wait for and a time window.
+- Rest days keep a member's streak and spare their quests the curse.
+
 ## [0.1.1] - 2026-12-09
 
 ### Added

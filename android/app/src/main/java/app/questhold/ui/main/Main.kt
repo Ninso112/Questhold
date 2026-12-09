@@ -48,10 +48,12 @@ import app.questhold.ui.hero.HeroProfileScreen
 import app.questhold.ui.hero.RewardsScreen
 import app.questhold.ui.hero.ShopScreen
 import app.questhold.ui.hero.SwapsScreen
+import app.questhold.ui.home.HouseholdTab
 import app.questhold.ui.profile.BackupScreen
 import app.questhold.ui.profile.ProfileTab
 import app.questhold.ui.profile.StyleScreen
 import app.questhold.ui.quests.EditQuestScreen
+import app.questhold.ui.quests.Prefill
 import app.questhold.ui.quests.QuestDetailScreen
 import app.questhold.ui.quests.QuestLogTab
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -103,6 +105,7 @@ data class QuestKey(
 @Serializable
 data class EditQuestKey(
     val id: String?,
+    val prefill: Prefill? = null,
 ) : NavKey
 
 @Serializable
@@ -170,7 +173,7 @@ private fun PartyNavigation(me: Me) {
                         onEdit = { backStack.add(EditQuestKey(key.id)) },
                     )
                 }
-                entry<EditQuestKey> { key -> EditQuestScreen(id = key.id, onDone = back) }
+                entry<EditQuestKey> { key -> EditQuestScreen(id = key.id, onDone = back, prefill = key.prefill) }
                 entry<StyleKey> { StyleScreen(onBack = back) }
                 entry<HeroKey> { key -> HeroProfileScreen(id = key.id, onBack = back) }
                 entry<ShopKey> { ShopScreen(onBack = back) }
@@ -186,6 +189,7 @@ private enum class Tab(
     val icon: Int,
 ) {
     Quests(R.string.tab_quests, R.drawable.ic_tab_quests),
+    Home(R.string.tab_home, R.drawable.ic_tab_home),
     Feed(R.string.tab_feed, R.drawable.ic_tab_feed),
     Chronicle(R.string.tab_chronicle, R.drawable.ic_tab_chronicle),
     Profile(R.string.tab_profile, R.drawable.ic_tab_profile),
@@ -216,6 +220,7 @@ private fun Tabs(
         Box(Modifier.padding(padding)) {
             when (Tab.entries[selected]) {
                 Tab.Quests -> QuestLogTab(me = me, openQuest = openQuest, newQuest = newQuest)
+                Tab.Home -> HouseholdTab(newQuest = { open(EditQuestKey(null, it)) })
                 Tab.Feed -> FeedTab()
                 Tab.Chronicle -> ChronicleTab()
                 Tab.Profile -> ProfileTab(open = open)

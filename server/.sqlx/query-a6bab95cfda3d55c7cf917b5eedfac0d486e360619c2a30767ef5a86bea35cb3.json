@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM rests WHERE user_id = ? AND from_date >= ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "a6bab95cfda3d55c7cf917b5eedfac0d486e360619c2a30767ef5a86bea35cb3"
+}

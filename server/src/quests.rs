@@ -20,6 +20,7 @@ use crate::{
     auth::{self, AuthUser},
     error::{AppError, AppResult, Json, OptionalJson, Query},
     game::{self, Difficulty},
+    household::{self, WindowInput},
     me::nullable,
     new_id, push,
     recurrence::Rule,
@@ -120,6 +121,7 @@ pub(crate) async fn load_quest(
         }),
         _ => Value::Null,
     };
+    let household = household::quest_fields(conn, &q.id).await?;
     let bounty = crate::rewards::bounty_of(conn, &q.id).await?;
     let stakes: Vec<Value> = sqlx::query!(
         "SELECT user_id, amount FROM bounties WHERE quest_id = ? ORDER BY amount DESC, user_id",
@@ -159,6 +161,10 @@ pub(crate) async fn load_quest(
         "created_at": q.created_at,
         "updated_at": q.updated_at,
     }))
+    .map(|mut quest| {
+        quest.as_object_mut().expect("object").extend(household);
+        quest
+    })
 }
 
 async fn is_member<'e>(
@@ -313,6 +319,7 @@ async fn list_quests(
             sqlx::query!(
                 r#"SELECT id, COALESCE(due_at, ?1) AS "sort_key!: String" FROM quests
                    WHERE party_id = ?2 AND status = 'open'
+                     AND NOT EXISTS (SELECT 1 FROM quests b WHERE b.id = quests.blocked_by AND b.status = 'open')
                      AND (?3 IS NULL OR (?3 = 'everyone' AND assignee_id IS NULL)
                           OR (?3 = 'me' AND (assignee_id IS NULL OR assignee_id = ?4)) OR assignee_id = ?3)
                      AND (COALESCE(due_at, ?1), id) > (?5, ?6)
@@ -383,6 +390,10 @@ struct QuestCreate {
     due_time: Option<String>,
     recurrence: Option<RecurrenceInput>,
     style_preset: Option<String>,
+    room_id: Option<String>,
+    blocked_by: Option<String>,
+    window: Option<WindowInput>,
+    steps: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -416,6 +427,14 @@ async fn create_quest(
     let description = validate_description(req.description.as_deref())?;
     let difficulty = parse_difficulty(&req.difficulty)?;
     validate_due(req.due_date.as_deref(), req.due_time.as_deref())?;
+    let steps = household::validate_steps(req.steps.as_deref().unwrap_or_default())?;
+    let window = req
+        .window
+        .as_ref()
+        .map(household::parse_window)
+        .transpose()?;
+    let (window_start, window_end, window_days) =
+        window.map_or((None, None, None), |(s, e, d)| (Some(s), Some(e), Some(d)));
     let rule = req
         .recurrence
         .as_ref()
@@ -432,6 +451,8 @@ async fn create_quest(
         return Err(AppError::invalid("assignee_id", "not_a_member"));
     }
     check_style_preset(&state, &mut tx, &user.id, req.style_preset.as_deref()).await?;
+    household::check_room(&mut tx, party_id, req.room_id.as_deref()).await?;
+    household::check_blocker(&mut tx, party_id, "", req.blocked_by.as_deref()).await?;
     let tz = party_time_zone(&mut tx, party_id).await?;
     let due_at = due_date
         .as_deref()
@@ -447,8 +468,8 @@ async fn create_quest(
     sqlx::query!(
         "INSERT INTO quests (id, party_id, series_id, created_by, title, description, difficulty, xp_reward,
                              assignee_id, due_date, due_time, due_at, status, story_status, created_at, updated_at,
-                             style_preset)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?, ?)",
+                             style_preset, room_id, blocked_by, window_start, window_end, window_days)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'pending', ?, ?, ?, ?, ?, ?, ?, ?)",
         id,
         party_id,
         series_id,
@@ -463,10 +484,16 @@ async fn create_quest(
         due_at,
         now,
         now,
-        req.style_preset
+        req.style_preset,
+        req.room_id,
+        req.blocked_by,
+        window_start,
+        window_end,
+        window_days
     )
     .execute(&mut *tx)
     .await?;
+    household::set_steps(&mut tx, &id, &steps).await?;
     auth::add_activity(
         &mut tx,
         party_id,
@@ -512,6 +539,13 @@ struct QuestUpdate {
     recurrence: Option<Option<RecurrenceInput>>,
     #[serde(default, deserialize_with = "nullable")]
     style_preset: Option<Option<String>>,
+    #[serde(default, deserialize_with = "nullable")]
+    room_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "nullable")]
+    blocked_by: Option<Option<String>>,
+    #[serde(default, deserialize_with = "nullable")]
+    window: Option<Option<WindowInput>>,
+    steps: Option<Vec<String>>,
 }
 
 /// Loads an open quest for changing it; 404 if missing, 409 if completed.
@@ -567,12 +601,58 @@ async fn update_quest(
         && req.due_date.is_none()
         && req.due_time.is_none()
         && req.recurrence.is_none()
-        && req.style_preset.is_none();
+        && req.style_preset.is_none()
+        && req.room_id.is_none()
+        && req.blocked_by.is_none()
+        && req.window.is_none()
+        && req.steps.is_none();
     if empty {
         return Err(AppError::invalid("body", "empty"));
     }
+    let steps = req
+        .steps
+        .as_deref()
+        .map(household::validate_steps)
+        .transpose()?;
+    let window = match &req.window {
+        Some(Some(w)) => Some(Some(household::parse_window(w)?)),
+        Some(None) => Some(None),
+        None => None,
+    };
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let q = open_quest(&mut tx, party_id, &quest_id).await?;
+    if let Some(room) = &req.room_id {
+        household::check_room(&mut tx, party_id, room.as_deref()).await?;
+        sqlx::query!("UPDATE quests SET room_id = ? WHERE id = ?", room, quest_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    if let Some(blocker) = &req.blocked_by {
+        household::check_blocker(&mut tx, party_id, &quest_id, blocker.as_deref()).await?;
+        sqlx::query!(
+            "UPDATE quests SET blocked_by = ? WHERE id = ?",
+            blocker,
+            quest_id
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    if let Some(window) = window {
+        let (start, end, days) =
+            window.map_or((None, None, None), |(s, e, d)| (Some(s), Some(e), Some(d)));
+        sqlx::query!(
+            "UPDATE quests SET window_start = ?, window_end = ?, window_days = ? WHERE id = ?",
+            start,
+            end,
+            days,
+            quest_id
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    if let Some(steps) = &steps {
+        household::set_steps(&mut tx, &quest_id, steps).await?;
+    }
     let old_text = (
         q.title.clone(),
         q.description.clone(),
@@ -838,6 +918,7 @@ async fn complete_quest(
             return Err(AppError::invalid("helper_ids", "not_a_member"));
         }
     }
+    household::check_completable(&mut tx, &quest_id).await?;
 
     let now = time::now_str();
     sqlx::query!(
@@ -858,7 +939,10 @@ async fn complete_quest(
     let next = series::on_completed(&mut tx, &quest_id).await?;
     let streak = next.as_ref().map(|(streak, _)| *streak);
     let cursed = q.cursed_at.is_some();
-    let amount = game::award_xp(q.xp_reward, cursed);
+    let base = game::award_xp(q.xp_reward, cursed);
+    let shares = household::shares(&mut tx, &quest_id, &user.id, &helpers, base).await?;
+    let amount = shares[0].2;
+    let helper_ids: Vec<&str> = shares[1..].iter().map(|(id, ..)| id.as_str()).collect();
     let bounty = crate::rewards::bounty_of(&mut tx, &quest_id).await?;
     auth::add_activity(
         &mut tx,
@@ -866,7 +950,7 @@ async fn complete_quest(
         &user.id,
         "quest_completed",
         Some(&quest_id),
-        json!({ "title": q.title, "story_title": q.story_title, "xp": amount, "helper_ids": helpers,
+        json!({ "title": q.title, "story_title": q.story_title, "xp": amount, "helper_ids": helper_ids,
                 "streak": streak, "cursed": cursed, "bounty": bounty }),
     )
     .await?;
@@ -882,9 +966,8 @@ async fn complete_quest(
     .await?;
 
     let mut leveled = Vec::new();
-    let recipients = std::iter::once((user.id.as_str(), "completed"))
-        .chain(helpers.iter().map(|h| (h.as_str(), "helped")));
-    for (recipient, reason) in recipients {
+    for (recipient, reason, amount) in &shares {
+        let (recipient, reason, amount) = (recipient.as_str(), *reason, *amount);
         let xp_before = sqlx::query_scalar!("SELECT xp FROM users WHERE id = ?", recipient)
             .fetch_one(&mut *tx)
             .await?;
@@ -929,7 +1012,7 @@ async fn complete_quest(
             .await?;
         }
     }
-    let total = amount * (1 + helpers.len() as i64);
+    let total: i64 = shares.iter().map(|(.., xp)| xp).sum();
     let party_level = (
         game::party_level(party_xp_before),
         game::party_level(party_xp_before + total),

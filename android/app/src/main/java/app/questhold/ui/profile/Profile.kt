@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -35,10 +37,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import app.questhold.R
+import app.questhold.data.Api
 import app.questhold.data.AuthRepository
 import app.questhold.data.ChronicleSettings
 import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
+import app.questhold.data.Rest
 import app.questhold.notify.Notifier
 import app.questhold.notify.PushRegistration
 import app.questhold.notify.Reminders
@@ -47,6 +51,7 @@ import app.questhold.ui.ErrorText
 import app.questhold.ui.LanguageMenu
 import app.questhold.ui.LevelProgress
 import app.questhold.ui.UiError
+import app.questhold.ui.appLocale
 import app.questhold.ui.error
 import app.questhold.ui.fullName
 import app.questhold.ui.hero.HeroEditSection
@@ -67,6 +72,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import javax.inject.Inject
 
 const val MAX_DISPLAY_NAME = 40
@@ -88,6 +96,7 @@ class ProfileViewModel
         push: PushRegistration,
         private val reminders: Reminders,
         private val notifier: Notifier,
+        private val api: Api,
     ) : ViewModel() {
         val pushActive = push.active.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -114,6 +123,17 @@ class ProfileViewModel
         val party = repository.party.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val mutableStatus = MutableStateFlow(ProfileStatus())
         val status = mutableStatus.asStateFlow()
+
+        /** Rest days from today; none clears them. */
+        fun setRest(days: Int?) =
+            run {
+                if (days == null) {
+                    repository.storeMe { api.endRest() }
+                } else {
+                    val today = LocalDate.now()
+                    repository.storeMe { api.setRest(Rest(today.toString(), today.plusDays(days - 1L).toString())) }
+                }
+            }
 
         fun setDisplayName(name: String) {
             val trimmed = name.trim()
@@ -183,6 +203,7 @@ fun ProfileTab(
         ErrorText(status.error)
         NameField(character.displayName, viewModel::setDisplayName)
         HeroEditSection(character)
+        RestSection(character.rest, status.busy, viewModel::setRest)
         HorizontalDivider()
         party?.let { current ->
             PartyPlaySection(
@@ -223,6 +244,39 @@ fun ProfileTab(
         UpdateSection()
         HorizontalDivider()
         TextButton(onClick = viewModel::signOut) { Text(stringResource(R.string.home_sign_out)) }
+    }
+}
+
+const val MAX_REST_DAYS = 60
+
+@Composable
+private fun RestSection(
+    rest: Rest?,
+    busy: Boolean,
+    onChange: (Int?) -> Unit,
+) {
+    Text(stringResource(R.string.rest_title), style = MaterialTheme.typography.titleSmall)
+    if (rest != null) {
+        val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(appLocale())
+        Text(stringResource(R.string.rest_until, LocalDate.parse(rest.until).format(format)))
+        OutlinedButton(onClick = { onChange(null) }, enabled = !busy) { Text(stringResource(R.string.rest_end)) }
+        return
+    }
+    Text(stringResource(R.string.rest_hint), style = MaterialTheme.typography.bodySmall)
+    var days by remember { mutableStateOf("3") }
+    val count = days.toIntOrNull()?.takeIf { it in 1..MAX_REST_DAYS }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = days,
+            onValueChange = { days = it.filter(Char::isDigit).take(2) },
+            label = { Text(stringResource(R.string.rest_days)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(onClick = { count?.let(onChange) }, enabled = !busy && count != null) {
+            Text(stringResource(R.string.rest_start))
+        }
     }
 }
 

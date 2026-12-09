@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT from_date, until_date FROM rests WHERE user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "from_date",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rests",
+            "name": "from_date"
+          }
+        }
+      },
+      {
+        "name": "until_date",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rests",
+            "name": "until_date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d2f0f7f61cebf053390a82420ead9faee1244655c145f9bb7ebf1e377bf4633c"
+}

@@ -1477,7 +1477,363 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`quest_already_completed`, `steps_open` (unchecked steps) or `quest_blocked` (waits for another quest)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/quests/{quest_id}/steps/{step_id}:
+    parameters:
+      - $ref: "#/components/parameters/QuestId"
+      - name: step_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    put:
+      tags: [quests]
+      operationId: checkStep
+      summary: Check or uncheck a step (unchecking only by whoever checked it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [done]
+              properties:
+                done: { type: boolean }
+      responses:
+        "200":
+          description: The quest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/QuestCompleted" }
+
+  /api/v1/quests/{quest_id}/photo:
+    parameters:
+      - $ref: "#/components/parameters/QuestId"
+    get:
+      tags: [quests]
+      operationId: getQuestPhoto
+      summary: The proof photo (party members only)
+      responses:
+        "200":
+          description: The image
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [quests]
+      operationId: putQuestPhoto
+      summary: Add or replace the proof photo of an open quest (completing it then gives 10 % more)
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary, maxLength: 1048576 } }
+          image/png: { schema: { type: string, format: binary, maxLength: 1048576 } }
+      responses:
+        "200":
+          description: The quest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quest" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+    delete:
+      tags: [quests]
+      operationId: deleteQuestPhoto
+      summary: Remove the proof photo of an open quest
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/QuestCompleted" }
+
+  /api/v1/maintenance:
+    get:
+      tags: [quests]
+      operationId: maintenanceCatalog
+      summary: Maintenance tasks to start recurring quests from, in the request's language
+      security: []
+      responses:
+        "200":
+          description: The catalogue
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/MaintenanceTask" }
+
+  /api/v1/party/templates:
+    get:
+      tags: [quests]
+      operationId: listTemplates
+      summary: The party's quest templates
+      responses:
+        "200":
+          description: Templates, by title
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Template" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [quests]
+      operationId: createTemplate
+      summary: Save a template (at most 100 per party)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateInput" }
+      responses:
+        "201":
+          description: The template
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Template" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+        "409":
+          description: "`too_many`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/templates/{template_id}:
+    parameters:
+      - name: template_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    delete:
+      tags: [quests]
+      operationId: deleteTemplate
+      summary: Delete a template
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/rooms:
+    get:
+      tags: [quests]
+      operationId: listRooms
+      summary: The party's rooms with how neglected each is (the room map)
+      responses:
+        "200":
+          description: Rooms, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Room" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [quests]
+      operationId: createRoom
+      summary: Add a room (at most 30 per party)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomInput" }
+      responses:
+        "201":
+          description: The room
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+        "409":
+          description: "`too_many`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/rooms/{room_id}:
+    parameters:
+      - name: room_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    put:
+      tags: [quests]
+      operationId: updateRoom
+      summary: Rename a room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomInput" }
+      responses:
+        "200":
+          description: The room
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [quests]
+      operationId: deleteRoom
+      summary: Remove a room; its quests and templates keep no room
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/party/shopping:
+    get:
+      tags: [quests]
+      operationId: listShopping
+      summary: The party's shopping list, open items first
+      responses:
+        "200":
+          description: Items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ShoppingItem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    post:
+      tags: [quests]
+      operationId: addShopping
+      summary: Add an item (at most 200 per party)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "201":
+          description: The item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShoppingItem" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+        "409":
+          description: "`too_many`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v1/party/shopping/checked:
+    delete:
+      tags: [quests]
+      operationId: clearShopping
+      summary: Remove all checked items
+      responses:
+        "204": { description: Cleared }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+
+  /api/v1/party/shopping/{item_id}:
+    parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    put:
+      tags: [quests]
+      operationId: checkShopping
+      summary: Check or uncheck an item; the first check of an item gives the checker 2 XP and 1 gold (at most 20 XP a day)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [checked]
+              properties:
+                checked: { type: boolean }
+      responses:
+        "200":
+          description: The item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShoppingItem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [quests]
+      operationId: deleteShopping
+      summary: Remove an item
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/me/rest:
+    put:
+      tags: [me]
+      operationId: setRest
+      summary: Enter or change a rest (holiday, sick leave), at most 60 days, not in the past
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Rest" }
+      responses:
+        "200":
+          description: The current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+    delete:
+      tags: [me]
+      operationId: endRest
+      summary: End the current rest today, or drop one that has not begun
+      responses:
+        "200":
+          description: The current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /api/v1/admin/backup:
     get:
@@ -1992,12 +2348,17 @@ components:
       allOf:
         - $ref: "#/components/schemas/Character"
         - type: object
-          required: [username, email, locale, party_id, party_role, server_admin, notifications, avatar_status, shields, created_at]
+          required: [username, email, locale, party_id, party_role, server_admin, rest, notifications, avatar_status, shields, created_at]
           properties:
             username: { $ref: "#/components/schemas/Username" }
             server_admin:
               type: boolean
               description: May change server-wide settings such as backups (ADR 0015)
+            rest:
+              description: The current or next rest (holiday, sick leave), `null` without
+              oneOf:
+                - $ref: "#/components/schemas/Rest"
+                - type: "null"
             shields:
               type: object
               required: [held, free_available]
@@ -2337,8 +2698,42 @@ components:
         - created_by
         - created_at
         - updated_at
+        - room_id
+        - blocked_by
+        - window
+        - in_window
+        - steps
+        - photo
       properties:
         id: { $ref: "#/components/schemas/Id" }
+        room_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        blocked_by:
+          description: The open quest this one waits for; `null` when it waits for nothing (any more)
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        window:
+          oneOf:
+            - $ref: "#/components/schemas/TimeWindow"
+            - type: "null"
+        in_window:
+          type: boolean
+          description: The quest is in its time window now (party time zone); `true` without one
+        steps:
+          type: array
+          items: { $ref: "#/components/schemas/Step" }
+        photo:
+          description: The proof photo, `null` without; fetch it from `/quests/{id}/photo`
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [user_id, created_at]
+              properties:
+                user_id: { $ref: "#/components/schemas/NullableUserId" }
+                created_at: { type: string, format: date-time }
         title:
           type: string
           description: The task as entered by the user
@@ -2519,6 +2914,108 @@ components:
           type: string
           enum: [ai, fallback]
           description: "`fallback`: template text because the AI is disabled or failed"
+    TimeWindow:
+      type: object
+      required: [start, end, days]
+      description: Shown from `start` to `end` (local times; `end` before `start` spans midnight) on `days`
+      properties:
+        start: { $ref: "#/components/schemas/LocalTime" }
+        end: { $ref: "#/components/schemas/LocalTime" }
+        days:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          items: { type: integer, minimum: 1, maximum: 7 }
+          description: ISO weekdays, 1 = Monday
+    Step:
+      type: object
+      required: [id, title, done_by, done_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        title: { type: string }
+        done_by: { $ref: "#/components/schemas/NullableUserId" }
+        done_at: { type: [string, "null"], format: date-time }
+    Template:
+      type: object
+      required: [id, title, description, difficulty, room_id, steps, created_by, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        room_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        steps:
+          type: array
+          items: { type: string }
+        created_by: { $ref: "#/components/schemas/NullableUserId" }
+        created_at: { type: string, format: date-time }
+    TemplateInput:
+      type: object
+      required: [title, difficulty]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: [string, "null"], maxLength: 1000 }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        room_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        steps:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 120 }
+    MaintenanceTask:
+      type: object
+      required: [key, emoji, title, description, difficulty, rrule]
+      properties:
+        key: { type: string, examples: [descale_kettle] }
+        emoji: { type: string }
+        title: { type: string, description: In the request's language }
+        description: { type: string }
+        difficulty: { $ref: "#/components/schemas/Difficulty" }
+        rrule:
+          type: string
+          description: "Suggested rule, e.g. `FREQ=MONTHLY;INTERVAL=3`"
+    Room:
+      type: object
+      required: [id, name, emoji, last_done_at, state]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        name: { type: string }
+        emoji: { type: string }
+        last_done_at:
+          type: [string, "null"]
+          format: date-time
+          description: The last completion of a quest in this room
+        state:
+          type: string
+          enum: [tidy, dusty, overgrown, wild]
+          description: "Days since `last_done_at` (or since the room was added): up to 2, 6, 13, more"
+    RoomInput:
+      type: object
+      required: [name, emoji]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40 }
+        emoji: { type: string, minLength: 1, maxLength: 16 }
+    ShoppingItem:
+      type: object
+      required: [id, name, added_by, checked_by, checked_at, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        name: { type: string }
+        added_by: { $ref: "#/components/schemas/NullableUserId" }
+        checked_by: { $ref: "#/components/schemas/NullableUserId" }
+        checked_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    Rest:
+      type: object
+      required: [from, until]
+      properties:
+        from: { $ref: "#/components/schemas/LocalDate" }
+        until: { $ref: "#/components/schemas/LocalDate" }
     QuestCreate:
       type: object
       required: [title, difficulty]
@@ -2552,6 +3049,24 @@ components:
         style_preset:
           type: [string, "null"]
           description: Tell this quest in another preset than the party's style (creator level 12+, else `level_too_low`)
+        room_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        blocked_by:
+          description: An open quest of the party this one waits for
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        window:
+          oneOf:
+            - $ref: "#/components/schemas/TimeWindow"
+            - type: "null"
+        steps:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 120 }
+          description: Step titles in order; on update only until the first step is checked (`steps_started`)
     QuestUpdate:
       type: object
       minProperties: 1
@@ -2591,6 +3106,24 @@ components:
         style_preset:
           type: [string, "null"]
           description: Changing it regenerates the story (creator level 12+)
+        room_id:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        blocked_by:
+          description: An open quest of the party this one waits for
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        window:
+          oneOf:
+            - $ref: "#/components/schemas/TimeWindow"
+            - type: "null"
+        steps:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 120 }
+          description: Step titles in order; on update only until the first step is checked (`steps_started`)
     CompleteRequest:
       type: object
       properties:

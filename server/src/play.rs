@@ -451,9 +451,14 @@ pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
     let cursed = sqlx::query!(
         "UPDATE quests SET cursed_at = ?, story_status = 'pending', story_rev = story_rev + 1
          WHERE status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL AND created_at <= ?
+           -- Nobody curses the chores of someone resting (ADR 0016); the UTC date is close enough.
+           AND NOT EXISTS (SELECT 1 FROM rests r WHERE r.user_id = quests.assignee_id
+                           AND r.from_date <= substr(?, 1, 10) AND r.until_date >= substr(?, 1, 10))
          RETURNING id, party_id, title",
         at,
-        cutoff
+        cutoff,
+        at,
+        at
     )
     .fetch_all(&mut *tx)
     .await?;

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM shopping_items WHERE party_id = ? AND checked_at IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "4a7b472415ff67493995f351e0f632aeab6eeea616189b11dc7e96be962fb1ae"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO shopping_items (id, party_id, name, added_by, created_at) VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "21ab0dba9777c36544da4e8a1d34fe58aa6d2594eb3a9ecaabc633fb7bd48f08"
+}

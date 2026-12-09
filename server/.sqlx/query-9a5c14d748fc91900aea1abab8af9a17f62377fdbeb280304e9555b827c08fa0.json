@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quests (id, party_id, series_id, created_by, title, description, difficulty, xp_reward,\n                             assignee_id, due_date, due_time, due_at, status, story_status, story_title,\n                             story_text, completion_story, story_locale, created_at, updated_at,\n                             style_preset, category, room_id, window_start, window_end, window_days)\n         SELECT ?, q.party_id, q.series_id, q.created_by, q.title, q.description, q.difficulty, q.xp_reward,\n                q.assignee_id, ?, q.due_time, NULL, 'open',\n                -- A cursed quest's dramatic story is not copied: the next one is told anew.\n                CASE WHEN q.cursed_at IS NULL THEN q.story_status ELSE 'pending' END, q.story_title,\n                q.story_text, q.completion_story, q.story_locale, ?, ?, q.style_preset, q.category,\n                q.room_id, q.window_start, q.window_end, q.window_days\n         FROM quests q WHERE q.id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "9a5c14d748fc91900aea1abab8af9a17f62377fdbeb280304e9555b827c08fa0"
+}

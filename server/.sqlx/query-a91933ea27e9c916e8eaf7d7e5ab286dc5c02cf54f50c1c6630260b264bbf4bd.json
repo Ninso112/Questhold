@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO rooms (id, party_id, name, emoji, created_at) VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "a91933ea27e9c916e8eaf7d7e5ab286dc5c02cf54f50c1c6630260b264bbf4bd"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE rests SET until_date = ? WHERE user_id = ? AND until_date >= ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "5214550638624d6a57a6194bcf688b438f386c1e309550c3fe3879b12e1b5b3a"
+}

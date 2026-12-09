@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT blocked_by FROM quests WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "blocked_by",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "blocked_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "2dd3dba2442f5c0add0abda261c5dd23a79bc965bbef9eef14a0c11f760c2aa0"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COALESCE(SUM(amount), 0) AS \"xp!: i64\" FROM xp_awards\n           WHERE user_id = ? AND reason = 'errand' AND created_at LIKE ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "xp!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2c67016dda1f830f8356369f4c82a2ea4531b92570e2fe9bec92572686c79a9e"
+}

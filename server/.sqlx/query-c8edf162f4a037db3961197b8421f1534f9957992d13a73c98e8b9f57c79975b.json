@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO quest_photos (quest_id, user_id, image, content_type, created_at) VALUES (?, ?, ?, ?, ?)\n         ON CONFLICT (quest_id) DO UPDATE SET user_id = excluded.user_id, image = excluded.image,\n             content_type = excluded.content_type, created_at = excluded.created_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "c8edf162f4a037db3961197b8421f1534f9957992d13a73c98e8b9f57c79975b"
+}

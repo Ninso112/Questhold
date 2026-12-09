@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT quest_id FROM quest_photos WHERE quest_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "quest_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quest_photos",
+            "name": "quest_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d02c63b8b16493e25eb01a8cdd21acb97fde176be33e7e05ffa900511e098514"
+}

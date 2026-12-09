@@ -285,6 +285,83 @@ interface Api {
         @Path("id") id: String,
     )
 
+    @PUT("api/v1/quests/{id}/steps/{step}")
+    suspend fun checkStep(
+        @Path("id") id: String,
+        @Path("step") step: String,
+        @Body body: StepCheck,
+    ): Quest
+
+    @PUT("api/v1/quests/{id}/photo")
+    suspend fun putQuestPhoto(
+        @Path("id") id: String,
+        @Body body: RequestBody,
+    ): Quest
+
+    @DELETE("api/v1/quests/{id}/photo")
+    suspend fun deleteQuestPhoto(
+        @Path("id") id: String,
+    )
+
+    @GET("api/v1/maintenance")
+    suspend fun maintenance(): Items<MaintenanceTask>
+
+    @GET("api/v1/party/templates")
+    suspend fun templates(): Items<Template>
+
+    @POST("api/v1/party/templates")
+    suspend fun createTemplate(
+        @Body body: TemplateInput,
+    ): Template
+
+    @DELETE("api/v1/party/templates/{id}")
+    suspend fun deleteTemplate(
+        @Path("id") id: String,
+    )
+
+    @GET("api/v1/party/rooms")
+    suspend fun rooms(): Items<Room>
+
+    @POST("api/v1/party/rooms")
+    suspend fun createRoom(
+        @Body body: RoomInput,
+    ): Room
+
+    @DELETE("api/v1/party/rooms/{id}")
+    suspend fun deleteRoom(
+        @Path("id") id: String,
+    )
+
+    @GET("api/v1/party/shopping")
+    suspend fun shopping(): Items<ShoppingItem>
+
+    @POST("api/v1/party/shopping")
+    suspend fun addShopping(
+        @Body body: ShoppingInput,
+    ): ShoppingItem
+
+    @PUT("api/v1/party/shopping/{id}")
+    suspend fun checkShopping(
+        @Path("id") id: String,
+        @Body body: ShoppingCheck,
+    ): ShoppingItem
+
+    @DELETE("api/v1/party/shopping/{id}")
+    suspend fun deleteShopping(
+        @Path("id") id: String,
+    )
+
+    @DELETE("api/v1/party/shopping/checked")
+    suspend fun clearShopping()
+
+    @PUT("api/v1/me/rest")
+    suspend fun setRest(
+        @Body body: Rest,
+    ): Me
+
+    @DELETE("api/v1/me/rest")
+    suspend fun endRest(): Me
+
     @GET("api/v1/admin/backup")
     suspend fun backup(): Backup
 

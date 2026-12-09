@@ -762,6 +762,265 @@ async fn failing_or_missing_ai_falls_back_to_templates() {
     assert_eq!(quest["story_status"], "fallback");
 }
 
+#[tokio::test]
+async fn household_steps_photos_rooms_shopping_and_rest() {
+    let api = Api::new().await;
+    let ((alice, alice_id), (bob, bob_id)) = api.party_of_two().await;
+
+    // Rooms and templates.
+    let (status, kitchen) = api
+        .post(
+            "/api/v1/party/rooms",
+            Some(&alice),
+            json!({ "name": "Kitchen", "emoji": "🍳" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{kitchen}");
+    assert_eq!(kitchen["state"], "tidy");
+    let kitchen_id = kitchen["id"].as_str().unwrap();
+    let (status, template) = api
+        .post(
+            "/api/v1/party/templates",
+            Some(&bob),
+            json!({ "title": "Clean up", "difficulty": "easy", "room_id": kitchen_id, "steps": ["Dishes", "Floor"] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{template}");
+    let (_, templates) = api.get("/api/v1/party/templates", &alice).await;
+    assert_eq!(templates["items"][0]["steps"], json!(["Dishes", "Floor"]));
+    let (_, catalog) = api.get("/api/v1/maintenance", &alice).await;
+    assert!(catalog["items"].as_array().unwrap().len() > 5);
+
+    // A quest with steps, a window and a follow-up waiting for it.
+    let (status, quest) = api
+        .post(
+            "/api/v1/quests",
+            Some(&alice),
+            json!({ "title": "Clean the kitchen", "difficulty": "hard", "room_id": kitchen_id,
+                    "steps": ["Dishes", "Counter", "Floor", "Bin"],
+                    "window": { "start": "00:00", "end": "23:59", "days": [1, 2, 3, 4, 5, 6, 7] } }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{quest}");
+    assert_eq!(quest["in_window"], true);
+    assert_eq!(quest["window"]["days"].as_array().unwrap().len(), 7);
+    let id = quest["id"].as_str().unwrap().to_owned();
+    let (status, follow) = api
+        .post(
+            "/api/v1/quests",
+            Some(&alice),
+            json!({ "title": "Mop again", "difficulty": "easy", "blocked_by": id }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{follow}");
+    let follow_id = follow["id"].as_str().unwrap().to_owned();
+    let (_, open) = api.get("/api/v1/quests", &alice).await;
+    assert!(
+        open["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|q| q["id"] != follow_id.as_str())
+    );
+    let (status, res) = api
+        .post(
+            &format!("/api/v1/quests/{follow_id}/complete"),
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        (status, res["error"]["code"].clone()),
+        (StatusCode::CONFLICT, json!("quest_blocked")),
+        "{res}"
+    );
+    let (status, _) = api
+        .call(
+            Method::PATCH,
+            &format!("/api/v1/quests/{id}"),
+            Some(&alice),
+            Some(json!({ "blocked_by": follow_id })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "no cycles");
+
+    let steps: Vec<String> = quest["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap().to_owned())
+        .collect();
+    let step = |n: usize| format!("/api/v1/quests/{id}/steps/{}", steps[n]);
+    let done = |d: bool| Some(json!({ "done": d }));
+    for n in 0..3 {
+        let (status, q) = api
+            .call(Method::PUT, &step(n), Some(&bob), done(true))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{q}");
+    }
+    let (status, _) = api
+        .call(Method::PUT, &step(0), Some(&alice), done(false))
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "only bob unchecks his step");
+    let (status, res) = api
+        .post(
+            &format!("/api/v1/quests/{id}/complete"),
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        (status, res["error"]["code"].clone()),
+        (StatusCode::CONFLICT, json!("steps_open")),
+        "{res}"
+    );
+    let (status, _) = api
+        .call(
+            Method::PATCH,
+            &format!("/api/v1/quests/{id}"),
+            Some(&alice),
+            Some(json!({ "steps": ["Other"] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "steps_started");
+    api.call(Method::PUT, &step(3), Some(&alice), done(true))
+        .await;
+
+    // Photo proof: 10 % more for the completer.
+    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+    let (status, q) = api
+        .put_bytes(
+            &format!("/api/v1/quests/{id}/photo"),
+            &alice,
+            png,
+            "image/png",
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{q}");
+    assert_eq!(q["photo"]["user_id"], alice_id.as_str());
+    let base = q["xp_award"].as_i64().unwrap();
+    let (status, done) = api
+        .post(
+            &format!("/api/v1/quests/{id}/complete"),
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{done}");
+    let xp = |user: &str| {
+        done["awards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["user_id"] == user)
+            .unwrap()["amount"]
+            .as_i64()
+            .unwrap()
+    };
+    let alice_share = base / 4;
+    assert_eq!(xp(&alice_id), alice_share + (alice_share / 10).max(1));
+    assert_eq!(xp(&bob_id), base * 3 / 4);
+    let (status, _) = api.get(&format!("/api/v1/quests/{id}/photo"), &bob).await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, open) = api.get("/api/v1/quests", &alice).await;
+    assert!(
+        open["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|q| q["id"] == follow_id.as_str()),
+        "the follow-up appears"
+    );
+    let (_, rooms) = api.get("/api/v1/party/rooms", &alice).await;
+    assert!(rooms["items"][0]["last_done_at"].is_string());
+
+    // Shopping: 2 XP per first check, at most 20 a day.
+    let (_, before) = api.get("/api/v1/me", &bob).await;
+    for n in 0..12 {
+        let (_, item) = api
+            .post(
+                "/api/v1/party/shopping",
+                Some(&alice),
+                json!({ "name": format!("Item {n}") }),
+            )
+            .await;
+        let item_id = item["id"].as_str().unwrap();
+        let uri = format!("/api/v1/party/shopping/{item_id}");
+        api.call(
+            Method::PUT,
+            &uri,
+            Some(&bob),
+            Some(json!({ "checked": true })),
+        )
+        .await;
+        api.call(
+            Method::PUT,
+            &uri,
+            Some(&bob),
+            Some(json!({ "checked": false })),
+        )
+        .await;
+        let (status, item) = api
+            .call(
+                Method::PUT,
+                &uri,
+                Some(&bob),
+                Some(json!({ "checked": true })),
+            )
+            .await;
+        assert_eq!(
+            (status, item["checked_by"].clone()),
+            (StatusCode::OK, json!(bob_id))
+        );
+    }
+    let (_, after) = api.get("/api/v1/me", &bob).await;
+    assert_eq!(
+        after["xp"].as_i64().unwrap() - before["xp"].as_i64().unwrap(),
+        20
+    );
+    let (status, _) = api
+        .call(
+            Method::DELETE,
+            "/api/v1/party/shopping/checked",
+            Some(&alice),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, list) = api.get("/api/v1/party/shopping", &alice).await;
+    assert_eq!(list["items"], json!([]));
+
+    // Rest days.
+    let today = jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Berlin").unwrap())
+        .date();
+    let until = today.checked_add(jiff::Span::new().days(6)).unwrap();
+    let (status, me) = api
+        .call(
+            Method::PUT,
+            "/api/v1/me/rest",
+            Some(&bob),
+            Some(json!({ "from": today.to_string(), "until": until.to_string() })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(me["rest"]["until"], until.to_string());
+    let past = today.yesterday().unwrap().to_string();
+    let (status, _) = api
+        .call(
+            Method::PUT,
+            "/api/v1/me/rest",
+            Some(&bob),
+            Some(json!({ "from": past, "until": until.to_string() })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (_, me) = api
+        .call(Method::DELETE, "/api/v1/me/rest", Some(&bob), None)
+        .await;
+    assert_eq!(me["rest"], Value::Null);
+}
+
 /// A WebDAV folder in memory: PUT stores, PROPFIND lists, DELETE removes.
 async fn webdav() -> (String, Arc<Mutex<Vec<String>>>) {
     use axum::extract::{Path, State};
@@ -1546,9 +1805,20 @@ async fn pushes_respect_settings_and_drop_dead_tokens() {
 impl Api {
     /// Uploads raw bytes as the caller's avatar.
     async fn upload_avatar(&self, token: &str, bytes: Vec<u8>, kind: &str) -> (StatusCode, Value) {
+        self.put_bytes("/api/v1/me/avatar", token, bytes, kind)
+            .await
+    }
+
+    async fn put_bytes(
+        &self,
+        uri: &str,
+        token: &str,
+        bytes: Vec<u8>,
+        kind: &str,
+    ) -> (StatusCode, Value) {
         let mut req = Request::builder()
             .method(Method::PUT)
-            .uri("/api/v1/me/avatar")
+            .uri(uri)
             .header("authorization", format!("Bearer {token}"))
             .header("content-type", kind)
             .body(Body::from(bytes))
