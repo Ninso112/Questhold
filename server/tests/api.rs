@@ -2319,8 +2319,11 @@ async fn heroes_gold_rewards_and_bounties() {
     let done = api.complete(&alice, &floor, json!({})).await;
     assert_eq!(done["bounty"], 10, "{done}");
     let (_, me) = api.get("/api/v1/me", &alice).await;
-    // 20 XP and gold for the quest, 5 % more as alice's second completion in a row (combo).
-    assert_eq!(me["gold"], json!(40 + 21 + 10));
+    // 20 gold for the quest: the combo's 5 % (second completion in a row) is XP only (audit B1).
+    assert_eq!(
+        (me["xp"].clone(), me["gold"].clone()),
+        (json!(40 + 21), json!(40 + 20 + 10))
+    );
 
     // Rewards: admins create them, members redeem them with gold, admins can undo.
     let (status, _) = api

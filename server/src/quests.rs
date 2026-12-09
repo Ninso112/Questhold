@@ -942,6 +942,8 @@ async fn complete_quest(
     let base = game::award_xp(q.xp_reward, cursed);
     let mut shares = household::shares(&mut tx, &quest_id, &user.id, &helpers, base).await?;
     let boost = crate::perks::completion_boost(&mut tx, party_id, &user.id, time::now()).await?;
+    // Gold comes from the award before the XP bonus, so the two bonuses do not multiply (audit B1).
+    let completer_gold = boost.gold(game::award_gold(shares[0].2, false));
     shares[0].2 = boost.xp(shares[0].2);
     let amount = shares[0].2;
     let helper_ids: Vec<&str> = shares[1..].iter().map(|(id, ..)| id.as_str()).collect();
@@ -976,10 +978,11 @@ async fn complete_quest(
         let xp_after = xp_before + amount;
         let (level_before, level_after) =
             (game::level_for_xp(xp_before), game::level_for_xp(xp_after));
-        let mut gold = game::award_gold(amount, reason == "helped");
-        if recipient == user.id {
-            gold = boost.gold(gold);
-        }
+        let gold = if recipient == user.id {
+            completer_gold
+        } else {
+            game::award_gold(amount, reason == "helped")
+        };
         sqlx::query!(
             "UPDATE users SET xp = ?, gold = gold + ? WHERE id = ?",
             xp_after,
@@ -1042,10 +1045,10 @@ async fn complete_quest(
     if !boost.sources.is_empty() {
         completion["bonuses"] = json!(boost.sources);
     }
-    // The stored awards keep only XP; the completer's gold had the bonus on top.
+    // The stored awards keep only XP; the completer's gold was computed apart.
     for award in completion["awards"].as_array_mut().into_iter().flatten() {
         if award["user_id"] == user.id.as_str() && award["reason"] == "completed" {
-            award["gold"] = json!(boost.gold(award["gold"].as_i64().unwrap_or(0)));
+            award["gold"] = json!(completer_gold);
         }
     }
     tx.commit().await?;
