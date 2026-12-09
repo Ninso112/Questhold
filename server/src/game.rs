@@ -409,4 +409,89 @@ mod tests {
         assert_eq!(title_key(12), "knight");
         assert_eq!(title_key(99), "mythic");
     }
+
+    /// `docs/game-mechanics.md` states every value here; change both together.
+    #[test]
+    fn game_mechanics_doc_matches_the_values() {
+        let doc = include_str!("../../docs/game-mechanics.md");
+        let doc = doc.split_whitespace().collect::<Vec<_>>().join(" ");
+        let joined = |items: &mut dyn Iterator<Item = String>| items.collect::<Vec<_>>().join(", ");
+        let mut wheel: Vec<((&str, i64), u32)> = Vec::new();
+        for roll in 0..100 {
+            match wheel.last_mut() {
+                Some((prize, n)) if *prize == wheel_prize(roll) => *n += 1,
+                _ => wheel.push((wheel_prize(roll), 1)),
+            }
+        }
+        let wheel = joined(&mut wheel.iter().map(|((kind, gold), pct)| match *kind {
+            "gold" => format!("{gold} gold {pct} %"),
+            _ => format!("{kind} {pct} %"),
+        }));
+        let [(bronze, bx, bg), (silver, sx, sg), (gold, gx, gg)] = TIERS;
+        assert_eq!(
+            DOG_XP_PCT, CAT_GOLD_PCT,
+            "the page gives one value for both"
+        );
+        let expected = [
+            format!("helpers get {HELPER_GOLD_PCT} % more"),
+            format!("A proof photo adds {PHOTO_BONUS_PCT} % XP"),
+            format!(
+                "A checked shopping item pays {ERRAND_XP} XP and {ERRAND_GOLD} gold, up to \
+                 {ERRAND_XP_PER_DAY} XP per member and day"
+            ),
+            format!("| Streak shield (max. {MAX_SHIELDS} held) | {SHIELD_PRICE} |"),
+            format!("| Pet food (2 days, max. 7) | {PET_FOOD_PRICE} |"),
+            format!("| Talent reset | {TALENT_RESET_PRICE} |"),
+            format!("| Building level n | {BUILDING_COST} × n,"),
+            format!(
+                "thrift talent (−{THRIFT_CUT_PCT} % per rank), a fox and the wandering merchant \
+                 (−{MERCHANT_CUT_PCT} %), by at most {MAX_PRICE_CUT_PCT} %"
+            ),
+            format!("| {FREE_SHIELD_LEVEL} | frame `silver`, one free streak shield per week |"),
+            format!("open and unclaimed for {CURSE_DAYS} days"),
+            format!("the deeds of the last {CLASS_DAYS} days"),
+            format!(
+                "at most +{MAX_BONUS_PCT} % XP and +{MAX_BONUS_PCT} % gold: combo +{COMBO_PCT} % XP \
+                 per completion in the last {COMBO_HOURS} hours (max. {MAX_COMBO}), talents \
+                 (diligence +{DILIGENCE_XP_PCT} % XP, fortune +{FORTUNE_GOLD_PCT} % gold per rank), \
+                 library +{LIBRARY_XP_PCT} % XP and tavern +{TAVERN_GOLD_PCT} % gold per level, the \
+                 pet (dog XP, cat gold +{CAT_GOLD_PCT} % per power), consumables (XP potion \
+                 +{XP_POTION_PCT} % XP, gold charm +{GOLD_CHARM_PCT} % gold), events (blessing \
+                 +{BLESSING_XP_PCT} % XP, golden hour +{GOLDEN_HOUR_GOLD_PCT} % gold)"
+            ),
+            format!(
+                "luck talent {LUCK_DROP} points per rank, owl {OWL_DROP} per power, lucky clover \
+                 {CLOVER_DROP}, meteor shower {METEOR_DROP}."
+            ),
+            format!("Dragon +{DRAGON_BOSS_PCT} % boss damage"),
+            format!("fox −{FOX_CUT_PCT} % prices per power"),
+            format!(
+                "Ranks: {}.",
+                joined(&mut TALENTS.iter().map(|(k, r)| format!("{k} {r}")))
+            ),
+            format!("**Wheel**: {wheel}."),
+            format!(
+                "pays {WHEEL_SHIELD_GOLD} gold instead; one wheel item in {WHEEL_RARE_ODDS} is rare"
+            ),
+            format!("{bronze} {bx} XP ({bg} gold each), {silver} {sx} ({sg}), {gold} {gx} ({gg})"),
+            format!("{CHAPTER_XP_PER_MEMBER} XP per member, {CHAPTER_REWARD} gold each"),
+            format!("{ORDER_REWARD} gold each"),
+            format!(
+                "library and tavern up to {}, watchtower up to {}",
+                BUILDINGS[0].1, BUILDINGS[2].1
+            ),
+            format!("stake 0–{MAX_STAKE}"),
+            format!("1–{MAX_TIP} per tip"),
+        ];
+        for phrase in expected {
+            assert!(
+                doc.contains(&phrase),
+                "docs/game-mechanics.md lacks: {phrase}"
+            );
+        }
+        assert_eq!(
+            BUILDINGS[0].1, BUILDINGS[1].1,
+            "library and tavern share one maximum"
+        );
+    }
 }
