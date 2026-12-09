@@ -56,8 +56,10 @@ import app.questhold.ui.error
 import app.questhold.ui.fullName
 import app.questhold.ui.hero.HeroEditSection
 import app.questhold.ui.hero.PartyPlaySection
+import app.questhold.ui.main.AdventureKey
 import app.questhold.ui.main.BackupKey
 import app.questhold.ui.main.HeroKey
+import app.questhold.ui.main.PerksKey
 import app.questhold.ui.main.RewardsKey
 import app.questhold.ui.main.ShopKey
 import app.questhold.ui.main.StyleKey
@@ -212,6 +214,8 @@ fun ProfileTab(
                 openShop = { open(ShopKey) },
                 openRewards = { open(RewardsKey) },
                 openSwaps = { open(SwapsKey) },
+                openAdventure = { open(AdventureKey) },
+                openPerks = { open(PerksKey) },
             )
             OutlinedButton(onClick = viewModel::createInvite, enabled = !status.busy) {
                 Text(stringResource(R.string.party_invite))

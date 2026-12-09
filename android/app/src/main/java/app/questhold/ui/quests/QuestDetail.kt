@@ -46,6 +46,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
+import app.questhold.data.Bonus
 import app.questhold.data.CompleteResult
 import app.questhold.data.GameRepository
 import app.questhold.data.Me
@@ -60,6 +61,7 @@ import app.questhold.ui.BusyButton
 import app.questhold.ui.ErrorText
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
+import app.questhold.ui.adventure.eventName
 import app.questhold.ui.difficultyName
 import app.questhold.ui.error
 import app.questhold.ui.formatDue
@@ -85,6 +87,7 @@ data class Reward(
     val levelUp: Pair<Int, String>?,
     /** Completed offline: XP is the quest's reward, confirmed once sent. */
     val queued: Boolean,
+    val bonuses: List<Bonus> = emptyList(),
 )
 
 data class QuestActionState(
@@ -127,7 +130,14 @@ class QuestDetailViewModel
                     val levelUp = award?.takeIf { it.levelAfter > it.levelBefore }?.let { it.levelAfter to title }
                     mutableActions.update {
                         it.copy(
-                            reward = Reward(award?.amount ?: 0, award?.gold ?: 0, levelUp, queued = false),
+                            reward =
+                                Reward(
+                                    award?.amount ?: 0,
+                                    award?.gold ?: 0,
+                                    levelUp,
+                                    queued = false,
+                                    bonuses = result.completion.bonuses,
+                                ),
                         )
                     }
                     null
@@ -459,6 +469,7 @@ private fun Celebration(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
+                reward.bonuses.forEach { Text(bonusText(it), style = MaterialTheme.typography.bodyMedium) }
                 if (reward.queued) Text(stringResource(R.string.quest_queued))
             }
         },
@@ -489,5 +500,24 @@ private fun BountyRow(
                 Text(stringResource(R.string.quest_bounty_withdraw, stake))
             }
         }
+    }
+}
+
+@Composable
+private fun bonusText(bonus: Bonus): String {
+    val source =
+        when (bonus.source) {
+            "talent" -> stringResource(R.string.bonus_talent)
+            "building" -> stringResource(R.string.bonus_building)
+            "pet" -> stringResource(R.string.bonus_pet)
+            "combo" -> stringResource(R.string.bonus_combo)
+            "xp_potion" -> stringResource(R.string.bonus_xp_potion)
+            "gold_charm" -> stringResource(R.string.bonus_gold_charm)
+            else -> stringResource(eventName(bonus.source))
+        }
+    return when {
+        bonus.xpPct > 0 && bonus.goldPct > 0 -> stringResource(R.string.bonus_both, source, bonus.xpPct, bonus.goldPct)
+        bonus.xpPct > 0 -> stringResource(R.string.bonus_xp, source, bonus.xpPct)
+        else -> stringResource(R.string.bonus_gold, source, bonus.goldPct)
     }
 }

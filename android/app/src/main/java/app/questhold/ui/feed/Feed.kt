@@ -17,11 +17,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -32,9 +36,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
 import app.questhold.data.Activity
+import app.questhold.data.Api
 import app.questhold.data.Chronicle
 import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
+import app.questhold.data.ReactionInput
+import app.questhold.data.ThanksInput
+import app.questhold.data.outcome
 import app.questhold.ui.ErrorText
 import app.questhold.ui.UiError
 import app.questhold.ui.error
@@ -68,8 +76,33 @@ class FeedViewModel
     @Inject
     constructor(
         private val repository: PartyRepository,
+        private val api: Api,
     ) : ViewModel() {
         private val status = MutableStateFlow(Refreshable(Unit))
+        val me = repository.me.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        fun react(
+            id: String,
+            emoji: String,
+            tip: Int,
+        ) = refresh {
+            val result = outcome { api.react(id, ReactionInput(emoji, tip)) }
+            if (result is Outcome.Ok) {
+                if (tip > 0) repository.refreshMe()
+                repository.refreshFeed()
+            }
+            result
+        }
+
+        fun thank(
+            to: String,
+            emoji: String,
+            message: String,
+        ) = refresh {
+            val result = outcome { api.thank(ThanksInput(to, emoji, message)) }
+            if (result is Outcome.Ok) repository.refreshFeed()
+            result
+        }
 
         val feed =
             combine(repository.feed, repository.party, status) { feed, party, status ->
@@ -118,11 +151,15 @@ private fun <T> RefreshList(
     empty: Int,
     onRefresh: () -> Unit,
     key: (T) -> Any,
+    header: @Composable () -> Unit = {},
     row: @Composable (T) -> Unit,
 ) {
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { ErrorText(state.error) }
+            item {
+                ErrorText(state.error)
+                header()
+            }
             if (items.isEmpty()) item { Text(stringResource(empty), style = MaterialTheme.typography.bodyLarge) }
             items(items, key = key) { row(it) }
         }
@@ -134,8 +171,23 @@ fun FeedTab(viewModel: FeedViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { viewModel.refreshFeed() }
     val state by viewModel.feed.collectAsStateWithLifecycle()
     val (activities, names) = state.value
+    val me by viewModel.me.collectAsStateWithLifecycle()
     val resources = LocalResources.current
-    RefreshList(state, activities, R.string.feed_empty, viewModel::refreshFeed, { it.id }) { activity ->
+    var thanking by remember { mutableStateOf(false) }
+    val others = names.filterKeys { it != me?.userId }
+    if (thanking) {
+        ThanksDialog(others, { to, emoji, message ->
+            viewModel.thank(to, emoji, message)
+            thanking = false
+        }) { thanking = false }
+    }
+    RefreshList(state, activities, R.string.feed_empty, viewModel::refreshFeed, { it.id }, header = {
+        if (others.isNotEmpty()) {
+            OutlinedButton(
+                onClick = { thanking = true },
+            ) { Text(stringResource(R.string.thanks_title)) }
+        }
+    }) { activity ->
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(resources.describe(activity, names), style = MaterialTheme.typography.bodyLarge)
             Text(
@@ -145,6 +197,13 @@ fun FeedTab(viewModel: FeedViewModel = hiltViewModel()) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            me?.let {
+                Reactions(
+                    activity,
+                    it.userId,
+                    it.gold,
+                ) { emoji, tip -> viewModel.react(activity.id, emoji, tip) }
+            }
         }
     }
 }
@@ -205,7 +264,7 @@ private fun Resources.partyEvent(
         }
         "item_found" -> getString(R.string.feed_item_found, actor)
         "reward_redeemed" -> getString(R.string.feed_reward_redeemed, actor, title, data.int("cost"))
-        else -> null
+        else -> adventureEvent(type, data, names, actor)
     }
 
 private fun JsonObject.int(key: String) = this[key]?.jsonPrimitive?.intOrNull ?: 0

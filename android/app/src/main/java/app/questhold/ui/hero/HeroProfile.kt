@@ -10,14 +10,19 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,6 +45,7 @@ import app.questhold.ui.PET_EMOJI
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
 import app.questhold.ui.badgeName
+import app.questhold.ui.badgeStory
 import app.questhold.ui.classTitle
 import app.questhold.ui.difficultyName
 import app.questhold.ui.error
@@ -136,9 +142,7 @@ fun HeroProfileScreen(
         member.pet?.let { PetCard(it) }
         if (profile.badges.isNotEmpty()) {
             Text(stringResource(R.string.hero_badges), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                profile.badges.forEach { AssistChip(onClick = {}, label = { Text(stringResource(badgeName(it.key))) }) }
-            }
+            BadgeStories(profile.badges.map { it.key })
         }
         val shown = profile.items.filter { it.displayed }.mapNotNull { state.items[it.key] }
         if (shown.isNotEmpty()) {
@@ -181,6 +185,12 @@ fun PetCard(pet: Pet) {
                 Text(pet.name, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(petStage(pet.stage)))
                 pet.mood?.let { Text(stringResource(petMood(it))) }
+                if (pet.power > 0) {
+                    Text(
+                        stringResource(R.string.pet_ability, stringResource(petAbility(pet.species)), pet.power),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }
@@ -199,6 +209,33 @@ private fun DeedRow(deed: Deed) {
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun petAbility(species: String) =
+    when (species) {
+        "dog" -> R.string.pet_ability_dog
+        "cat" -> R.string.pet_ability_cat
+        "owl" -> R.string.pet_ability_owl
+        "fox" -> R.string.pet_ability_fox
+        "dragon" -> R.string.pet_ability_dragon
+        else -> R.string.pet_ability_turtle
+    }
+
+/** Earned badges; each tells its short story when tapped (ADR 0017). */
+@Composable
+private fun BadgeStories(keys: List<String>) {
+    var open by remember { mutableStateOf<String?>(null) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        keys.forEach { key -> AssistChip(onClick = { open = key }, label = { Text(stringResource(badgeName(key))) }) }
+    }
+    open?.let { key ->
+        AlertDialog(
+            onDismissRequest = { open = null },
+            title = { Text(stringResource(badgeName(key))) },
+            text = { Text(stringResource(badgeStory(key))) },
+            confirmButton = { TextButton(onClick = { open = null }) { Text(stringResource(R.string.action_ok)) } },
         )
     }
 }

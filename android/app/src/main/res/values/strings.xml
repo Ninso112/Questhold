@@ -489,4 +489,132 @@
     <string name="room_dusty">Dusty</string>
     <string name="room_overgrown">Overgrown</string>
     <string name="room_wild">Wild – needs help</string>
+    <string name="perks_title">Talents &amp; luck</string>
+    <string name="wheel_title">Wheel of fortune</string>
+    <string name="wheel_hint">Once a day, after you completed or helped with a quest.</string>
+    <string name="wheel_spin">Spin</string>
+    <string name="wheel_won_gold" tools:ignore="PluralsCandidate">You won %1$d gold!</string>
+    <string name="wheel_won_shield">You won a streak shield!</string>
+    <string name="wheel_won_consumable">You won: %1$s</string>
+    <string name="wheel_won_item">You won an item for your collection!</string>
+    <string name="talents_title">Talents</string>
+    <string name="talents_points">Points to spend: %1$d (one per level)</string>
+    <string name="talent_rank">%1$s %2$d/%3$d</string>
+    <string name="talents_reset" tools:ignore="PluralsCandidate">Reset talents (%1$d gold)</string>
+    <string name="talent_diligence">Diligence</string>
+    <string name="talent_fortune">Fortune</string>
+    <string name="talent_luck">Luck</string>
+    <string name="talent_thrift">Thrift</string>
+    <string name="talent_diligence_effect">+2 percent XP per rank on your quests</string>
+    <string name="talent_fortune_effect">+4 percent gold per rank on your quests</string>
+    <string name="talent_luck_effect">Items drop more often</string>
+    <string name="talent_thrift_effect">−5 percent shop prices per rank</string>
+    <string name="consumables_title">Potions &amp; charms</string>
+    <string name="consumables_hint">Use one, and your next completed quest gets the bonus. Then it is gone.</string>
+    <string name="consumable_owned">Owned: %1$d</string>
+    <string name="consumable_active" tools:ignore="PluralsCandidate">Active · %1$d left</string>
+    <string name="consumable_use">Use</string>
+    <string name="adventure_title">Adventure</string>
+    <string name="season_title">%1$s season · until %2$s</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_autumn">Autumn</string>
+    <string name="season_winter">Winter</string>
+    <string name="tier_bronze">Bronze</string>
+    <string name="tier_silver">Silver</string>
+    <string name="tier_gold">Gold</string>
+    <string name="season_tier" tools:ignore="PluralsCandidate">%1$s: %2$d / %3$d XP · %4$d gold each</string>
+    <string name="season_tier_reached" tools:ignore="PluralsCandidate">%1$s reached · %2$d gold each ✓</string>
+    <string name="campaign_chapter">Chapter %1$d: %2$s</string>
+    <string name="campaign_writing">The next chapter is being written…</string>
+    <string name="campaign_progress">%1$d / %2$d XP to the next chapter</string>
+    <string name="campaign_earlier">Earlier chapters (%1$d)</string>
+    <string name="orders_title">Guild orders this week</string>
+    <string name="order_open" tools:ignore="PluralsCandidate">%1$s: %2$d/%3$d · %4$d gold each</string>
+    <string name="order_done" tools:ignore="PluralsCandidate">%1$s ✓ · %2$d gold each</string>
+    <string name="order_quests" tools:ignore="PluralsCandidate">Complete %1$d quests</string>
+    <string name="order_hard" tools:ignore="PluralsCandidate">Complete %1$d hard or epic quests</string>
+    <string name="order_helped" tools:ignore="PluralsCandidate">Complete %1$d quests together</string>
+    <string name="order_rooms" tools:ignore="PluralsCandidate">Clean %1$d different rooms</string>
+    <string name="order_kitchen" tools:ignore="PluralsCandidate">Complete %1$d kitchen quests</string>
+    <string name="order_cleaning" tools:ignore="PluralsCandidate">Complete %1$d cleaning quests</string>
+    <string name="order_laundry" tools:ignore="PluralsCandidate">Complete %1$d laundry quests</string>
+    <string name="order_garden" tools:ignore="PluralsCandidate">Complete %1$d garden quests</string>
+    <string name="buildings_title">Buildings</string>
+    <string name="buildings_hint">Everyone can give gold; the bonus counts for the whole party.</string>
+    <string name="building_level">%1$s · level %2$d/%3$d</string>
+    <string name="building_funds" tools:ignore="PluralsCandidate">%1$d / %2$d gold for the next level</string>
+    <string name="building_library">Library</string>
+    <string name="building_tavern">Tavern</string>
+    <string name="building_watchtower">Watchtower</string>
+    <string name="building_library_effect">+2 percent XP per level for everyone</string>
+    <string name="building_tavern_effect">+3 percent gold per level for everyone</string>
+    <string name="building_watchtower_effect">Quests are cursed a day later per level</string>
+    <string name="event_blessing">Blessing</string>
+    <string name="event_golden_hour">Golden hour</string>
+    <string name="event_meteor_shower">Meteor shower</string>
+    <string name="event_wandering_merchant">Wandering merchant</string>
+    <string name="event_blessing_effect">+50 percent XP on every quest for two hours.</string>
+    <string name="event_golden_hour_effect">Double gold on every quest for an hour.</string>
+    <string name="event_meteor_shower_effect">Items drop far more often today.</string>
+    <string name="event_wandering_merchant_effect">The shop is 30 percent cheaper today.</string>
+    <string name="duels_title">Duels</string>
+    <string name="duel_line" tools:ignore="PluralsCandidate">%1$s vs. %2$s · %3$d gold</string>
+    <string name="duel_open">Waiting for an answer · %1$s</string>
+    <string name="duel_running">%1$d : %2$d XP · until %3$s</string>
+    <string name="duel_won">%1$s won</string>
+    <string name="duel_draw">A draw; both got their stake back</string>
+    <string name="duel_accept">Accept</string>
+    <string name="duel_decline">Decline</string>
+    <string name="duel_withdraw">Withdraw</string>
+    <string name="duel_challenge_hint">Challenge someone: whoever earns more XP wins both stakes.</string>
+    <string name="duel_stake" tools:ignore="PluralsCandidate">Stake (0–%1$d gold)</string>
+    <string name="duel_challenge">Challenge</string>
+    <string name="bonus_talent">Talents</string>
+    <string name="bonus_building">Buildings</string>
+    <string name="bonus_pet">Pet</string>
+    <string name="bonus_combo">Combo</string>
+    <string name="bonus_xp_potion">XP potion</string>
+    <string name="bonus_gold_charm">Gold charm</string>
+    <string name="bonus_xp">%1$s: +%2$d %% XP</string>
+    <string name="bonus_gold">%1$s: +%2$d %% gold</string>
+    <string name="bonus_both">%1$s: +%2$d %% XP, +%3$d %% gold</string>
+    <string name="pet_ability">%1$s (power %2$d)</string>
+    <string name="pet_ability_dog">Loyal: more XP</string>
+    <string name="pet_ability_cat">Lucky paws: more gold</string>
+    <string name="pet_ability_owl">Sharp eyes: more item drops</string>
+    <string name="pet_ability_fox">Haggler: cheaper shop</string>
+    <string name="pet_ability_dragon">Fire breath: more boss damage</string>
+    <string name="pet_ability_turtle">Patience: a longer combo</string>
+    <string name="reaction_tip">+%1$d 🪙</string>
+    <string name="reaction_tips">%1$d 🪙 tipped</string>
+    <string name="thanks_title">Send thanks</string>
+    <string name="thanks_message">Message</string>
+    <string name="thanks_send">Send</string>
+    <string name="feed_chapter_completed" tools:ignore="PluralsCandidate">The party finished chapter %1$d of its campaign (+%2$d gold each).</string>
+    <string name="feed_event_started">A rare event began: %1$s!</string>
+    <string name="feed_duel_started" tools:ignore="PluralsCandidate">%1$s challenged %2$s to a duel for %3$d gold.</string>
+    <string name="feed_duel_ended" tools:ignore="PluralsCandidate">%1$s won the duel against %2$s and takes %3$d gold.</string>
+    <string name="feed_duel_draw">A duel ended in a draw.</string>
+    <string name="feed_thanks">%1$s thanks %2$s %3$s „%4$s“</string>
+    <string name="feed_order_fulfilled" tools:ignore="PluralsCandidate">The party fulfilled a guild order (+%1$d gold each).</string>
+    <string name="feed_season_tier" tools:ignore="PluralsCandidate">The party reached the %1$s tier of the season (+%2$d gold each).</string>
+    <string name="feed_building_raised">%1$s completed the %2$s to level %3$d.</string>
+    <string name="badge_first_quest_story">Every legend starts with a single quest. Yours began the day you picked up the first chore, and the realm took notice.</string>
+    <string name="badge_quests_10_story">Ten quests in, the neighbours started whispering about a new hero in the house.</string>
+    <string name="badge_quests_50_story">Fifty quests! The broom bows to you now, and the dust flees when it hears your footsteps.</string>
+    <string name="badge_quests_100_story">A hundred quests. Bards have begun writing songs about the hero who never leaves a dish behind.</string>
+    <string name="badge_quests_500_story">Five hundred quests. Somewhere a statue is being carved, holding a sponge high like a sword.</string>
+    <string name="badge_helper_10_story">Ten times you came to help without being asked. The party knows: with you around, nobody fights alone.</string>
+    <string name="badge_epic_1_story">You faced your first epic quest and won. The task everyone avoided now trembles at your name.</string>
+    <string name="badge_epic_10_story">Ten epic quests! Dragons check their calendars to avoid meeting you.</string>
+    <string name="badge_days_7_story">Seven days in a row. A week of small deeds turned into a habit, and a habit into strength.</string>
+    <string name="badge_days_30_story">Thirty days without a break. The house runs like clockwork, and you are its steady heartbeat.</string>
+    <string name="badge_boss_slayer_story">The boss of the week fell, and you landed the final blow. The party cheered; the boss sulked.</string>
+    <string name="badge_collector_10_story">Ten treasures in your collection. Your shelf is starting to look like a dragon\'s hoard.</string>
+    <string name="badge_unknown_story">A deed so rare that even the chroniclers have no words for it yet.</string>
+    <plurals name="duel_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

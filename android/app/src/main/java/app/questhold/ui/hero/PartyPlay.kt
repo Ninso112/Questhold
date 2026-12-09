@@ -88,6 +88,8 @@ fun PartyPlaySection(
     openShop: () -> Unit,
     openRewards: () -> Unit,
     openSwaps: () -> Unit,
+    openAdventure: () -> Unit,
+    openPerks: () -> Unit,
     viewModel: PartyPlayViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(party.id) { viewModel.refresh() }
@@ -100,6 +102,8 @@ fun PartyPlaySection(
     PartyLevel(party)
     boss?.let { BossCard(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = openAdventure) { Text(stringResource(R.string.adventure_title)) }
+        OutlinedButton(onClick = openPerks) { Text(stringResource(R.string.perks_title)) }
         OutlinedButton(onClick = openShop) { Text(stringResource(R.string.shop_title)) }
         OutlinedButton(onClick = openRewards) { Text(stringResource(R.string.rewards_title)) }
         OutlinedButton(onClick = openSwaps) {

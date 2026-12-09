@@ -91,6 +91,24 @@ fun badgeName(key: String): Int =
     }
 
 @StringRes
+fun badgeStory(key: String): Int =
+    when (key) {
+        "first_quest" -> R.string.badge_first_quest_story
+        "quests_10" -> R.string.badge_quests_10_story
+        "quests_50" -> R.string.badge_quests_50_story
+        "quests_100" -> R.string.badge_quests_100_story
+        "quests_500" -> R.string.badge_quests_500_story
+        "helper_10" -> R.string.badge_helper_10_story
+        "epic_1" -> R.string.badge_epic_1_story
+        "epic_10" -> R.string.badge_epic_10_story
+        "days_7" -> R.string.badge_days_7_story
+        "days_30" -> R.string.badge_days_30_story
+        "boss_slayer" -> R.string.badge_boss_slayer_story
+        "collector_10" -> R.string.badge_collector_10_story
+        else -> R.string.badge_unknown_story
+    }
+
+@StringRes
 fun frameName(key: String): Int =
     when (key) {
         "bronze" -> R.string.frame_bronze

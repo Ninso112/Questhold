@@ -233,7 +233,7 @@ interface Api {
     ): Quest
 
     @GET("api/v1/items")
-    suspend fun items(): Items<Item>
+    suspend fun items(): ItemCatalog
 
     @POST("api/v1/me/items/{key}/buy")
     suspend fun buyItem(
@@ -361,6 +361,67 @@ interface Api {
 
     @DELETE("api/v1/me/rest")
     suspend fun endRest(): Me
+
+    @PUT("api/v1/me/talents/{key}")
+    suspend fun raiseTalent(
+        @Path("key") key: String,
+    ): Me
+
+    @DELETE("api/v1/me/talents")
+    suspend fun resetTalents(): Me
+
+    @POST("api/v1/me/consumables/{key}/buy")
+    suspend fun buyConsumable(
+        @Path("key") key: String,
+    ): Me
+
+    @POST("api/v1/me/consumables/{key}/use")
+    suspend fun useConsumable(
+        @Path("key") key: String,
+    ): Me
+
+    @POST("api/v1/me/wheel")
+    suspend fun spinWheel(): Spin
+
+    @GET("api/v1/party/adventure")
+    suspend fun adventure(): Adventure
+
+    @POST("api/v1/party/buildings/{key}/donate")
+    suspend fun donate(
+        @Path("key") key: String,
+        @Body body: Donation,
+    ): Adventure
+
+    @POST("api/v1/party/duels")
+    suspend fun challenge(
+        @Body body: DuelChallenge,
+    ): Duel
+
+    @POST("api/v1/party/duels/{id}/accept")
+    suspend fun acceptDuel(
+        @Path("id") id: String,
+    ): Duel
+
+    @POST("api/v1/party/duels/{id}/decline")
+    suspend fun declineDuel(
+        @Path("id") id: String,
+    )
+
+    @DELETE("api/v1/party/duels/{id}")
+    suspend fun withdrawDuel(
+        @Path("id") id: String,
+    )
+
+    @PUT("api/v1/feed/{id}/reaction")
+    suspend fun react(
+        @Path("id") id: String,
+        @Body body: ReactionInput,
+    ): Activity
+
+    @POST("api/v1/party/thanks")
+    suspend fun thank(
+        @Body body: ThanksInput,
+    ): Activity
 
     @GET("api/v1/admin/backup")
     suspend fun backup(): Backup

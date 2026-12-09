@@ -114,7 +114,25 @@ data class Me(
     override val pet: Pet? = null,
     val shields: Shields = Shields(),
     val rest: Rest? = null,
+    val talents: List<Talent> = emptyList(),
+    @SerialName("talent_points") val talentPoints: Int = 0,
+    val consumables: List<OwnedConsumable> = emptyList(),
+    @SerialName("wheel_ready") val wheelReady: Boolean = false,
 ) : Character
+
+@Serializable
+data class Talent(
+    val key: String,
+    val rank: Int,
+    val max: Int,
+)
+
+@Serializable
+data class OwnedConsumable(
+    val key: String,
+    val count: Int,
+    val active: Boolean,
+)
 
 @Serializable
 data class Shields(
@@ -127,6 +145,8 @@ data class Pet(
     val species: String,
     val name: String,
     val stage: String,
+    /** Strength of the species' ability (0 for a baby); it works while the pet is content or happy. */
+    val power: Int = 0,
     /** Only in a hero profile. */
     val mood: String? = null,
     val fed: Boolean = false,
@@ -247,6 +267,15 @@ data class Completion(
     @SerialName("completed_at") val completedAt: String,
     val awards: List<XpAward>,
     val bounty: Int = 0,
+    /** Bonus sources of the completer's share; only in the answer that completed the quest. */
+    val bonuses: List<Bonus> = emptyList(),
+)
+
+@Serializable
+data class Bonus(
+    val source: String,
+    @SerialName("xp_pct") val xpPct: Int,
+    @SerialName("gold_pct") val goldPct: Int,
 )
 
 @Serializable
@@ -430,6 +459,28 @@ data class Activity(
     @SerialName("quest_id") val questId: String?,
     val data: JsonObject,
     @SerialName("created_at") val createdAt: String,
+    val reactions: List<Reaction> = emptyList(),
+)
+
+@Serializable
+data class Reaction(
+    @SerialName("user_id") val userId: String,
+    val emoji: String,
+    val tip: Int = 0,
+)
+
+@Serializable
+data class ReactionInput(
+    val emoji: String,
+    val tip: Int,
+)
+
+@Serializable
+data class ThanksInput(
+    val to: String,
+    val emoji: String,
+    val message: String,
+    @SerialName("quest_id") val questId: String? = null,
 )
 
 @Serializable
@@ -620,6 +671,125 @@ data class Item(
     val price: Int?,
     val name: String,
     val description: String,
+)
+
+@Serializable
+data class ItemCatalog(
+    val items: List<Item>,
+    val consumables: List<Consumable> = emptyList(),
+)
+
+@Serializable
+data class Consumable(
+    val key: String,
+    val emoji: String,
+    val price: Int,
+    val name: String,
+    val description: String,
+)
+
+@Serializable
+data class Prize(
+    val kind: String,
+    val amount: Int = 0,
+    val key: String? = null,
+)
+
+@Serializable
+data class Spin(
+    val prize: Prize,
+    val me: Me,
+)
+
+@Serializable
+data class Adventure(
+    val season: Season,
+    val campaign: List<Chapter>,
+    val orders: List<GuildOrder>,
+    val buildings: List<Building>,
+    val event: PartyEvent? = null,
+    val duels: List<Duel> = emptyList(),
+)
+
+@Serializable
+data class Season(
+    val key: String,
+    val name: String,
+    val starts: String,
+    val ends: String,
+    val xp: Int,
+    val tiers: List<SeasonTier>,
+)
+
+@Serializable
+data class SeasonTier(
+    val tier: String,
+    val xp: Int,
+    val reward: Int,
+    val reached: Boolean,
+)
+
+@Serializable
+data class Chapter(
+    val chapter: Int,
+    val title: String,
+    val text: String,
+    val goal: Int,
+    val progress: Int,
+    @SerialName("completed_at") val completedAt: String? = null,
+    @SerialName("texts_pending") val textsPending: Boolean = false,
+)
+
+@Serializable
+data class GuildOrder(
+    val key: String,
+    val target: Int,
+    val progress: Int,
+    val reward: Int,
+    @SerialName("done_at") val doneAt: String? = null,
+)
+
+@Serializable
+data class Building(
+    val key: String,
+    val level: Int,
+    @SerialName("max_level") val maxLevel: Int,
+    val funds: Int,
+    @SerialName("next_cost") val nextCost: Int? = null,
+)
+
+@Serializable
+data class PartyEvent(
+    val kind: String,
+    @SerialName("starts_at") val startsAt: String,
+    @SerialName("ends_at") val endsAt: String,
+)
+
+@Serializable
+data class Duel(
+    val id: String,
+    @SerialName("challenger_id") val challengerId: String,
+    @SerialName("opponent_id") val opponentId: String,
+    val stake: Int,
+    val days: Int,
+    val status: String,
+    @SerialName("starts_at") val startsAt: String? = null,
+    @SerialName("ends_at") val endsAt: String? = null,
+    @SerialName("challenger_xp") val challengerXp: Int = 0,
+    @SerialName("opponent_xp") val opponentXp: Int = 0,
+    @SerialName("winner_id") val winnerId: String? = null,
+)
+
+@Serializable
+data class DuelChallenge(
+    @SerialName("opponent_id") val opponentId: String,
+    val stake: Int,
+    val days: Int,
+)
+
+@Serializable
+data class Donation(
+    val amount: Int,
 )
 
 @Serializable

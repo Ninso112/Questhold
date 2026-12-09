@@ -42,6 +42,8 @@ import app.questhold.data.supportedLanguage
 import app.questhold.notify.Notifier
 import app.questhold.notify.NotifyScheduler
 import app.questhold.notify.PushRegistration
+import app.questhold.ui.adventure.AdventureScreen
+import app.questhold.ui.adventure.PerksScreen
 import app.questhold.ui.feed.ChronicleTab
 import app.questhold.ui.feed.FeedTab
 import app.questhold.ui.hero.HeroProfileScreen
@@ -126,6 +128,12 @@ data object RewardsKey : NavKey
 data object SwapsKey : NavKey
 
 @Serializable
+data object AdventureKey : NavKey
+
+@Serializable
+data object PerksKey : NavKey
+
+@Serializable
 data object BackupKey : NavKey
 
 /** Signed in: party setup until the user has a party, then the tabs and their detail screens. */
@@ -179,6 +187,8 @@ private fun PartyNavigation(me: Me) {
                 entry<ShopKey> { ShopScreen(onBack = back) }
                 entry<RewardsKey> { RewardsScreen(onBack = back) }
                 entry<SwapsKey> { SwapsScreen(onBack = back) }
+                entry<AdventureKey> { AdventureScreen(onBack = back) }
+                entry<PerksKey> { PerksScreen(onBack = back) }
                 entry<BackupKey> { BackupScreen(onBack = back) }
             },
     )
