@@ -6,14 +6,16 @@ package app.questhold.ui.home
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -167,27 +169,29 @@ fun HouseholdTab(
 ) {
     LaunchedEffect(Unit) { viewModel.refresh() }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(
+    // Lazy: the shopping list alone may hold 200 items.
+    LazyColumn(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp)
-            .widthIn(max = 640.dp),
+            .widthIn(max = 688.dp),
+        contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ErrorText(state.error)
-        Shopping(state, viewModel)
-        HorizontalDivider()
-        Rooms(state, viewModel)
-        HorizontalDivider()
-        Text(stringResource(R.string.templates_title), style = MaterialTheme.typography.titleMedium)
+        item { ErrorText(state.error) }
+        shopping(state, viewModel)
+        item { HorizontalDivider() }
+        rooms(state, viewModel)
+        item { HorizontalDivider() }
+        item { Text(stringResource(R.string.templates_title), style = MaterialTheme.typography.titleMedium) }
         if (state.templates.isEmpty()) {
-            Text(
-                stringResource(R.string.templates_empty),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            item {
+                Text(
+                    stringResource(R.string.templates_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
-        state.templates.forEach { template ->
+        items(state.templates, key = { "template-${it.id}" }) { template ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     template.title,
@@ -210,9 +214,9 @@ fun HouseholdTab(
                 }
             }
         }
-        HorizontalDivider()
-        Text(stringResource(R.string.maintenance_title), style = MaterialTheme.typography.titleMedium)
-        state.maintenance.forEach { task ->
+        item { HorizontalDivider() }
+        item { Text(stringResource(R.string.maintenance_title), style = MaterialTheme.typography.titleMedium) }
+        items(state.maintenance, key = { "maintenance-${it.key}" }) { task ->
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -227,28 +231,29 @@ fun HouseholdTab(
     }
 }
 
-@Composable
-private fun Shopping(
+private fun LazyListScope.shopping(
     state: HouseholdState,
     viewModel: HouseholdViewModel,
 ) {
-    Text(stringResource(R.string.shopping_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.shopping_hint), style = MaterialTheme.typography.bodySmall)
-    var name by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(MAX_ITEM_NAME) },
-            label = { Text(stringResource(R.string.shopping_item)) },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedButton(onClick = {
-            viewModel.addItem(name)
-            name = ""
-        }, enabled = !state.busy && name.isNotBlank()) { Text(stringResource(R.string.action_add)) }
+    item { Text(stringResource(R.string.shopping_title), style = MaterialTheme.typography.titleMedium) }
+    item { Text(stringResource(R.string.shopping_hint), style = MaterialTheme.typography.bodySmall) }
+    item {
+        var name by remember { mutableStateOf("") }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(MAX_ITEM_NAME) },
+                label = { Text(stringResource(R.string.shopping_item)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = {
+                viewModel.addItem(name)
+                name = ""
+            }, enabled = !state.busy && name.isNotBlank()) { Text(stringResource(R.string.action_add)) }
+        }
     }
-    state.shopping.forEach { item ->
+    items(state.shopping, key = { "shopping-${it.id}" }) { item ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(
                 checked = item.checkedAt != null,
@@ -262,19 +267,20 @@ private fun Shopping(
         }
     }
     if (state.shopping.any { it.checkedAt != null }) {
-        TextButton(onClick = viewModel::clearChecked, enabled = !state.busy) {
-            Text(stringResource(R.string.shopping_clear))
+        item {
+            TextButton(onClick = viewModel::clearChecked, enabled = !state.busy) {
+                Text(stringResource(R.string.shopping_clear))
+            }
         }
     }
 }
 
-@Composable
-private fun Rooms(
+private fun LazyListScope.rooms(
     state: HouseholdState,
     viewModel: HouseholdViewModel,
 ) {
-    Text(stringResource(R.string.rooms_title), style = MaterialTheme.typography.titleMedium)
-    state.rooms.forEach { room ->
+    item { Text(stringResource(R.string.rooms_title), style = MaterialTheme.typography.titleMedium) }
+    items(state.rooms, key = { "room-${it.id}" }) { room ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(room.emoji, style = MaterialTheme.typography.headlineSmall)
             Column(
@@ -287,9 +293,7 @@ private fun Rooms(
                     stringResource(roomState(room.state)),
                     style = MaterialTheme.typography.bodySmall,
                     color =
-                        if (room.state ==
-                            "wild"
-                        ) {
+                        if (room.state == "wild") {
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -301,28 +305,30 @@ private fun Rooms(
             }
         }
     }
-    var name by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = emoji,
-            onValueChange = { emoji = it.take(EMOJI_LENGTH) },
-            label = { Text(stringResource(R.string.room_emoji)) },
-            singleLine = true,
-            modifier = Modifier.width(80.dp),
-        )
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(MAX_ROOM_NAME) },
-            label = { Text(stringResource(R.string.room_name)) },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedButton(onClick = {
-            viewModel.addRoom(name, emoji)
-            name = ""
-            emoji = ""
-        }, enabled = !state.busy && name.isNotBlank()) { Text(stringResource(R.string.action_add)) }
+    item {
+        var name by remember { mutableStateOf("") }
+        var emoji by remember { mutableStateOf("") }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = emoji,
+                onValueChange = { emoji = it.take(EMOJI_LENGTH) },
+                label = { Text(stringResource(R.string.room_emoji)) },
+                singleLine = true,
+                modifier = Modifier.width(80.dp),
+            )
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(MAX_ROOM_NAME) },
+                label = { Text(stringResource(R.string.room_name)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = {
+                viewModel.addRoom(name, emoji)
+                name = ""
+                emoji = ""
+            }, enabled = !state.busy && name.isNotBlank()) { Text(stringResource(R.string.action_add)) }
+        }
     }
 }
 
