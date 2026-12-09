@@ -52,12 +52,20 @@ Compose, reverse proxy, push notifications and backups: [self-hosting](docs/self
 
 ## Features
 
-- One-off and recurring tasks, turned into quests by an AI storyteller
-- XP, levels, titles and streaks for every household member
-- Shared party with invite codes, activity feed and a nightly "Chronicle of the Day"
-- Configurable narration style (presets or your own instructions)
-- Push notifications, offline support, Material 3 Expressive Android app
-- Self-hosted server (Rust, SQLite) with a one-command installer
+- One-off and recurring tasks, turned into quests by an AI storyteller in a narrative style of
+  your choice (presets or your own instructions)
+- XP, levels, titles, streaks and badges for every household member; hero profiles with portraits
+- A shared party with invite codes, an activity feed with reactions, thank-you cards, a nightly
+  "Chronicle of the Day" and a weekly review
+- Household helpers: steps, proof photos, a shopping list, rooms, templates and rest days
+- Optional game systems, switched per party: gold and rewards, a weekly boss, cursed quests, quest
+  swaps, item drops, pets, talents and the wheel of fortune, duels, the adventure (seasons, a
+  campaign, guild orders, buildings, events), rooms, the shopping list, achievements, painted
+  portraits and the chronicle. New parties start from a profile: simple, standard or everything
+  ([how it works](docs/game-mechanics.md))
+- Push notifications, offline support, in-app updates, a Material 3 Expressive Android app
+- A private calendar link and a kitchen board for a tablet
+- Self-hosted server (Rust, SQLite) with a one-command installer, automatic updates and backups
 - English and German, easy to add more languages
 
 ## Screenshots
@@ -75,6 +83,11 @@ Compose, reverse proxy, push notifications and backups: [self-hosting](docs/self
   <img src="docs/screenshots/feed-dark.png" width="19%" alt="Party feed in dark mode">
   <img src="docs/screenshots/chronicle-dark.png" width="19%" alt="Chronicle in dark mode">
   <img src="docs/screenshots/hero-dark.png" width="19%" alt="Hero profile in dark mode">
+</p>
+<p>
+  <img src="docs/screenshots/simple-quests-light.png" width="19%" alt="Quest log of a party on the simple profile">
+  <img src="docs/screenshots/simple-hero-light.png" width="19%" alt="Hero profile without gold, on the simple profile">
+  <img src="docs/screenshots/features-light.png" width="19%" alt="The game systems a party switches on and off">
 </p>
 
 Recorded from the real app with sample data
