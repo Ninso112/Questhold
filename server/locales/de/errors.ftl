@@ -4,6 +4,7 @@
 validation_failed = Einige Angaben sind ungültig.
 unauthorized = Bitte melde dich erneut an.
 forbidden = Das dürfen nur Party-Admins.
+feature_disabled = Das hat eure Party abgeschaltet. Admins können es in den Party-Einstellungen einschalten.
 not_found = Nicht gefunden.
 no_party = Gründe zuerst eine Party oder tritt einer bei.
 rate_limited = Zu viele Versuche. Bitte warte einen Moment.

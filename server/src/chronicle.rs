@@ -15,6 +15,7 @@ use crate::{
     ai::Prompt,
     auth::AuthUser,
     error::{AppError, AppResult, Query},
+    features::Feature,
     i18n,
     paging::{check_limit, page},
     story::{self, Source},
@@ -190,7 +191,7 @@ pub async fn run_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
         time::fmt(now - jiff::SignedDuration::from_hours(24 * crate::game::ACTIVE_DAYS));
     let parties = sqlx::query!(
         "SELECT id, time_zone, chronicle_time, chronicle_when_empty FROM parties p
-         WHERE 1 = 1
+         WHERE NOT EXISTS (SELECT 1 FROM party_features_off o WHERE o.party_id = p.id AND o.feature = 'chronicle')
            -- Someone opened the app in the last 30 days (tokens refresh every 15 minutes).
            AND EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id
                        WHERE u.party_id = p.id AND r.created_at >= ?)",
@@ -464,7 +465,7 @@ async fn list(
     user: AuthUser,
     Query(q): Query<ListQuery>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Chronicle)?;
     let limit = check_limit(q.limit)?;
     let valid_cursor =
         |c: &str| c.len() == 11 && time::valid_date(&c[..10]) && matches!(&c[10..], "a" | "b");

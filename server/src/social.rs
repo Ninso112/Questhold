@@ -20,6 +20,7 @@ use crate::{
     AppState, activity,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
+    features::Feature,
     game, push,
     rewards::{earn, spend},
     time,
@@ -110,6 +111,9 @@ async fn react(
     }
     if !(0..=game::MAX_TIP).contains(&req.tip) {
         return Err(AppError::invalid("tip", "out_of_range"));
+    }
+    if req.tip > 0 {
+        user.features.require(Feature::Gold)?;
     }
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let actor = sqlx::query_scalar!(

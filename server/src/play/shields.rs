@@ -12,6 +12,7 @@ use crate::{
     AppState,
     auth::AuthUser,
     error::{AppError, AppResult},
+    features::Feature,
     game, hero, me,
     rewards::spend,
     time,
@@ -51,6 +52,7 @@ pub async fn buy_shield(
     State(state): State<AppState>,
     user: AuthUser,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Gold)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let held = sqlx::query_scalar!("SELECT shields FROM users WHERE id = ?", user.id)
         .fetch_one(&mut *tx)

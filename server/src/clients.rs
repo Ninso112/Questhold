@@ -26,6 +26,7 @@ use crate::{
     adventure::active_event,
     auth::{AuthUser, ClientIp, random_token, sha256_hex},
     error::{AppError, AppResult},
+    features::{self, Feature},
     i18n,
     play::{iso_week, texts_for},
     time,
@@ -221,6 +222,7 @@ async fn board(
         .check(&format!("link:{ip}"), 60, Duration::from_secs(60))?;
     let mut conn = state.db.acquire().await?;
     let (party_id, lang) = open_link(&mut conn, &token).await?;
+    let on = features::load(&mut conn, &party_id).await?;
     let tz = crate::party::time_zone(&mut conn, &party_id).await?;
     let now = time::now();
     let today = now.to_zoned_datetime(tz.clone()).date();
@@ -251,8 +253,11 @@ async fn board(
         week
     )
     .fetch_optional(&mut *conn)
-    .await?;
-    let event = active_event(&mut conn, &party_id, &time::fmt(now)).await?;
+    .await?
+    .filter(|_| on.on(Feature::Boss));
+    let event = active_event(&mut conn, &party_id, &time::fmt(now))
+        .await?
+        .filter(|_| on.on(Feature::Adventure));
 
     let t = |id: &str| esc(&i18n::message(&lang, id));
     let mut html = String::new();
@@ -332,17 +337,20 @@ async fn board(
             b.hp
         );
     }
-    let _ = write!(html, "<section><h2>{}</h2>", t("board-shopping"));
-    if shopping.is_empty() {
-        let _ = write!(html, "<p>{}</p>", t("board-shopping-empty"));
-    } else {
-        html.push_str("<ul>");
-        for item in &shopping {
-            let _ = write!(html, "<li>{}</li>", esc(item));
+    if on.on(Feature::Shopping) {
+        let _ = write!(html, "<section><h2>{}</h2>", t("board-shopping"));
+        if shopping.is_empty() {
+            let _ = write!(html, "<p>{}</p>", t("board-shopping-empty"));
+        } else {
+            html.push_str("<ul>");
+            for item in &shopping {
+                let _ = write!(html, "<li>{}</li>", esc(item));
+            }
+            html.push_str("</ul>");
         }
-        html.push_str("</ul>");
+        html.push_str("</section>");
     }
-    html.push_str("</section></body></html>");
+    html.push_str("</body></html>");
     Ok((
         [
             (header::CONTENT_TYPE, "text/html; charset=utf-8"),

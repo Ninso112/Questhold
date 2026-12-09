@@ -17,6 +17,7 @@ use crate::{
     AppState, activity,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
+    features::Feature,
     game, new_id, push,
     rewards::{earn, spend},
     time,
@@ -75,7 +76,7 @@ pub(super) async fn challenge(
     user: AuthUser,
     Json(req): Json<Challenge>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Duels)?;
     if !(0..=game::MAX_STAKE).contains(&req.stake) {
         return Err(AppError::invalid("stake", "out_of_range"));
     }
@@ -162,7 +163,7 @@ pub(super) async fn accept(
     user: AuthUser,
     Path(id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Duels)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let (challenger, opponent, stake, days) =
         open_duel(&mut tx, party_id, &id, &user.id, true).await?;
@@ -221,7 +222,7 @@ async fn drop_open(
     id: &str,
     opponent: bool,
 ) -> AppResult<StatusCode> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Duels)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     open_duel(&mut tx, party_id, id, &user.id, opponent).await?;
     sqlx::query!("DELETE FROM duels WHERE id = ?", id)
@@ -236,7 +237,9 @@ pub async fn settle_duels(state: &AppState, now: Timestamp) -> AppResult<usize> 
     let at = time::fmt(now);
     let due = sqlx::query!(
         r#"SELECT id, party_id, challenger_id, opponent_id, stake, starts_at AS "starts_at!", ends_at AS "ends_at!"
-           FROM duels WHERE status = 'running' AND ends_at <= ?"#,
+           FROM duels d WHERE status = 'running' AND ends_at <= ?
+             -- Duels wait while the party plays without them (ADR 0019).
+             AND NOT EXISTS (SELECT 1 FROM party_features_off o WHERE o.party_id = d.party_id AND o.feature = 'duels')"#,
         at
     )
     .fetch_all(&state.db)

@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT group_concat(feature) FROM party_features_off WHERE party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "group_concat(feature)",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "971ab5eecd6771a578608d19b666921deb4198036d909e94a90c3531c90e6ef2"
+}

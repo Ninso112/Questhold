@@ -18,6 +18,7 @@ use crate::{
     auth::AuthUser,
     award,
     error::{AppError, AppResult, Json},
+    features::Feature,
     game, new_id, time,
 };
 
@@ -43,7 +44,7 @@ pub(super) async fn list_shopping(
     State(state): State<AppState>,
     user: AuthUser,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Shopping)?;
     let items: Vec<Value> = sqlx::query!(
         "SELECT id, name, added_by, checked_by, checked_at, created_at FROM shopping_items
          WHERE party_id = ? ORDER BY checked_at IS NOT NULL, created_at, id",
@@ -73,7 +74,7 @@ pub(super) async fn add_shopping(
     user: AuthUser,
     Json(req): Json<ShoppingInput>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Shopping)?;
     let name = text("name", &req.name, 80)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let count = sqlx::query_scalar!(
@@ -113,7 +114,7 @@ pub(super) async fn check_shopping(
     Path(id): Path<String>,
     Json(req): Json<ShoppingCheck>,
 ) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Shopping)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let item = sqlx::query!(
         r#"SELECT rewarded AS "rewarded: bool", checked_at FROM shopping_items WHERE id = ? AND party_id = ?"#,
@@ -192,7 +193,7 @@ pub(super) async fn delete_shopping(
     user: AuthUser,
     Path(id): Path<String>,
 ) -> AppResult<StatusCode> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Shopping)?;
     let done = sqlx::query!(
         "DELETE FROM shopping_items WHERE id = ? AND party_id = ?",
         id,
@@ -210,7 +211,7 @@ pub(super) async fn clear_shopping(
     State(state): State<AppState>,
     user: AuthUser,
 ) -> AppResult<StatusCode> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Shopping)?;
     sqlx::query!(
         "DELETE FROM shopping_items WHERE party_id = ? AND checked_at IS NOT NULL",
         party_id

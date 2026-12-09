@@ -32,8 +32,10 @@ fn week_bounds(tz: &TimeZone, now: Timestamp) -> (String, String, String) {
 }
 
 /// The three orders of a week, the same for a party all week.
-pub(super) fn pick_orders(party_id: &str, week: &str) -> Vec<&'static str> {
+/// Three orders for the week; the room order only while the party has rooms.
+pub(super) fn pick_orders(party_id: &str, week: &str, rooms: bool) -> Vec<&'static str> {
     let mut keys = ORDER_KEYS.to_vec();
+    keys.retain(|k| rooms || *k != "rooms");
     keys.sort_by_key(|k| hash(&format!("{party_id}{week}{k}")));
     keys.truncate(3);
     keys
@@ -49,7 +51,8 @@ fn order_target(key: &str, members: i64) -> i64 {
 
 async fn ensure_orders(db: &mut SqliteConnection, party_id: &str, week: &str) -> AppResult<()> {
     let members = crate::party::member_count(db, party_id).await?.max(1);
-    for key in pick_orders(party_id, week) {
+    let rooms = crate::features::on(db, party_id, crate::features::Feature::Rooms).await?;
+    for key in pick_orders(party_id, week, rooms) {
         let target = order_target(key, members);
         sqlx::query!(
             "INSERT OR IGNORE INTO guild_orders (party_id, week, key, target) VALUES (?, ?, ?, ?)",

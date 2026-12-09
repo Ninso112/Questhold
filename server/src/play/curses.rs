@@ -6,7 +6,12 @@
 use jiff::Timestamp;
 use serde_json::json;
 
-use crate::{AppState, activity, error::AppResult, game, story, time};
+use crate::{
+    AppState, activity,
+    error::AppResult,
+    features::{self, Feature},
+    game, story, time,
+};
 
 /// Curses quests nobody has claimed for [`game::CURSE_DAYS`] days and has their story retold.
 pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
@@ -18,6 +23,12 @@ pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let mut cursed = Vec::new();
     for p in parties {
+        let on = features::load(&mut tx, &p.id).await?;
+        if !on.on(Feature::Curses) {
+            continue;
+        }
+        // Buildings belong to the adventure; without it the watchtower stands idle.
+        let watchtower = i64::from(on.on(Feature::Adventure));
         // Rest days are dates in the party's time zone.
         let today = crate::series::local_date(now, &p.time_zone).to_string();
         cursed.extend(sqlx::query!(
@@ -25,8 +36,8 @@ pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
          WHERE party_id = ? AND status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL
            -- A watchtower holds the curse off a day per level (ADR 0017).
            -- Counted from the due date, or from creation without one (audit B4).
-           AND COALESCE(due_at, created_at) <= strftime('%Y-%m-%dT%H:%M:%SZ', ?, '-' || (SELECT COALESCE(MAX(b.level), 0)
-               FROM buildings b WHERE b.party_id = quests.party_id AND b.key = 'watchtower') || ' days')
+           AND COALESCE(due_at, created_at) <= strftime('%Y-%m-%dT%H:%M:%SZ', ?, '-' || ((SELECT COALESCE(MAX(b.level), 0)
+               FROM buildings b WHERE b.party_id = quests.party_id AND b.key = 'watchtower') * ?) || ' days')
            -- Nobody curses the chores of someone resting (ADR 0016).
            AND NOT EXISTS (SELECT 1 FROM rests r WHERE r.user_id = quests.assignee_id
                            AND r.from_date <= ? AND r.until_date >= ?)
@@ -34,6 +45,7 @@ pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
         at,
         p.id,
         cutoff,
+        watchtower,
         today,
         today
     )

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id FROM parties p WHERE NOT EXISTS\n           (SELECT 1 FROM events e WHERE e.party_id = p.id AND e.ends_at > ?)\n           -- Someone opened the app in the last 30 days (tokens refresh every 15 minutes).\n           AND EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id\n                       WHERE u.party_id = p.id AND r.created_at >= ?)\n           AND NOT EXISTS (SELECT 1 FROM party_features_off o WHERE o.party_id = p.id AND o.feature = 'adventure')",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "97df7abb9e2192a22b1794641575130c0cf972e033444b4a573301c7036ffafb"
+}

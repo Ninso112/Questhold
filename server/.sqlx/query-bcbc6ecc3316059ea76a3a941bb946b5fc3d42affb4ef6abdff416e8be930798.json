@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM party_features_off WHERE party_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "bcbc6ecc3316059ea76a3a941bb946b5fc3d42affb4ef6abdff416e8be930798"
+}

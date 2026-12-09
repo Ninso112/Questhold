@@ -10,6 +10,7 @@ use crate::{
     AppState,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
+    features::Feature,
     game, me,
     rewards::spend,
     time,
@@ -27,6 +28,7 @@ pub async fn adopt(
     user: AuthUser,
     Json(req): Json<PetInput>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Pets)?;
     if !game::PET_SPECIES.contains(&req.species.as_str()) {
         return Err(AppError::invalid("species", "unknown"));
     }
@@ -59,6 +61,7 @@ pub async fn adopt(
 
 /// `POST /me/pet/feed`: two more days of good mood, at most a week ahead.
 pub async fn feed(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Pets)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let fed_until = sqlx::query_scalar!("SELECT fed_until FROM pets WHERE user_id = ?", user.id)
         .fetch_optional(&mut *tx)

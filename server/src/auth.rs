@@ -29,6 +29,7 @@ use sqlx::{Sqlite, Transaction};
 use crate::{
     AppState, activity,
     error::{AppError, AppResult, Json},
+    features::{Feature, Features},
     i18n, me, new_id, time,
 };
 
@@ -172,11 +173,20 @@ pub struct AuthUser {
     pub id: String,
     pub party_id: Option<String>,
     pub party_role: Option<String>,
+    /// The optional systems that are on in the party (all without a party).
+    pub features: Features,
 }
 
 impl AuthUser {
     pub fn party(&self) -> AppResult<&str> {
         self.party_id.as_deref().ok_or_else(AppError::no_party)
+    }
+
+    /// The party id, if `feature` is on there; `feature_disabled` otherwise.
+    pub fn party_with(&self, feature: Feature) -> AppResult<&str> {
+        let party = self.party()?;
+        self.features.require(feature)?;
+        Ok(party)
     }
 
     /// The party id, if the user is its admin.
@@ -206,7 +216,9 @@ impl FromRequestParts<AppState> for AuthUser {
         let user_id = verify_access_token(&state.config.jwt_secret, token)
             .ok_or_else(AppError::unauthorized)?;
         let row = sqlx::query!(
-            "SELECT id, party_id, party_role FROM users WHERE id = ?",
+            "SELECT id, party_id, party_role,
+                    (SELECT group_concat(feature) FROM party_features_off o WHERE o.party_id = u.party_id) AS off
+             FROM users u WHERE id = ?",
             user_id
         )
         .fetch_optional(&state.db)
@@ -216,6 +228,7 @@ impl FromRequestParts<AppState> for AuthUser {
             id: row.id,
             party_id: row.party_id,
             party_role: row.party_role,
+            features: Features::from_off_list(row.off.as_deref()),
         })
     }
 }

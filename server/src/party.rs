@@ -21,6 +21,7 @@ use crate::{
     AppState, activity,
     auth::{self, AuthUser},
     error::{AppError, AppResult, Json, OptionalJson},
+    features::{self, Feature, Features},
     game, me, new_id, time,
 };
 
@@ -108,6 +109,7 @@ pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Valu
         .fetch_one(db)
         .await?;
     let level = game::party_level(party_xp);
+    let features = features::load(&mut *db.acquire().await?, party_id).await?;
     Ok(json!({
         "id": party.id,
         "name": party.name,
@@ -117,6 +119,7 @@ pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Valu
         "level": level,
         "title_key": game::party_title_key(level),
         "xp": party_xp,
+        "features": features.json(),
         "level_xp_start": game::xp_for_level(level) * 3,
         "level_xp_next": game::xp_for_level(level + 1) * 3,
         "created_at": party.created_at,
@@ -249,6 +252,8 @@ async fn get_party(State(state): State<AppState>, user: AuthUser) -> AppResult<i
 struct PartyCreate {
     name: String,
     time_zone: String,
+    /// `simple`, `standard` or `all` (the default, as for apps before ADR 0019).
+    profile: Option<String>,
 }
 
 async fn create_party(
@@ -264,6 +269,8 @@ async fn create_party(
     }
     let name = validate_party_name(&req.name)?;
     validate_time_zone(&req.time_zone)?;
+    let profile = Features::profile(req.profile.as_deref().unwrap_or("all"))
+        .ok_or_else(|| AppError::invalid("profile", "unknown"))?;
     let id = new_id();
     let now = time::now_str();
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
@@ -277,6 +284,7 @@ async fn create_party(
     .execute(&mut *tx)
     .await?;
     add_member(&mut tx, &id, &user.id, "admin").await?;
+    features::save(&mut tx, &id, profile).await?;
     tx.commit().await?;
     Ok((
         StatusCode::CREATED,
@@ -289,6 +297,8 @@ struct PartyUpdate {
     name: Option<String>,
     time_zone: Option<String>,
     chronicle: Option<ChronicleSettings>,
+    /// Systems to turn on or off; the rest stay as they are.
+    features: Option<std::collections::BTreeMap<String, bool>>,
 }
 
 #[derive(Deserialize)]
@@ -304,9 +314,23 @@ async fn update_party(
     Json(req): Json<PartyUpdate>,
 ) -> AppResult<impl IntoResponse> {
     let party_id = user.admin_party()?;
-    if req.name.is_none() && req.time_zone.is_none() && req.chronicle.is_none() {
+    if req.name.is_none()
+        && req.time_zone.is_none()
+        && req.chronicle.is_none()
+        && req.features.is_none()
+    {
         return Err(AppError::invalid("body", "empty"));
     }
+    let changes = req
+        .features
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(key, on)| {
+            Feature::parse(&key)
+                .map(|f| (f, on))
+                .ok_or_else(|| AppError::invalid(&format!("features.{key}"), "unknown"))
+        })
+        .collect::<AppResult<Vec<_>>>()?;
     let chronicle = req.chronicle.unwrap_or(ChronicleSettings {
         time: None,
         when_empty: None,
@@ -330,6 +354,13 @@ async fn update_party(
         validate_time_zone(tz)?;
     }
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    if !changes.is_empty() {
+        let mut on = features::load(&mut tx, party_id).await?;
+        for (feature, value) in changes {
+            on.set(feature, value);
+        }
+        features::save(&mut tx, party_id, on).await?;
+    }
     if let Some(name) = name {
         sqlx::query!("UPDATE parties SET name = ? WHERE id = ?", name, party_id)
             .execute(&mut *tx)

@@ -21,6 +21,7 @@ use crate::{
     auth::AuthUser,
     award::{self, Award},
     error::{AppError, AppResult, Json, OptionalJson, Query},
+    features::{Feature, Features},
     game::{self, Difficulty},
     household::{self, WindowInput},
     me::nullable,
@@ -926,7 +927,9 @@ async fn complete_quest(
         user_id: &user.id,
         title: &q.title,
         story_title: q.story_title.as_deref(),
-        cursed: q.cursed_at.is_some(),
+        // A curse left over from before the party turned curses off pays no bonus.
+        cursed: q.cursed_at.is_some() && user.features.on(Feature::Curses),
+        features: user.features,
         created_by: q.created_by.as_deref(),
         difficulty: Difficulty::parse(&q.difficulty).unwrap_or(Difficulty::Medium),
         streak: next.as_ref().map(|(streak, _)| *streak),
@@ -965,6 +968,8 @@ struct Completed<'a> {
     title: &'a str,
     story_title: Option<&'a str>,
     cursed: bool,
+    /// The party's systems that are on.
+    features: Features,
     /// `None` once the creator deleted their account.
     created_by: Option<&'a str>,
     difficulty: Difficulty,
@@ -1032,7 +1037,8 @@ async fn give_awards(
             }
         }
     }
-    let boost = crate::perks::completion_boost(tx, party_id, user_id, time::now()).await?;
+    let boost =
+        crate::perks::completion_boost(tx, party_id, user_id, done.features, time::now()).await?;
     // Gold comes from the award before the XP bonus, so the two bonuses do not multiply (audit B1).
     let mut completer_gold = boost.gold(shares[0].2);
     shares[0].2 = boost.xp(shares[0].2);
@@ -1056,11 +1062,15 @@ async fn give_awards(
         }
         *xp = capped;
     }
+    let gold = done.features.on(Feature::Gold);
+    if !gold {
+        completer_gold = 0;
+    }
     let helper_ids: Vec<&str> = shares[1..].iter().map(|(id, ..)| id.as_str()).collect();
     let bounty = crate::rewards::bounty_of(tx, quest_id).await?;
     let data = json!({ "title": done.title, "story_title": done.story_title, "xp": shares[0].2,
                        "helper_ids": helper_ids, "streak": done.streak, "cursed": done.cursed,
-                       "bounty": bounty });
+                       "bounty": if gold { bounty } else { 0 } });
     activity::add(
         tx,
         party_id,
@@ -1070,8 +1080,11 @@ async fn give_awards(
         data,
     )
     .await?;
-    if bounty > 0 {
+    if bounty > 0 && gold {
         crate::rewards::earn(tx, user_id, bounty).await?;
+    } else if bounty > 0 {
+        // Without gold nobody wins the stakes; their owners get them back.
+        crate::rewards::refund_bounties(tx, quest_id).await?;
     }
     let party_xp_before = sqlx::query_scalar!("SELECT xp FROM parties WHERE id = ?", party_id)
         .fetch_one(&mut *tx)
@@ -1121,11 +1134,19 @@ async fn party_effects(
     awarded: &Awarded,
 ) -> AppResult<PartyEffects> {
     let (party_id, total, boost) = (done.party_id, awarded.total, &awarded.boost);
-    let hit = total + total * boost.boss_pct / 100;
-    let defeated = crate::play::damage(tx, party_id, done.user_id, hit).await?;
-    let chapters =
-        crate::adventure::after_completion(tx, party_id, total, state.ai.enabled()).await?;
-    if state.item_drops {
+    let on = done.features;
+    let defeated = if on.on(Feature::Boss) {
+        let hit = total + total * boost.boss_pct / 100;
+        crate::play::damage(tx, party_id, done.user_id, hit, on.on(Feature::Gold)).await?
+    } else {
+        None
+    };
+    let chapters = if on.on(Feature::Adventure) {
+        crate::adventure::after_completion(tx, party_id, total, state.ai.enabled()).await?
+    } else {
+        vec![]
+    };
+    if state.item_drops && on.on(Feature::Drops) {
         crate::items::roll_drop(
             tx,
             party_id,

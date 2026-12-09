@@ -19,6 +19,7 @@ use crate::{
     adventure::{active_event, building_level},
     auth::AuthUser,
     error::{AppError, AppResult},
+    features::{Feature, Features},
     game, hero,
     items::{self, Rarity},
     me,
@@ -119,31 +120,42 @@ async fn working_pet(
     Ok((working && power > 0).then_some((pet.species, power)))
 }
 
-/// Everything that raises the completer's share; uses up their active consumables.
+/// Everything that raises the completer's share; uses up their active consumables. Only the
+/// systems in `on` count; consumables wait while the party plays without perks.
 pub async fn completion_boost(
     tx: &mut SqliteConnection,
     party_id: &str,
     user_id: &str,
+    on: Features,
     now: Timestamp,
 ) -> AppResult<Boost> {
     let mut boost = Boost::default();
     let tz = crate::party::time_zone(tx, party_id).await?;
-    let ranks = ranks(tx, user_id).await?;
-    boost.add(
-        "talent",
-        game::DILIGENCE_XP_PCT * rank(&ranks, "diligence"),
-        game::FORTUNE_GOLD_PCT * rank(&ranks, "fortune"),
-    );
-    boost.drop += game::LUCK_DROP * u32::try_from(rank(&ranks, "luck")).unwrap_or(0);
-    let library = building_level(tx, party_id, "library").await?;
-    let tavern = building_level(tx, party_id, "tavern").await?;
-    boost.add(
-        "building",
-        game::LIBRARY_XP_PCT * library,
-        game::TAVERN_GOLD_PCT * tavern,
-    );
+    if on.on(Feature::Perks) {
+        let ranks = ranks(tx, user_id).await?;
+        boost.add(
+            "talent",
+            game::DILIGENCE_XP_PCT * rank(&ranks, "diligence"),
+            game::FORTUNE_GOLD_PCT * rank(&ranks, "fortune"),
+        );
+        boost.drop += game::LUCK_DROP * u32::try_from(rank(&ranks, "luck")).unwrap_or(0);
+    }
+    if on.on(Feature::Adventure) {
+        let library = building_level(tx, party_id, "library").await?;
+        let tavern = building_level(tx, party_id, "tavern").await?;
+        boost.add(
+            "building",
+            game::LIBRARY_XP_PCT * library,
+            game::TAVERN_GOLD_PCT * tavern,
+        );
+    }
     let mut combo_hours = game::COMBO_HOURS;
-    if let Some((species, power)) = working_pet(tx, user_id, party_id, &tz, now).await? {
+    let pet = if on.on(Feature::Pets) {
+        working_pet(tx, user_id, party_id, &tz, now).await?
+    } else {
+        None
+    };
+    if let Some((species, power)) = pet {
         match species.as_str() {
             "dog" => boost.add("pet", game::DOG_XP_PCT * power, 0),
             "cat" => boost.add("pet", 0, game::CAT_GOLD_PCT * power),
@@ -162,13 +174,17 @@ pub async fn completion_boost(
     .fetch_one(&mut *tx)
     .await?;
     boost.add("combo", game::COMBO_PCT * combo.min(game::MAX_COMBO), 0);
-    for key in sqlx::query_scalar!(
-        "UPDATE consumables SET active = 0 WHERE user_id = ? AND active = 1 RETURNING key",
-        user_id
-    )
-    .fetch_all(&mut *tx)
-    .await?
-    {
+    let used = if on.on(Feature::Perks) {
+        sqlx::query_scalar!(
+            "UPDATE consumables SET active = 0 WHERE user_id = ? AND active = 1 RETURNING key",
+            user_id
+        )
+        .fetch_all(&mut *tx)
+        .await?
+    } else {
+        vec![]
+    };
+    for key in used {
         match key.as_str() {
             "xp_potion" => boost.add(&key, game::XP_POTION_PCT, 0),
             "gold_charm" => boost.add(&key, 0, game::GOLD_CHARM_PCT),
@@ -176,7 +192,12 @@ pub async fn completion_boost(
             _ => {}
         }
     }
-    if let Some((kind, ..)) = active_event(tx, party_id, &time::fmt(now)).await? {
+    let event = if on.on(Feature::Adventure) {
+        active_event(tx, party_id, &time::fmt(now)).await?
+    } else {
+        None
+    };
+    if let Some((kind, ..)) = event {
         match kind.as_str() {
             "blessing" => boost.add(&kind, game::BLESSING_XP_PCT, 0),
             "golden_hour" => boost.add(&kind, 0, game::GOLDEN_HOUR_GOLD_PCT),
@@ -189,20 +210,26 @@ pub async fn completion_boost(
 
 /// A shop price after the thrift talent, a fox and a wandering merchant.
 pub async fn price(db: &mut SqliteConnection, user: &AuthUser, base: i64) -> AppResult<i64> {
-    let mut cut = game::THRIFT_CUT_PCT * rank(&ranks(db, &user.id).await?, "thrift");
+    let on = user.features;
+    let mut cut = 0;
+    if on.on(Feature::Perks) {
+        cut += game::THRIFT_CUT_PCT * rank(&ranks(db, &user.id).await?, "thrift");
+    }
     if let Some(party_id) = &user.party_id {
         let tz = crate::party::time_zone(db, party_id).await?;
         let now = time::now();
-        if let Some(("fox", power)) = working_pet(db, &user.id, party_id, &tz, now)
-            .await?
-            .as_ref()
-            .map(|(s, p)| (s.as_str(), *p))
-        {
+        let pet = if on.on(Feature::Pets) {
+            working_pet(db, &user.id, party_id, &tz, now).await?
+        } else {
+            None
+        };
+        if let Some(("fox", power)) = pet.as_ref().map(|(s, p)| (s.as_str(), *p)) {
             cut += game::FOX_CUT_PCT * power;
         }
-        if active_event(db, party_id, &time::fmt(now))
-            .await?
-            .is_some_and(|(kind, ..)| kind == "wandering_merchant")
+        if on.on(Feature::Adventure)
+            && active_event(db, party_id, &time::fmt(now))
+                .await?
+                .is_some_and(|(kind, ..)| kind == "wandering_merchant")
         {
             cut += game::MERCHANT_CUT_PCT;
         }
@@ -281,6 +308,7 @@ async fn raise_talent(
     user: AuthUser,
     Path(key): Path<String>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Perks)?;
     let max = game::TALENTS
         .iter()
         .find(|(k, _)| *k == key)
@@ -312,6 +340,7 @@ async fn reset_talents(
     State(state): State<AppState>,
     user: AuthUser,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Perks)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     spend(&mut tx, &user.id, game::TALENT_RESET_PRICE).await?;
     sqlx::query!("DELETE FROM talents WHERE user_id = ?", user.id)
@@ -340,6 +369,7 @@ async fn buy_consumable(
     user: AuthUser,
     Path(key): Path<String>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Perks)?;
     let base = game::CONSUMABLES
         .iter()
         .find(|(k, ..)| *k == key)
@@ -360,6 +390,7 @@ async fn use_consumable(
     user: AuthUser,
     Path(key): Path<String>,
 ) -> AppResult<impl IntoResponse> {
+    user.features.require(Feature::Perks)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let c = sqlx::query!(
         r#"SELECT count, active AS "active: bool" FROM consumables WHERE user_id = ? AND key = ?"#,
@@ -387,7 +418,7 @@ async fn use_consumable(
 
 /// `POST /me/wheel`
 async fn spin(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Perks)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let tz = crate::party::time_zone(&mut tx, party_id).await?;
     let (ready, day) = wheel_ready(&mut tx, &user.id, &tz).await?;

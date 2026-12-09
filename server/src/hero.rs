@@ -21,6 +21,7 @@ use crate::{
     ai::Prompt,
     auth::AuthUser,
     error::{AppError, AppResult, Query},
+    features::Feature,
     game, i18n, me,
     paging::{check_limit, page},
     story, time,
@@ -288,7 +289,11 @@ pub async fn profile(
     .fetch_all(&mut *conn)
     .await?;
     let obtained: Vec<String> = inventory.iter().map(|i| i.obtained_at.clone()).collect();
-    let badges = badges(&deeds, &days, &tz, &boss_wins, &obtained);
+    let badges = if user.features.on(Feature::Achievements) {
+        badges(&deeds, &days, &tz, &boss_wins, &obtained)
+    } else {
+        vec![]
+    };
 
     let mut member = me::character_json(&character);
     let obj = member.as_object_mut().expect("object");
@@ -331,7 +336,7 @@ pub async fn profile(
         "stats": stats,
         "recent_deeds": recent,
         "badges": badges.iter().map(|b| b["key"].clone()).collect::<Vec<_>>(),
-        "pet": obj_pet(&member),
+        "pet": if user.features.on(Feature::Pets) { obj_pet(&member) } else { Value::Null },
     });
     let fallback = match favorites.first() {
         Some((favorite, _)) => i18n::message_with(

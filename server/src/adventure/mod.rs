@@ -27,7 +27,7 @@ use axum::{
 use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
-use crate::{AppState, auth::AuthUser, error::AppResult, play::texts_for, time};
+use crate::{AppState, auth::AuthUser, error::AppResult, features::Feature, play::texts_for, time};
 
 const PROMPT: &str = include_str!("../../prompts/campaign.v1.md");
 const TEMPLATE_CHAPTERS: i64 = 5;
@@ -39,7 +39,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/adventure", get(adventure))
         .route("/buildings/{key}/donate", post(donate))
-        .route("/duels", post(challenge))
+        .route("/duels", get(list_duels).post(challenge))
         .route("/duels/{id}", delete(withdraw))
         .route("/duels/{id}/accept", post(accept))
         .route("/duels/{id}/decline", post(decline))
@@ -105,7 +105,7 @@ async fn adventure_json(
     db: &mut SqliteConnection,
     user: &AuthUser,
 ) -> AppResult<Value> {
-    let party_id = user.party()?;
+    let party_id = user.party_with(Feature::Adventure)?;
     let tz = crate::party::time_zone(db, party_id).await?;
     let now = time::now();
     let locale = sqlx::query_scalar!("SELECT locale FROM users WHERE id = ?", user.id)
@@ -134,6 +134,18 @@ async fn adventure_json(
     let event = active_event(db, party_id, &time::fmt(now))
         .await?
         .map(|(kind, starts_at, ends_at)| json!({ "kind": kind, "starts_at": starts_at, "ends_at": ends_at }));
+    Ok(json!({
+        "season": season_json(db, party_id, &tz, now).await?,
+        "campaign": campaign,
+        "orders": orders_json(db, party_id, &tz, now).await?,
+        "buildings": buildings_json(db, party_id).await?,
+        "event": event,
+        "duels": duels_json(db, party_id).await?,
+    }))
+}
+
+/// Running duels, then the last 10 ended ones.
+async fn duels_json(db: &mut SqliteConnection, party_id: &str) -> AppResult<Vec<Value>> {
     let ids = sqlx::query_scalar!(
         "SELECT id FROM (SELECT id, 0 AS ord, created_at FROM duels WHERE party_id = ?1 AND status != 'ended'
                          UNION ALL
@@ -149,14 +161,7 @@ async fn adventure_json(
     for id in ids {
         duels.push(duel_json(db, party_id, &id).await?);
     }
-    Ok(json!({
-        "season": season_json(db, party_id, &tz, now).await?,
-        "campaign": campaign,
-        "orders": orders_json(db, party_id, &tz, now).await?,
-        "buildings": buildings_json(db, party_id).await?,
-        "event": event,
-        "duels": duels,
-    }))
+    Ok(duels)
 }
 
 /// `GET /party/adventure`
@@ -165,6 +170,15 @@ async fn adventure(State(state): State<AppState>, user: AuthUser) -> AppResult<i
     let body = adventure_json(&state, &mut tx, &user).await?;
     tx.commit().await?;
     Ok(axum::Json(body))
+}
+
+/// `GET /party/duels`
+async fn list_duels(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
+    let party_id = user.party_with(Feature::Duels)?;
+    let mut conn = state.db.acquire().await?;
+    Ok(axum::Json(
+        json!({ "items": duels_json(&mut conn, party_id).await? }),
+    ))
 }
 
 #[cfg(test)]
@@ -199,15 +213,20 @@ mod tests {
 
     #[test]
     fn orders_are_three_and_stable() {
-        let a = pick_orders("party", "2026-W50");
+        let a = pick_orders("party", "2026-W50", true);
         assert_eq!(a.len(), 3);
-        assert_eq!(a, pick_orders("party", "2026-W50"));
+        assert_eq!(a, pick_orders("party", "2026-W50", true));
         let mut unique = a.clone();
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), 3);
         assert!(
-            (1..20).any(|w| pick_orders("party", &format!("2026-W{w:02}")) != a),
+            (1..20)
+                .all(|w| !pick_orders("party", &format!("2026-W{w:02}"), false).contains(&"rooms")),
+            "no room order without rooms"
+        );
+        assert!(
+            (1..20).any(|w| pick_orders("party", &format!("2026-W{w:02}"), true) != a),
             "orders change from week to week"
         );
     }
