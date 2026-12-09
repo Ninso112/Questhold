@@ -60,9 +60,9 @@ Titles are translation keys; clients show the localized name.
 
 ## Gold
 
-Gold is spent; XP never is. Every XP award also pays its amount in gold. A cursed quest pays 50 % more XP and gold. A proof photo adds 10 % XP for the
-completer (at least 1). A checked shopping item pays 2 XP and 1 gold, up to 20 XP per member and
-day. Prices:
+Gold is spent; XP never is. Every XP award also pays its amount in gold. A cursed quest pays
+50 % more XP and gold. A proof photo adds 10 % XP for the completer (at least 1). A checked shopping
+item pays 2 XP and 1 gold, up to 20 XP per member and day. Prices:
 
 | What                         | Gold                     |
 |------------------------------|--------------------------|
@@ -113,7 +113,8 @@ and the wandering merchant (−30 %), by at most 50 %.
   20–29 `castle`, 30+ `citadel`. Banners unlock at party levels 2, 5, 10, 15, 20 and 30.
 - **Boss:** hit points = max(150 × members, 80 % of the average weekly XP of the last four weeks).
   Reward per member when defeated: max(25, hit points ÷ (5 × members)) gold.
-- **Cursed quest:** open and unclaimed for 3 days.
+- **Cursed quest:** open and unclaimed 3 days past its due date (past its creation without one).
+  Its creator gets no curse bonus when they complete or help with it.
 
 ## Characters
 

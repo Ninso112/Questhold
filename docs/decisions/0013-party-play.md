@@ -29,7 +29,9 @@ for the AI: without it, templates fill in.
   (`shield_uses`, so it happens once).
 - **Cursed quests.** An open quest that nobody has claimed for three days becomes cursed: it
   appears in the feed (`quest_cursed`), its story is retold more dramatically, and completing it
-  awards 50 % more XP (and gold). The curse is lifted only by completing the quest.
+  awards 50 % more XP (and gold). The curse is lifted only by completing the quest. *Amended in
+  v0.2.0 (audit B4): the three days count from the due date (from creation without one), and the
+  quest's creator gets no curse bonus, so letting your own quests rot does not pay.*
 - **Weekly review.** On Sunday, together with the nightly chronicle, the AI writes a review of the
   week: the heroes' XP, who helped most, the chore that waited longest, the boss. It is stored per
   party, week and language and listed with the chronicles (`kind: week`).

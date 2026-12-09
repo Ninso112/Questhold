@@ -466,7 +466,7 @@ mod tests {
                  (−{MERCHANT_CUT_PCT} %), by at most {MAX_PRICE_CUT_PCT} %"
             ),
             format!("| {FREE_SHIELD_LEVEL} | frame `silver`, one free streak shield per week |"),
-            format!("open and unclaimed for {CURSE_DAYS} days"),
+            format!("open and unclaimed {CURSE_DAYS} days past its due date"),
             format!("the deeds of the last {CLASS_DAYS} days"),
             format!(
                 "at most +{MAX_BONUS_PCT} % XP and +{MAX_BONUS_PCT} % gold: combo +{COMBO_PCT} % XP \

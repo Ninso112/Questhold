@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT q.status, q.assignee_id, q.xp_reward, q.title, q.story_title, q.difficulty, q.cursed_at,\n                c.completed_by AS \"completed_by?\"\n         FROM quests q LEFT JOIN quest_completions c ON c.quest_id = q.id\n         WHERE q.id = ? AND q.party_id = ?",
+  "query": "SELECT q.status, q.assignee_id, q.xp_reward, q.title, q.story_title, q.difficulty, q.cursed_at,\n                q.created_by, c.completed_by AS \"completed_by?\"\n         FROM quests q LEFT JOIN quest_completions c ON c.quest_id = q.id\n         WHERE q.id = ? AND q.party_id = ?",
   "describe": {
     "columns": [
       {
@@ -81,8 +81,19 @@
         }
       },
       {
-        "name": "completed_by?",
+        "name": "created_by",
         "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "name": "completed_by?",
+        "ordinal": 8,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -103,8 +114,9 @@
       true,
       false,
       true,
+      true,
       true
     ]
   },
-  "hash": "dda931e85d320f962e15d09cd0ec96ab0fb13ab1c005a8a73664f24c58d5270b"
+  "hash": "a7ee35ee044954e31891d7b39fe1f3166df74c3d911e423a8bf705b8f24d5f4f"
 }

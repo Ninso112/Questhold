@@ -3209,7 +3209,7 @@ components:
           type: [string, "null"]
           format: date-time
           description: |
-            Set when nobody claimed the open quest for three days; its story is retold more
+            Set when nobody claimed the open quest for three days past its due date (or creation); its story is retold more
             dramatically and it pays more
         category: { $ref: "#/components/schemas/Category" }
         style_preset:

@@ -891,7 +891,7 @@ async fn complete_quest(
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let q = sqlx::query!(
         "SELECT q.status, q.assignee_id, q.xp_reward, q.title, q.story_title, q.difficulty, q.cursed_at,
-                c.completed_by AS \"completed_by?\"
+                q.created_by, c.completed_by AS \"completed_by?\"
          FROM quests q LEFT JOIN quest_completions c ON c.quest_id = q.id
          WHERE q.id = ? AND q.party_id = ?",
         quest_id,
@@ -927,6 +927,7 @@ async fn complete_quest(
         title: &q.title,
         story_title: q.story_title.as_deref(),
         cursed: q.cursed_at.is_some(),
+        created_by: q.created_by.as_deref(),
         difficulty: Difficulty::parse(&q.difficulty).unwrap_or(Difficulty::Medium),
         streak: next.as_ref().map(|(streak, _)| *streak),
         now: &now,
@@ -964,6 +965,8 @@ struct Completed<'a> {
     title: &'a str,
     story_title: Option<&'a str>,
     cursed: bool,
+    /// `None` once the creator deleted their account.
+    created_by: Option<&'a str>,
     difficulty: Difficulty,
     streak: Option<i64>,
     now: &'a str,
@@ -1020,6 +1023,15 @@ async fn give_awards(
     let (party_id, quest_id, user_id) = (done.party_id, done.quest_id, done.user_id);
     let base = game::award_xp(xp_reward, done.cursed);
     let mut shares = household::shares(tx, quest_id, user_id, helpers, base).await?;
+    // Letting your own quest rot pays no curse bonus (audit B4).
+    if done.cursed {
+        let (plain, cursed) = (game::award_xp(xp_reward, false), base);
+        for (recipient, _, xp) in shares.iter_mut() {
+            if Some(recipient.as_str()) == done.created_by {
+                *xp = (*xp * plain / cursed).max(1);
+            }
+        }
+    }
     let boost = crate::perks::completion_boost(tx, party_id, user_id, time::now()).await?;
     // Gold comes from the award before the XP bonus, so the two bonuses do not multiply (audit B1).
     let mut completer_gold = boost.gold(shares[0].2);

@@ -2573,12 +2573,19 @@ async fn boss_shop_pets_swaps_and_curses() {
         .await;
     assert_eq!(laundry["assignee_id"], bob_id.as_str());
 
-    // Unclaimed quests are cursed after three days and pay half again as much.
+    // Unclaimed quests are cursed three days past their due date (or creation) and pay half again
+    // as much, except to their creator.
     let later = jiff::Timestamp::now() + jiff::SignedDuration::from_hours(24 * 4);
     let open_quest = api
         .quest(
             &bob,
             json!({ "title": "Fix the shelf", "difficulty": "medium" }),
+        )
+        .await;
+    let due = api
+        .quest(
+            &bob,
+            json!({ "title": "Paint the fence", "difficulty": "medium", "due_date": local_day(3) }),
         )
         .await;
     assert!(
@@ -2590,6 +2597,24 @@ async fn boss_shop_pets_swaps_and_curses() {
     let cursed = api.settled(&bob, open_quest["id"].as_str().unwrap()).await;
     assert!(cursed["cursed_at"].is_string());
     assert_eq!(cursed["xp_award"], 60);
+    let (_, due) = api
+        .get(
+            &format!("/api/v1/quests/{}", due["id"].as_str().unwrap()),
+            &bob,
+        )
+        .await;
+    assert!(due["cursed_at"].is_null(), "{due}");
+    let done = api
+        .complete(&alice, &cursed, json!({ "helper_ids": [bob_id] }))
+        .await;
+    let amounts: Vec<_> = done["awards"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["amount"].clone())
+        .collect();
+    // Alice gets 60 and her combo's 5 %; bob helps with his own cursed quest: half of 40, not of 60.
+    assert_eq!(amounts, [json!(63), json!(20)], "{done}");
 }
 
 #[tokio::test]
