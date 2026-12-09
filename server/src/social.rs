@@ -20,13 +20,12 @@ use crate::{
     AppState, activity,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
-    push,
+    game, push,
     rewards::{earn, spend},
     time,
 };
 
 pub const REACTIONS: [&str; 5] = ["👏", "🔥", "💪", "❤️", "⭐"];
-const MAX_TIP: i64 = 50;
 const MAX_TIPS: i64 = 100;
 const THANKS_PER_DAY: u32 = 10;
 
@@ -109,7 +108,7 @@ async fn react(
     if !REACTIONS.contains(&req.emoji.as_str()) {
         return Err(AppError::invalid("emoji", "unknown"));
     }
-    if !(0..=MAX_TIP).contains(&req.tip) {
+    if !(0..=game::MAX_TIP).contains(&req.tip) {
         return Err(AppError::invalid("tip", "out_of_range"));
     }
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;

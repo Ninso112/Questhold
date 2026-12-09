@@ -34,11 +34,6 @@ const MAX_TEMPLATES: i64 = 100;
 const MAX_ROOMS: i64 = 30;
 const MAX_SHOPPING: i64 = 200;
 const MAX_REST_DAYS: i32 = 60;
-/// XP and gold for the first check of a shopping item, and the daily XP cap.
-const ERRAND_XP: i64 = 2;
-const ERRAND_GOLD: i64 = 1;
-const ERRAND_XP_PER_DAY: i64 = 20;
-
 /// `/party/…` routes of the household.
 pub fn party_routes() -> Router<AppState> {
     Router::new()
@@ -322,7 +317,7 @@ pub async fn shares(
     .fetch_optional(&mut *conn)
     .await?;
     if photo.is_some() {
-        completer_xp += (completer_xp / 10).max(1);
+        completer_xp += (completer_xp * game::PHOTO_BONUS_PCT / 100).max(1);
     }
     let mut out = vec![(completer.to_owned(), "completed", completer_xp)];
     let mut others: BTreeSet<String> = done.iter().cloned().collect();
@@ -1023,15 +1018,15 @@ async fn errand(
     )
     .fetch_one(&mut *conn)
     .await?;
-    if today >= ERRAND_XP_PER_DAY {
+    if today >= game::ERRAND_XP_PER_DAY {
         return Ok(());
     }
     let award = award::Award {
         user_id,
         quest_id: None,
         reason: "errand",
-        xp: ERRAND_XP,
-        gold: ERRAND_GOLD,
+        xp: game::ERRAND_XP,
+        gold: game::ERRAND_GOLD,
     };
     award::give(conn, party_id, award, now).await?;
     Ok(())

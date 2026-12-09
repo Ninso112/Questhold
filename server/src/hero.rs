@@ -27,9 +27,6 @@ use crate::{
 };
 
 const PROMPT: &str = include_str!("../prompts/hero.v1.md");
-/// Days of deeds that decide the class.
-const CLASS_DAYS: i64 = 60;
-
 /// One XP award of a member, oldest first.
 pub struct Deed {
     pub at: String,
@@ -228,7 +225,7 @@ pub async fn profile(
     let days = streak_days(&mut conn, &member_id, &deeds, &tz).await?;
     let (current_streak, best_streak) = streaks(&days, today);
 
-    let since = time::fmt(time::now() - jiff::SignedDuration::from_hours(24 * CLASS_DAYS));
+    let since = time::fmt(time::now() - jiff::SignedDuration::from_hours(24 * game::CLASS_DAYS));
     let class = game::class_of(
         deeds
             .iter()

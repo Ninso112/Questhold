@@ -131,7 +131,11 @@ pub fn award_xp(xp_reward: i64, cursed: bool) -> i64 {
 
 /// Gold for one award: helpers get 10 % more, rounded up.
 pub fn award_gold(xp: i64, helped: bool) -> i64 {
-    if helped { xp + (xp + 9) / 10 } else { xp }
+    if helped {
+        xp + (xp * HELPER_GOLD_PCT + 99) / 100
+    } else {
+        xp
+    }
 }
 
 pub fn unlocked(table: &[(&str, u32)], key: &str, level: u32) -> bool {
@@ -232,6 +236,103 @@ pub fn pet_mood(idle_days: i64, fed: bool) -> &'static str {
     };
     MOODS[(base + usize::from(fed)).min(3)]
 }
+
+// ---------- game values (docs/game-mechanics.md lists them; a test checks it) ----------
+
+/// Helpers' extra gold on their share, in percent (rounded up).
+pub const HELPER_GOLD_PCT: i64 = 10;
+/// Extra XP for a quest completed with a proof photo, in percent (at least 1).
+pub const PHOTO_BONUS_PCT: i64 = 10;
+/// A checked shopping item: XP, gold, and the XP cap per member and day.
+pub const ERRAND_XP: i64 = 2;
+pub const ERRAND_GOLD: i64 = 1;
+pub const ERRAND_XP_PER_DAY: i64 = 20;
+/// Days of deeds that decide a hero's class.
+pub const CLASS_DAYS: i64 = 60;
+
+/// Highest completion bonus for XP and for gold, in percent.
+pub const MAX_BONUS_PCT: i64 = 100;
+/// Highest shop price cut, in percent.
+pub const MAX_PRICE_CUT_PCT: i64 = 50;
+/// Combo: XP percent per completion within the window, at most this many completions.
+pub const COMBO_PCT: i64 = 5;
+pub const MAX_COMBO: i64 = 5;
+pub const COMBO_HOURS: i64 = 2;
+/// Talents and their highest rank.
+pub const TALENTS: [(&str, i64); 4] =
+    [("diligence", 5), ("fortune", 5), ("luck", 3), ("thrift", 3)];
+pub const TALENT_RESET_PRICE: i64 = 200;
+/// Per talent rank: diligence XP %, fortune gold %, luck drop points, thrift price cut %.
+pub const DILIGENCE_XP_PCT: i64 = 2;
+pub const FORTUNE_GOLD_PCT: i64 = 4;
+pub const LUCK_DROP: u32 = 3;
+pub const THRIFT_CUT_PCT: i64 = 5;
+/// Per building level: library XP %, tavern gold %.
+pub const LIBRARY_XP_PCT: i64 = 2;
+pub const TAVERN_GOLD_PCT: i64 = 3;
+/// Per pet power: dog XP %, cat gold %, fox price cut %, owl drop points, dragon boss damage %,
+/// turtle combo hours.
+pub const DOG_XP_PCT: i64 = 5;
+pub const CAT_GOLD_PCT: i64 = 5;
+pub const FOX_CUT_PCT: i64 = 5;
+pub const OWL_DROP: u32 = 3;
+pub const DRAGON_BOSS_PCT: i64 = 10;
+/// Consumables: key, emoji, base price.
+pub const CONSUMABLES: [(&str, &str, i64); 3] = [
+    ("xp_potion", "🧪", 80),
+    ("gold_charm", "🪙", 60),
+    ("lucky_clover", "🍀", 50),
+];
+pub const XP_POTION_PCT: i64 = 50;
+pub const GOLD_CHARM_PCT: i64 = 50;
+pub const CLOVER_DROP: u32 = 20;
+/// Events: blessing XP %, golden hour gold %, meteor shower drop points, merchant price cut %.
+pub const BLESSING_XP_PCT: i64 = 50;
+pub const GOLDEN_HOUR_GOLD_PCT: i64 = 100;
+pub const METEOR_DROP: u32 = 15;
+pub const MERCHANT_CUT_PCT: i64 = 30;
+/// Gold instead of a wheel shield when the member already holds the most.
+pub const WHEEL_SHIELD_GOLD: i64 = 50;
+/// One wheel item in this many is rare.
+pub const WHEEL_RARE_ODDS: u32 = 4;
+
+/// Wheel prize for a roll in 0..100.
+pub fn wheel_prize(roll: u32) -> (&'static str, i64) {
+    match roll {
+        0..30 => ("gold", 10),
+        30..55 => ("gold", 25),
+        55..65 => ("gold", 50),
+        65..68 => ("gold", 100),
+        68..75 => ("shield", 0),
+        75..90 => ("consumable", 0),
+        _ => ("item", 0),
+    }
+}
+
+/// Season tiers: name, XP per member, gold for every member.
+pub const TIERS: [(&str, i64, i64); 3] = [
+    ("bronze", 300, 50),
+    ("silver", 1000, 150),
+    ("gold", 2500, 400),
+];
+pub const CHAPTER_XP_PER_MEMBER: i64 = 400;
+pub const CHAPTER_REWARD: i64 = 100;
+pub const ORDER_REWARD: i64 = 60;
+/// Buildings and their highest level.
+pub const BUILDINGS: [(&str, i64); 3] = [("library", 5), ("tavern", 5), ("watchtower", 2)];
+pub const BUILDING_COST: i64 = 500;
+/// Rare events and how long they last, in minutes.
+pub const EVENTS: [(&str, i64); 4] = [
+    ("blessing", 120),
+    ("golden_hour", 60),
+    ("meteor_shower", 1440),
+    ("wandering_merchant", 1440),
+];
+/// One chance in this many per party and scheduler minute: about every two days.
+pub const EVENT_ODDS: u32 = 2880;
+pub const MAX_STAKE: i64 = 500;
+/// Gold a member may tip at once.
+pub const MAX_TIP: i64 = 50;
 
 #[cfg(test)]
 mod tests {

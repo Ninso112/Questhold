@@ -294,7 +294,7 @@ pub async fn catalog(headers: HeaderMap) -> impl IntoResponse {
             })
         })
         .collect();
-    let consumables: Vec<Value> = crate::perks::CONSUMABLES
+    let consumables: Vec<Value> = game::CONSUMABLES
         .iter()
         .map(|(key, emoji, price)| {
             let id = format!("consumable-{}", key.replace('_', "-"));

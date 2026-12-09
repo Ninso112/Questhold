@@ -26,20 +26,6 @@ use crate::{
     time,
 };
 
-/// Talents and their highest rank.
-pub const TALENTS: [(&str, i64); 4] =
-    [("diligence", 5), ("fortune", 5), ("luck", 3), ("thrift", 3)];
-pub const TALENT_RESET_PRICE: i64 = 200;
-/// Consumables: key, emoji, base price.
-pub const CONSUMABLES: [(&str, &str, i64); 3] = [
-    ("xp_potion", "🧪", 80),
-    ("gold_charm", "🪙", 60),
-    ("lucky_clover", "🍀", 50),
-];
-const MAX_BONUS: i64 = 100;
-const MAX_PRICE_CUT: i64 = 50;
-const MAX_COMBO: i64 = 5;
-
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/talents/{key}", put(raise_talent))
@@ -72,11 +58,11 @@ impl Boost {
     }
 
     pub fn xp(&self, amount: i64) -> i64 {
-        amount + amount * self.xp_pct.min(MAX_BONUS) / 100
+        amount + amount * self.xp_pct.min(game::MAX_BONUS_PCT) / 100
     }
 
     pub fn gold(&self, amount: i64) -> i64 {
-        amount + amount * self.gold_pct.min(MAX_BONUS) / 100
+        amount + amount * self.gold_pct.min(game::MAX_BONUS_PCT) / 100
     }
 }
 
@@ -145,20 +131,24 @@ pub async fn completion_boost(
     let ranks = ranks(tx, user_id).await?;
     boost.add(
         "talent",
-        2 * rank(&ranks, "diligence"),
-        4 * rank(&ranks, "fortune"),
+        game::DILIGENCE_XP_PCT * rank(&ranks, "diligence"),
+        game::FORTUNE_GOLD_PCT * rank(&ranks, "fortune"),
     );
-    boost.drop += 3 * u32::try_from(rank(&ranks, "luck")).unwrap_or(0);
+    boost.drop += game::LUCK_DROP * u32::try_from(rank(&ranks, "luck")).unwrap_or(0);
     let library = building_level(tx, party_id, "library").await?;
     let tavern = building_level(tx, party_id, "tavern").await?;
-    boost.add("building", 2 * library, 3 * tavern);
-    let mut combo_hours = 2;
+    boost.add(
+        "building",
+        game::LIBRARY_XP_PCT * library,
+        game::TAVERN_GOLD_PCT * tavern,
+    );
+    let mut combo_hours = game::COMBO_HOURS;
     if let Some((species, power)) = working_pet(tx, user_id, party_id, &tz, now).await? {
         match species.as_str() {
-            "dog" => boost.add("pet", 5 * power, 0),
-            "cat" => boost.add("pet", 0, 5 * power),
-            "owl" => boost.drop += 3 * u32::try_from(power).unwrap_or(0),
-            "dragon" => boost.boss_pct += 10 * power,
+            "dog" => boost.add("pet", game::DOG_XP_PCT * power, 0),
+            "cat" => boost.add("pet", 0, game::CAT_GOLD_PCT * power),
+            "owl" => boost.drop += game::OWL_DROP * u32::try_from(power).unwrap_or(0),
+            "dragon" => boost.boss_pct += game::DRAGON_BOSS_PCT * power,
             "turtle" => combo_hours += power,
             _ => {}
         }
@@ -171,7 +161,7 @@ pub async fn completion_boost(
     )
     .fetch_one(&mut *tx)
     .await?;
-    boost.add("combo", 5 * combo.min(MAX_COMBO), 0);
+    boost.add("combo", game::COMBO_PCT * combo.min(game::MAX_COMBO), 0);
     for key in sqlx::query_scalar!(
         "UPDATE consumables SET active = 0 WHERE user_id = ? AND active = 1 RETURNING key",
         user_id
@@ -180,17 +170,17 @@ pub async fn completion_boost(
     .await?
     {
         match key.as_str() {
-            "xp_potion" => boost.add(&key, 50, 0),
-            "gold_charm" => boost.add(&key, 0, 50),
-            "lucky_clover" => boost.drop += 20,
+            "xp_potion" => boost.add(&key, game::XP_POTION_PCT, 0),
+            "gold_charm" => boost.add(&key, 0, game::GOLD_CHARM_PCT),
+            "lucky_clover" => boost.drop += game::CLOVER_DROP,
             _ => {}
         }
     }
     if let Some((kind, ..)) = active_event(tx, party_id, &time::fmt(now)).await? {
         match kind.as_str() {
-            "blessing" => boost.add(&kind, 50, 0),
-            "golden_hour" => boost.add(&kind, 0, 100),
-            "meteor_shower" => boost.drop += 15,
+            "blessing" => boost.add(&kind, game::BLESSING_XP_PCT, 0),
+            "golden_hour" => boost.add(&kind, 0, game::GOLDEN_HOUR_GOLD_PCT),
+            "meteor_shower" => boost.drop += game::METEOR_DROP,
             _ => {}
         }
     }
@@ -199,7 +189,7 @@ pub async fn completion_boost(
 
 /// A shop price after the thrift talent, a fox and a wandering merchant.
 pub async fn price(db: &mut SqliteConnection, user: &AuthUser, base: i64) -> AppResult<i64> {
-    let mut cut = 5 * rank(&ranks(db, &user.id).await?, "thrift");
+    let mut cut = game::THRIFT_CUT_PCT * rank(&ranks(db, &user.id).await?, "thrift");
     if let Some(party_id) = &user.party_id {
         let tz = crate::party::time_zone(db, party_id).await?;
         let now = time::now();
@@ -208,16 +198,16 @@ pub async fn price(db: &mut SqliteConnection, user: &AuthUser, base: i64) -> App
             .as_ref()
             .map(|(s, p)| (s.as_str(), *p))
         {
-            cut += 5 * power;
+            cut += game::FOX_CUT_PCT * power;
         }
         if active_event(db, party_id, &time::fmt(now))
             .await?
             .is_some_and(|(kind, ..)| kind == "wandering_merchant")
         {
-            cut += 30;
+            cut += game::MERCHANT_CUT_PCT;
         }
     }
-    Ok(base - base * cut.min(MAX_PRICE_CUT) / 100)
+    Ok(base - base * cut.min(game::MAX_PRICE_CUT_PCT) / 100)
 }
 
 /// Whether the member may spin the wheel: a quest today and no spin yet.
@@ -258,7 +248,7 @@ pub async fn me_fields(
     let ranks = ranks(db, user_id).await?;
     let spent: i64 = ranks.values().filter_map(Value::as_i64).sum();
     let points = i64::from(game::level_for_xp(xp)) - 1 - spent;
-    let talents: Vec<Value> = TALENTS
+    let talents: Vec<Value> = game::TALENTS
         .iter()
         .map(|(key, max)| json!({ "key": key, "rank": rank(&ranks, key), "max": max }))
         .collect();
@@ -291,7 +281,7 @@ async fn raise_talent(
     user: AuthUser,
     Path(key): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let max = TALENTS
+    let max = game::TALENTS
         .iter()
         .find(|(k, _)| *k == key)
         .map(|(_, m)| *m)
@@ -323,7 +313,7 @@ async fn reset_talents(
     user: AuthUser,
 ) -> AppResult<impl IntoResponse> {
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
-    spend(&mut tx, &user.id, TALENT_RESET_PRICE).await?;
+    spend(&mut tx, &user.id, game::TALENT_RESET_PRICE).await?;
     sqlx::query!("DELETE FROM talents WHERE user_id = ?", user.id)
         .execute(&mut *tx)
         .await?;
@@ -350,7 +340,7 @@ async fn buy_consumable(
     user: AuthUser,
     Path(key): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let base = CONSUMABLES
+    let base = game::CONSUMABLES
         .iter()
         .find(|(k, ..)| *k == key)
         .map(|(.., p)| *p)
@@ -395,19 +385,6 @@ async fn use_consumable(
     Ok(axum::Json(me))
 }
 
-/// A wheel prize for a roll in 0..100.
-fn prize_for(roll: u32) -> (&'static str, i64) {
-    match roll {
-        0..30 => ("gold", 10),
-        30..55 => ("gold", 25),
-        55..65 => ("gold", 50),
-        65..68 => ("gold", 100),
-        68..75 => ("shield", 0),
-        75..90 => ("consumable", 0),
-        _ => ("item", 0),
-    }
-}
-
 /// `POST /me/wheel`
 async fn spin(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
@@ -417,7 +394,7 @@ async fn spin(State(state): State<AppState>, user: AuthUser) -> AppResult<impl I
     if !ready {
         return Err(AppError::conflict("wheel_not_ready"));
     }
-    let prize = match prize_for(rand::random_range(0..100)) {
+    let prize = match game::wheel_prize(rand::random_range(0..100)) {
         ("gold", amount) => {
             earn(&mut tx, &user.id, amount).await?;
             json!({ "kind": "gold", "amount": amount })
@@ -434,17 +411,17 @@ async fn spin(State(state): State<AppState>, user: AuthUser) -> AppResult<impl I
             if added == 1 {
                 json!({ "kind": "shield" })
             } else {
-                earn(&mut tx, &user.id, 50).await?;
-                json!({ "kind": "gold", "amount": 50 })
+                earn(&mut tx, &user.id, game::WHEEL_SHIELD_GOLD).await?;
+                json!({ "kind": "gold", "amount": game::WHEEL_SHIELD_GOLD })
             }
         }
         ("consumable", _) => {
-            let key = CONSUMABLES[rand::random_range(0..CONSUMABLES.len())].0;
+            let key = game::CONSUMABLES[rand::random_range(0..game::CONSUMABLES.len())].0;
             add_consumable(&mut tx, &user.id, key).await?;
             json!({ "kind": "consumable", "key": key })
         }
         _ => {
-            let rarity = if rand::random_range(0..4) == 0 {
+            let rarity = if rand::random_range(0..game::WHEEL_RARE_ODDS) == 0 {
                 Rarity::Rare
             } else {
                 Rarity::Common
@@ -485,9 +462,9 @@ mod tests {
 
     #[test]
     fn wheel_prizes_cover_every_roll() {
-        assert_eq!(prize_for(0), ("gold", 10));
-        assert_eq!(prize_for(67), ("gold", 100));
-        assert_eq!(prize_for(99), ("item", 0));
+        assert_eq!(game::wheel_prize(0), ("gold", 10));
+        assert_eq!(game::wheel_prize(67), ("gold", 100));
+        assert_eq!(game::wheel_prize(99), ("item", 0));
         assert_eq!(pet_power("baby"), 0);
         assert_eq!(pet_power("legendary"), 3);
     }
