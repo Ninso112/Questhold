@@ -5,13 +5,10 @@ package app.questhold.ui.hero
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -41,6 +38,7 @@ import app.questhold.data.Reward
 import app.questhold.data.RewardInput
 import app.questhold.ui.BusyButton
 import app.questhold.ui.ErrorText
+import app.questhold.ui.ListCard
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
 import app.questhold.ui.error
@@ -168,28 +166,26 @@ fun RewardsScreen(
             )
         }
         state.rewards.forEach { reward ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(reward.title, style = MaterialTheme.typography.titleMedium)
-                    reward.description?.let { Text(it) }
-                    Text(
-                        reward.minLevel?.let { stringResource(R.string.reward_cost_level, reward.cost, it) }
-                            ?: stringResource(R.string.reward_cost, reward.cost),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedButton(
-                            onClick = { confirm = reward },
-                            enabled =
-                                !state.busy && current.gold >= reward.cost && current.level >= (reward.minLevel ?: 0),
-                        ) { Text(stringResource(R.string.rewards_redeem)) }
-                        if (admin) {
-                            TextButton(onClick = { viewModel.archive(reward.id) }, enabled = !state.busy) {
-                                Text(stringResource(R.string.rewards_archive))
-                            }
+            ListCard {
+                Text(reward.title, style = MaterialTheme.typography.titleMedium)
+                reward.description?.let { Text(it) }
+                Text(
+                    reward.minLevel?.let { stringResource(R.string.reward_cost_level, reward.cost, it) }
+                        ?: stringResource(R.string.reward_cost, reward.cost),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = { confirm = reward },
+                        enabled =
+                            !state.busy && current.gold >= reward.cost && current.level >= (reward.minLevel ?: 0),
+                    ) { Text(stringResource(R.string.rewards_redeem)) }
+                    if (admin) {
+                        TextButton(onClick = { viewModel.archive(reward.id) }, enabled = !state.busy) {
+                            Text(stringResource(R.string.rewards_archive))
                         }
                     }
                 }

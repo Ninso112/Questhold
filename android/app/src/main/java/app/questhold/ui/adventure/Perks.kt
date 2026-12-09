@@ -6,10 +6,7 @@ package app.questhold.ui.adventure
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -34,6 +31,8 @@ import app.questhold.data.PartyRepository
 import app.questhold.data.Prize
 import app.questhold.data.outcome
 import app.questhold.ui.ErrorText
+import app.questhold.ui.ListCard
+import app.questhold.ui.ListRowCard
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
 import app.questhold.ui.error
@@ -161,29 +160,23 @@ private fun Talents(
     Text(stringResource(R.string.talents_title), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.talents_points, me.talentPoints), style = MaterialTheme.typography.bodySmall)
     me.talents.forEach { talent ->
-        Card(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(
-                            R.string.talent_rank,
-                            stringResource(talentName(talent.key)),
-                            talent.rank,
-                            talent.max,
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(stringResource(talentEffect(talent.key)), style = MaterialTheme.typography.bodySmall)
-                }
-                OutlinedButton(
-                    onClick = { viewModel.raise(talent.key) },
-                    enabled = !busy && me.talentPoints > 0 && talent.rank < talent.max,
-                ) { Text("+1") }
+        ListRowCard {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(
+                        R.string.talent_rank,
+                        stringResource(talentName(talent.key)),
+                        talent.rank,
+                        talent.max,
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(stringResource(talentEffect(talent.key)), style = MaterialTheme.typography.bodySmall)
             }
+            OutlinedButton(
+                onClick = { viewModel.raise(talent.key) },
+                enabled = !busy && me.talentPoints > 0 && talent.rank < talent.max,
+            ) { Text("+1") }
         }
     }
     if (me.talents.any { it.rank > 0 }) {
@@ -221,35 +214,33 @@ private fun Consumables(
     Text(stringResource(R.string.consumables_hint), style = MaterialTheme.typography.bodySmall)
     state.consumables.forEach { item ->
         val owned = me.consumables.firstOrNull { it.key == item.key }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(item.emoji, style = MaterialTheme.typography.headlineMedium)
-                    Column(Modifier.weight(1f)) {
-                        Text(item.name, style = MaterialTheme.typography.titleSmall)
-                        Text(item.description, style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            if (owned?.active == true) {
-                                stringResource(R.string.consumable_active, owned.count)
-                            } else {
-                                stringResource(R.string.consumable_owned, owned?.count ?: 0)
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
+        ListCard {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(item.emoji, style = MaterialTheme.typography.headlineMedium)
+                Column(Modifier.weight(1f)) {
+                    Text(item.name, style = MaterialTheme.typography.titleSmall)
+                    Text(item.description, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (owned?.active == true) {
+                            stringResource(R.string.consumable_active, owned.count)
+                        } else {
+                            stringResource(R.string.consumable_owned, owned?.count ?: 0)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { viewModel.buy(item.key) }, enabled = !state.busy) {
-                        Text(stringResource(R.string.shop_buy, item.price))
-                    }
-                    OutlinedButton(
-                        onClick = { viewModel.use(item.key) },
-                        enabled = !state.busy && (owned?.count ?: 0) > 0 && owned?.active != true,
-                    ) { Text(stringResource(R.string.consumable_use)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { viewModel.buy(item.key) }, enabled = !state.busy) {
+                    Text(stringResource(R.string.shop_buy, item.price))
                 }
+                OutlinedButton(
+                    onClick = { viewModel.use(item.key) },
+                    enabled = !state.busy && (owned?.count ?: 0) > 0 && owned?.active != true,
+                ) { Text(stringResource(R.string.consumable_use)) }
             }
         }
     }

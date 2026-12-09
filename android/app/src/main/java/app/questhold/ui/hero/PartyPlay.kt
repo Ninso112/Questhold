@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -20,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +39,7 @@ import app.questhold.data.PartyRepository
 import app.questhold.data.PartyStats
 import app.questhold.ui.Avatar
 import app.questhold.ui.LevelProgress
+import app.questhold.ui.ListRowCard
 import app.questhold.ui.bannerFor
 import app.questhold.ui.fullName
 import app.questhold.ui.partyTitleName
@@ -203,17 +202,11 @@ private fun MemberCard(
     member: Member,
     onClick: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
-        Row(
-            Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Avatar(member)
-            Column(Modifier.weight(1f)) {
-                Text(member.fullName(), style = MaterialTheme.typography.titleMedium)
-                LevelProgress(member)
-            }
+    ListRowCard(Modifier.clickable(role = Role.Button, onClick = onClick)) {
+        Avatar(member)
+        Column(Modifier.weight(1f)) {
+            Text(member.fullName(), style = MaterialTheme.typography.titleMedium)
+            LevelProgress(member)
         }
     }
 }

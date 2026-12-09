@@ -5,11 +5,7 @@ package app.questhold.ui.hero
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -38,6 +33,7 @@ import app.questhold.data.QuestRepository
 import app.questhold.data.SwapOffer
 import app.questhold.ui.BusyButton
 import app.questhold.ui.ErrorText
+import app.questhold.ui.ListCard
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
 import app.questhold.ui.error
@@ -129,37 +125,35 @@ fun SwapsScreen(
         if (swaps.isEmpty()) Text(stringResource(R.string.swaps_empty))
         swaps.forEach { swap ->
             val incoming = swap.toUserId == myId
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        if (incoming) {
-                            stringResource(
-                                R.string.swaps_incoming,
-                                names[swap.fromUserId] ?: "?",
-                                swap.give.title,
-                                swap.take.title,
-                            )
-                        } else {
-                            stringResource(
-                                R.string.swaps_outgoing,
-                                names[swap.toUserId] ?: "?",
-                                swap.give.title,
-                                swap.take.title,
-                            )
-                        },
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (incoming) {
-                            OutlinedButton(onClick = { viewModel.decide(swap.id, "accept") }, enabled = !state.busy) {
-                                Text(stringResource(R.string.swaps_accept))
-                            }
-                            TextButton(onClick = { viewModel.decide(swap.id, "decline") }, enabled = !state.busy) {
-                                Text(stringResource(R.string.swaps_decline))
-                            }
-                        } else {
-                            TextButton(onClick = { viewModel.decide(swap.id, "withdraw") }, enabled = !state.busy) {
-                                Text(stringResource(R.string.swaps_withdraw))
-                            }
+            ListCard {
+                Text(
+                    if (incoming) {
+                        stringResource(
+                            R.string.swaps_incoming,
+                            names[swap.fromUserId] ?: "?",
+                            swap.give.title,
+                            swap.take.title,
+                        )
+                    } else {
+                        stringResource(
+                            R.string.swaps_outgoing,
+                            names[swap.toUserId] ?: "?",
+                            swap.give.title,
+                            swap.take.title,
+                        )
+                    },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (incoming) {
+                        OutlinedButton(onClick = { viewModel.decide(swap.id, "accept") }, enabled = !state.busy) {
+                            Text(stringResource(R.string.swaps_accept))
+                        }
+                        TextButton(onClick = { viewModel.decide(swap.id, "decline") }, enabled = !state.busy) {
+                            Text(stringResource(R.string.swaps_decline))
+                        }
+                    } else {
+                        TextButton(onClick = { viewModel.decide(swap.id, "withdraw") }, enabled = !state.busy) {
+                            Text(stringResource(R.string.swaps_withdraw))
                         }
                     }
                 }

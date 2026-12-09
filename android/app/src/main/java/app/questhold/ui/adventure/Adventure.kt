@@ -48,6 +48,7 @@ import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
 import app.questhold.data.outcome
 import app.questhold.ui.ErrorText
+import app.questhold.ui.ListCard
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
 import app.questhold.ui.error
@@ -261,27 +262,25 @@ private fun Buildings(
     Text(stringResource(R.string.buildings_title), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.buildings_hint), style = MaterialTheme.typography.bodySmall)
     buildings.forEach { building ->
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(
-                        R.string.building_level,
-                        stringResource(buildingName(building.key)),
-                        building.level,
-                        building.maxLevel,
-                    ),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(stringResource(buildingEffect(building.key)), style = MaterialTheme.typography.bodySmall)
-                val cost = building.nextCost ?: return@Column
-                Goal(stringResource(R.string.building_funds, building.funds, cost), building.funds, cost)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DONATIONS.forEach { amount ->
-                        OutlinedButton(
-                            onClick = { viewModel.donate(building.key, amount) },
-                            enabled = !busy && gold >= amount,
-                        ) { Text(stringResource(R.string.gold_short, amount)) }
-                    }
+        ListCard {
+            Text(
+                stringResource(
+                    R.string.building_level,
+                    stringResource(buildingName(building.key)),
+                    building.level,
+                    building.maxLevel,
+                ),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(stringResource(buildingEffect(building.key)), style = MaterialTheme.typography.bodySmall)
+            val cost = building.nextCost ?: return@ListCard
+            Goal(stringResource(R.string.building_funds, building.funds, cost), building.funds, cost)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DONATIONS.forEach { amount ->
+                    OutlinedButton(
+                        onClick = { viewModel.donate(building.key, amount) },
+                        enabled = !busy && gold >= amount,
+                    ) { Text(stringResource(R.string.gold_short, amount)) }
                 }
             }
         }
@@ -302,15 +301,13 @@ private fun Duels(
     Text(stringResource(R.string.duels_title), style = MaterialTheme.typography.titleMedium)
     val name = { id: String -> names[id] ?: "?" }
     duels.forEach { duel ->
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.duel_line, name(duel.challengerId), name(duel.opponentId), duel.stake),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(duelStatus(duel, name))
-                DuelActions(duel, myId, busy, viewModel)
-            }
+        ListCard {
+            Text(
+                stringResource(R.string.duel_line, name(duel.challengerId), name(duel.opponentId), duel.stake),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(duelStatus(duel, name))
+            DuelActions(duel, myId, busy, viewModel)
         }
     }
     val others = names.keys.filter { it != myId }
