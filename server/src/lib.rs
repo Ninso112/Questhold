@@ -31,6 +31,7 @@ pub mod social;
 pub mod story;
 pub mod style;
 pub mod time;
+pub mod upload;
 
 use std::{str::FromStr, sync::Arc, time::Duration};
 

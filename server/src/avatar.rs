@@ -7,14 +7,13 @@
 use axum::{
     body::Bytes,
     extract::{Path, State},
-    http::{HeaderMap, StatusCode, header},
+    http::{HeaderMap, header},
     response::IntoResponse,
 };
 use serde::Deserialize;
 
 use crate::{
     AppState,
-    ai::image_type,
     auth::AuthUser,
     error::{AppError, AppResult, Query},
     me, story, time,
@@ -30,16 +29,7 @@ pub async fn upload(
     headers: HeaderMap,
     body: Bytes,
 ) -> AppResult<impl IntoResponse> {
-    if body.len() > MAX_UPLOAD {
-        return Err(AppError::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large"));
-    }
-    let declared = headers
-        .get(header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default();
-    let kind = image_type(&body)
-        .filter(|k| *k != "image/webp" && declared.starts_with(k))
-        .ok_or_else(|| AppError::invalid("image", "not_jpeg_or_png"))?;
+    let (kind, bytes) = crate::upload::picture(&headers, &body, MAX_UPLOAD)?;
     let day = &time::now_str()[..10];
     // Decided before the write transaction: `story::reserve` opens its own, and SQLite has one
     // writer at a time, so reserving inside ours would wait for itself until busy_timeout.
@@ -60,7 +50,6 @@ pub async fn upload(
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let status = if paint { "painting" } else { "photo" };
     let now = time::now_str();
-    let bytes = body.to_vec();
     let rev = sqlx::query_scalar!(
         "INSERT INTO avatars (user_id, image, content_type, rev, status, portrait_day, portraits, updated_at)
          VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6, ?7)

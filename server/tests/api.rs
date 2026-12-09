@@ -193,6 +193,18 @@ impl Api {
     }
 }
 
+/// The smallest PNG the upload check accepts: signature, header and end chunk (CRCs unchecked).
+fn tiny_png() -> Vec<u8> {
+    let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+    png.extend_from_slice(&[0, 0, 0, 13]);
+    png.extend_from_slice(b"IHDR");
+    png.extend_from_slice(&[0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 0, 0, 0, 0]);
+    png.extend_from_slice(&[0, 0, 0, 0]);
+    png.extend_from_slice(b"IEND");
+    png.extend_from_slice(&[0, 0, 0, 0]);
+    png
+}
+
 #[tokio::test]
 async fn registration_requires_invite_or_setup_code() {
     let api = Api::new().await;
@@ -908,7 +920,7 @@ async fn household_steps_photos_rooms_shopping_and_rest() {
         .await;
 
     // Photo proof: 10 % more for the completer.
-    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+    let png = tiny_png();
     let (status, q) = api
         .put_bytes(
             &format!("/api/v1/quests/{id}/photo"),
@@ -1531,7 +1543,7 @@ async fn a_photo_is_painted_in_the_background() {
     };
     let api = Api::with_ai(None, ai).await;
     let ((alice, _), _) = api.party_of_two().await;
-    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+    let png = tiny_png();
     let (status, me) = tokio::time::timeout(
         std::time::Duration::from_secs(5),
         api.upload_avatar(&alice, png, "image/png"),
@@ -2380,7 +2392,7 @@ async fn heroes_gold_rewards_and_bounties() {
     assert_eq!(stats["members"][0]["xp"], 61, "40 + 21 with the combo");
 
     // Avatars: a photo stays a photo without an image model, and only the party sees it.
-    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+    let png = tiny_png();
     let (status, res) = api.upload_avatar(&bob, png.clone(), "image/jpeg").await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{res}");
     let (status, me) = api.upload_avatar(&bob, png, "image/png").await;

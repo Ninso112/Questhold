@@ -461,6 +461,7 @@ paths:
         background: `avatar_status` is `painting` and the photo is served meanwhile, then the
         portrait replaces it (`ready`). Otherwise, or if painting fails, the photo stays (`photo`).
         At most three portraits per user and day; later uploads keep the photo.
+        The server removes metadata (EXIF, XMP, comments, PNG text chunks) before storing it.
       requestBody:
         required: true
         content:
@@ -1599,6 +1600,7 @@ paths:
       tags: [quests]
       operationId: putQuestPhoto
       summary: Add or replace the proof photo of an open quest (completing it then gives 10 % more)
+      description: JPEG or PNG; the server removes metadata (EXIF, XMP, comments, PNG text chunks).
       requestBody:
         required: true
         content:
