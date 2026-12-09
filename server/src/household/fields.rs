@@ -238,10 +238,11 @@ pub async fn shares(
     others.extend(helpers.iter().cloned());
     others.remove(completer);
     for other in others {
-        let xp = if helpers.contains(&other) {
-            base
-        } else {
-            share(&other)
+        // A named helper gets a share of the base, or their steps' share if that is more.
+        let xp = match (helpers.contains(&other), total) {
+            (true, 0) => game::helper_xp(base),
+            (true, _) => game::helper_xp(base).max(share(&other)),
+            (false, _) => share(&other),
         };
         out.push((other, "helped", xp));
     }

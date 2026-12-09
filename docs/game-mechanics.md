@@ -15,7 +15,8 @@ adjusted by the AI storyteller, but the server always clamps it into the range.
 | hard       | 50  | 80      | 120 |
 | epic       | 100 | 175     | 250 |
 
-The member who completes a quest and every helper they name each receive the full reward
+The member who completes a quest receives the full reward; every helper they name gets 50 % of the
+base XP (at least 1), or their share of the quest's steps if that is more
 (see [ADR 0005](decisions/0005-quest-completion-and-helpers.md)).
 
 ## Levels
@@ -55,8 +56,7 @@ Titles are translation keys; clients show the localized name.
 
 ## Gold
 
-Gold is spent; XP never is. Every XP award also pays its amount in gold; helpers get 10 % more
-(rounded up). A cursed quest pays 50 % more XP and gold. A proof photo adds 10 % XP for the
+Gold is spent; XP never is. Every XP award also pays its amount in gold. A cursed quest pays 50 % more XP and gold. A proof photo adds 10 % XP for the
 completer (at least 1). A checked shopping item pays 2 XP and 1 gold, up to 20 XP per member and
 day. Prices:
 

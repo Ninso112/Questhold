@@ -76,7 +76,7 @@ async fn completions(
     {
         awards.entry(a.quest_id).or_default().push(json!({
             "user_id": a.user_id, "reason": a.reason, "amount": a.amount,
-            "gold": game::award_gold(a.amount, a.reason == "helped"),
+            "gold": a.amount,
             "level_before": a.level_before, "level_after": a.level_after,
         }));
     }
@@ -1022,7 +1022,7 @@ async fn give_awards(
     let mut shares = household::shares(tx, quest_id, user_id, helpers, base).await?;
     let boost = crate::perks::completion_boost(tx, party_id, user_id, time::now()).await?;
     // Gold comes from the award before the XP bonus, so the two bonuses do not multiply (audit B1).
-    let completer_gold = boost.gold(game::award_gold(shares[0].2, false));
+    let completer_gold = boost.gold(shares[0].2);
     shares[0].2 = boost.xp(shares[0].2);
     let helper_ids: Vec<&str> = shares[1..].iter().map(|(id, ..)| id.as_str()).collect();
     let bounty = crate::rewards::bounty_of(tx, quest_id).await?;
@@ -1050,7 +1050,7 @@ async fn give_awards(
         let gold = if recipient == user_id {
             completer_gold
         } else {
-            game::award_gold(amount, reason == "helped")
+            amount
         };
         let award = Award {
             user_id: recipient,
