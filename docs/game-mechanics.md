@@ -56,7 +56,9 @@ Titles are translation keys; clients show the localized name.
 ## Gold
 
 Gold is spent; XP never is. Every XP award also pays its amount in gold; helpers get 10 % more
-(rounded up). A cursed quest pays 50 % more XP and gold. Prices:
+(rounded up). A cursed quest pays 50 % more XP and gold. A proof photo adds 10 % XP for the
+completer (at least 1). A checked shopping item pays 2 XP and 1 gold, up to 20 XP per member and
+day. Prices:
 
 | What                         | Gold                     |
 |------------------------------|--------------------------|
@@ -69,8 +71,8 @@ Gold is spent; XP never is. Every XP award also pays its amount in gold; helpers
 | Talent reset                 | 200                      |
 | Building level n             | 500 × n, given by anyone |
 
-Shop prices (not rewards, bounties or buildings) fall with the thrift talent, a fox and the
-wandering merchant, by at most 50 %.
+Shop prices (not rewards, bounties or buildings) fall with the thrift talent (−5 % per rank), a fox
+and the wandering merchant (−30 %), by at most 50 %.
 
 ## Unlocks
 
@@ -125,8 +127,8 @@ wandering merchant, by at most 50 %.
 
 ## Adventure
 
-The numbers of [ADR 0017](decisions/0017-adventure.md), kept in `server/src/perks.rs` and
-`server/src/adventure.rs`:
+The numbers of [ADR 0017](decisions/0017-adventure.md). The values on this page live in
+`server/src/game.rs` (item drops and item values in `items.rs`); a test checks the page against them.
 
 - **Completion bonus** for the completer, at most +100 % XP and +100 % gold: combo +5 % XP per
   completion in the last 2 hours (max. 5), talents (diligence +2 % XP, fortune +4 % gold per rank),
@@ -139,7 +141,7 @@ The numbers of [ADR 0017](decisions/0017-adventure.md), kept in `server/src/perk
   damage, turtle +1 hour combo window, fox −5 % prices per power.
 - **Talent points**: level − 1. Ranks: diligence 5, fortune 5, luck 3, thrift 3.
 - **Wheel**: 10 gold 30 %, 25 gold 25 %, 50 gold 10 %, 100 gold 3 %, shield 7 %, consumable 15 %,
-  item 10 %.
+  item 10 %. A shield when three are held pays 50 gold instead; one wheel item in 4 is rare.
 - **Season tiers** per member: bronze 300 XP (50 gold each), silver 1000 (150), gold 2500 (400).
 - **Campaign chapter**: 400 XP per member, 100 gold each.
 - **Guild orders**: quests 5 per member, hard or epic 2 per member, otherwise 3; 60 gold each.

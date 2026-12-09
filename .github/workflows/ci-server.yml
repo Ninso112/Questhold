@@ -39,6 +39,7 @@ jobs:
             server:
               - 'server/**'
               - '.github/workflows/ci-server.yml'
+              - 'docs/game-mechanics.md' # checked by a server test
 
   check:
     name: server-check
