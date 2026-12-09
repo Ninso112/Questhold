@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Quests can have steps that several members check off (XP is shared by steps), a photo as proof
   (10 % more XP), a quest they wait for and a time window.
 - Rest days keep a member's streak and spare their quests the curse.
+- Adventure: seasons with reward tiers, a never-ending party campaign, weekly guild orders,
+  party buildings, rare events and duels with a gold stake.
+- Perks: talents, consumable potions and charms, a daily wheel of fortune, pet abilities and a
+  combo bonus for quests in a row.
+- Praise: reactions with a gold tip on feed entries, and thank-you cards.
+- Achievements tell a short story once earned.
 
 ## [0.1.1] - 2026-12-09
 

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT actor_id FROM activities WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "actor_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "activities",
+            "name": "actor_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "cc7a74a62d06982fab7923768d0e2390fcbe8a38d6077bfd8ac0479cb673af9f"
+}

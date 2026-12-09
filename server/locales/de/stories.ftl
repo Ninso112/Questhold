@@ -43,3 +43,15 @@ weekly-fallback = Diese Woche hat die Party { $xp } XP mit { $count ->
    *[other] { $count } Quests
 } verdient. Helden der Woche: { $heroes }.
 weekly-empty = Eine ruhige Woche im Reich. Die Quests der nächsten Woche stehen schon Schlange.
+
+# Kampagnenkapitel, wenn die KI nicht verfügbar ist.
+chapter-1-title = Der verlorene Löffel
+chapter-1-text = Man munkelt, der letzte saubere Löffel des Reiches sei irgendwo hinter der Küche versteckt. Die Heldinnen und Helden ziehen gemeinsam los, bewaffnet mit Schwämmen und Mut. Am Rand der Arbeitsplatte versperrt ein Geschirrberg den Weg.
+chapter-2-title = Der Geschirrberg
+chapter-2-text = Teller um Teller bezwingt die Gruppe den Berg, und von seinem Gipfel sieht sie in der Ferne die Wäschesümpfe glitzern. Dort unten raschelt etwas in den Sockenhaufen.
+chapter-3-title = Die Wäschesümpfe
+chapter-3-text = Die Sümpfe sind voller einsamer Socken auf der Suche nach ihren Partnern. Die Gruppe vereint sie Paar für Paar, und eine dankbare Socke weist ihr den Weg zur Staubigen Bibliothek.
+chapter-4-title = Die Staubige Bibliothek
+chapter-4-text = Uralte Regale tragen Bücher, die seit Jahren niemand gelesen hat, und Staub, bei dem sogar Drachen niesen. Hinter dem letzten Regal findet die Gruppe eine Karte zu einem vergessenen Garten.
+chapter-5-title = Der vergessene Garten
+chapter-5-text = Unkraut hat alles überwuchert, doch die Gruppe weiß: Kein Garten bleibt lange wild, wenn alle zusammen anpacken. Zwischen den Blumen findet sie eine neue Tür, und dahinter wartet ein neues Abenteuer.

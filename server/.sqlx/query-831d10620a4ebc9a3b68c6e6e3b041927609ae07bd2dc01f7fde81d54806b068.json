@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT texts FROM campaign_chapters WHERE party_id = ? AND chapter < ? ORDER BY chapter",
+  "describe": {
+    "columns": [
+      {
+        "name": "texts",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "texts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "831d10620a4ebc9a3b68c6e6e3b041927609ae07bd2dc01f7fde81d54806b068"
+}

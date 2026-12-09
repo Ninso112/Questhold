@@ -1,0 +1,70 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COUNT(*) AS \"quests!: i64\",\n                  COALESCE(SUM(q.difficulty IN ('hard', 'epic')), 0) AS \"hard!: i64\",\n                  COALESCE(SUM(EXISTS (SELECT 1 FROM xp_awards h WHERE h.quest_id = q.id AND h.reason = 'helped')), 0)\n                      AS \"helped!: i64\",\n                  COUNT(DISTINCT q.room_id) AS \"rooms!: i64\",\n                  COALESCE(SUM(q.category = 'kitchen'), 0) AS \"kitchen!: i64\",\n                  COALESCE(SUM(q.category = 'cleaning'), 0) AS \"cleaning!: i64\",\n                  COALESCE(SUM(q.category = 'laundry'), 0) AS \"laundry!: i64\",\n                  COALESCE(SUM(q.category = 'garden'), 0) AS \"garden!: i64\"\n           FROM quest_completions c JOIN quests q ON q.id = c.quest_id\n           WHERE q.party_id = ? AND c.completed_at >= ? AND c.completed_at < ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "quests!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "hard!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "helped!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "rooms!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "kitchen!: i64",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "cleaning!: i64",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "laundry!: i64",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "garden!: i64",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "068296dc6d91155b0862043ce40d2e44e093f513a3d89b6aaa6e4793f4b7da62"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO wheel_spins (user_id, day, prize) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "c1e44264984c916e012f42f252792559b78000107efa8ec29d1e2818493ec2b8"
+}

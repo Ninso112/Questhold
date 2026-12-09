@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT activity_id, user_id, emoji, tip FROM reactions\n         WHERE activity_id >= ? AND activity_id <= ? ORDER BY created_at",
+  "describe": {
+    "columns": [
+      {
+        "name": "activity_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reactions",
+            "name": "activity_id"
+          }
+        }
+      },
+      {
+        "name": "user_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reactions",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "emoji",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reactions",
+            "name": "emoji"
+          }
+        }
+      },
+      {
+        "name": "tip",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "reactions",
+            "name": "tip"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7526a29574d5cfca5dd13ef724a0be3812802fc13b2fd8b5a6ff138bd58680cb"
+}

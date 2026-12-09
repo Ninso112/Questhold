@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO reactions (activity_id, user_id, emoji, tip, created_at) VALUES (?1, ?2, ?3, ?4, ?5)\n         ON CONFLICT (activity_id, user_id) DO UPDATE SET emoji = ?3, tip = ?4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "4673b422354590f647468405000aebef068bcb6535dc44348e169e46b42128c8"
+}

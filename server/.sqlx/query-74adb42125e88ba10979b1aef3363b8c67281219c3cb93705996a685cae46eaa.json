@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id FROM (SELECT id, 0 AS ord, created_at FROM duels WHERE party_id = ?1 AND status != 'ended'\n                         UNION ALL\n                         SELECT id, 1, created_at FROM\n                           (SELECT id, created_at FROM duels WHERE party_id = ?1 AND status = 'ended'\n                            ORDER BY ends_at DESC LIMIT 10))\n         ORDER BY ord, created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "74adb42125e88ba10979b1aef3363b8c67281219c3cb93705996a685cae46eaa"
+}

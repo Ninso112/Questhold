@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE consumables SET count = count - 1, active = 1 WHERE user_id = ? AND key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "a9ca196ce7cb51e1ef5f3ee18e08d586537cf2873a11ab0b9d0e07bc5dbcdede"
+}

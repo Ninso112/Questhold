@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT chapter, goal, progress FROM campaign_chapters\n         WHERE party_id = ? AND completed_at IS NULL ORDER BY chapter DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "chapter",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "chapter"
+          }
+        }
+      },
+      {
+        "name": "goal",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "goal"
+          }
+        }
+      },
+      {
+        "name": "progress",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "progress"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "4e3138ab0a14e7b433e517f54b1edc4fd65bc6a2e2b16733a46f90cadef88c61"
+}

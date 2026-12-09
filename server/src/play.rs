@@ -32,7 +32,7 @@ pub fn iso_week(date: Date) -> String {
     format!("{}-W{:02}", w.year(), w.week())
 }
 
-async fn party_tz(db: &mut SqliteConnection, party_id: &str) -> AppResult<TimeZone> {
+pub async fn party_tz(db: &mut SqliteConnection, party_id: &str) -> AppResult<TimeZone> {
     let name = sqlx::query_scalar!("SELECT time_zone FROM parties WHERE id = ?", party_id)
         .fetch_one(db)
         .await?;
@@ -62,7 +62,7 @@ fn template_texts(locales: &[String], seed: &str) -> Value {
     Value::Object(texts)
 }
 
-async fn party_locales(db: &mut SqliteConnection, party_id: &str) -> AppResult<Vec<String>> {
+pub async fn party_locales(db: &mut SqliteConnection, party_id: &str) -> AppResult<Vec<String>> {
     Ok(sqlx::query_scalar!(
         "SELECT DISTINCT locale FROM users WHERE party_id = ? ORDER BY locale",
         party_id
@@ -180,7 +180,7 @@ pub async fn damage(
     Ok(Some(activity))
 }
 
-fn texts_for(texts: &Value, locale: &str) -> Value {
+pub fn texts_for(texts: &Value, locale: &str) -> Value {
     texts
         .get(locale)
         .or_else(|| texts.get("en"))
@@ -369,7 +369,8 @@ pub async fn buy_shield(
     if held >= game::MAX_SHIELDS {
         return Err(AppError::conflict("too_many_shields"));
     }
-    spend(&mut tx, &user.id, game::SHIELD_PRICE).await?;
+    let cost = crate::perks::price(&mut tx, &user, game::SHIELD_PRICE).await?;
+    spend(&mut tx, &user.id, cost).await?;
     sqlx::query!(
         "UPDATE users SET shields = shields + 1 WHERE id = ?",
         user.id
@@ -450,7 +451,10 @@ pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let cursed = sqlx::query!(
         "UPDATE quests SET cursed_at = ?, story_status = 'pending', story_rev = story_rev + 1
-         WHERE status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL AND created_at <= ?
+         WHERE status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL
+           -- A watchtower holds the curse off a day per level (ADR 0017).
+           AND created_at <= strftime('%Y-%m-%dT%H:%M:%SZ', ?, '-' || (SELECT COALESCE(MAX(b.level), 0)
+               FROM buildings b WHERE b.party_id = quests.party_id AND b.key = 'watchtower') || ' days')
            -- Nobody curses the chores of someone resting (ADR 0016); the UTC date is close enough.
            AND NOT EXISTS (SELECT 1 FROM rests r WHERE r.user_id = quests.assignee_id
                            AND r.from_date <= substr(?, 1, 10) AND r.until_date >= substr(?, 1, 10))

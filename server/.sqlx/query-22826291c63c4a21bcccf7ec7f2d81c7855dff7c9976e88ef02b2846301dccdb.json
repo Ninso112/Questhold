@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO buildings (party_id, key, level, funds) VALUES (?1, ?2, ?3, ?4)\n         ON CONFLICT (party_id, key) DO UPDATE SET level = ?3, funds = ?4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "22826291c63c4a21bcccf7ec7f2d81c7855dff7c9976e88ef02b2846301dccdb"
+}

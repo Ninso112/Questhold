@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE campaign_chapters SET texts = ?, status = 'ready' WHERE party_id = ? AND chapter = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "46b654b2fe1b7eddf76b5bea14d31306b08105519ff0d7e16d74368d1b418965"
+}

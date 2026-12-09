@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT level FROM buildings WHERE party_id = ? AND key = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "level",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "buildings",
+            "name": "level"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "47f088dd910f7629cbff9c6566fb30a98bcfefe76164b80d574866451f8f90f0"
+}

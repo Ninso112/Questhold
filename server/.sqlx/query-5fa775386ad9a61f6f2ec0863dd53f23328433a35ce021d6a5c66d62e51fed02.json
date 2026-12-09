@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT gold FROM users WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "gold",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "gold"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5fa775386ad9a61f6f2ec0863dd53f23328433a35ce021d6a5c66d62e51fed02"
+}

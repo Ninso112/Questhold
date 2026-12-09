@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT day FROM wheel_spins WHERE user_id = ? AND day = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "day",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "wheel_spins",
+            "name": "day"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5b4287243c4bf2256fd4a1fa728d91b24280a861ef4ca64aae7169468bb25783"
+}

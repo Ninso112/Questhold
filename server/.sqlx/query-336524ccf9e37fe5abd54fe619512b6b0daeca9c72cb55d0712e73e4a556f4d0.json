@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT chapter, goal, progress, texts, status, completed_at FROM campaign_chapters\n         WHERE party_id = ? ORDER BY chapter",
+  "describe": {
+    "columns": [
+      {
+        "name": "chapter",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "chapter"
+          }
+        }
+      },
+      {
+        "name": "goal",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "goal"
+          }
+        }
+      },
+      {
+        "name": "progress",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "progress"
+          }
+        }
+      },
+      {
+        "name": "texts",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "texts"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "completed_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "campaign_chapters",
+            "name": "completed_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "336524ccf9e37fe5abd54fe619512b6b0daeca9c72cb55d0712e73e4a556f4d0"
+}

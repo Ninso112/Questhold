@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO consumables (user_id, key, count) VALUES (?, ?, 1)\n         ON CONFLICT (user_id, key) DO UPDATE SET count = count + 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "0b2febcfcd2a0d7d0caa7707c040df73346ad73518dca8fce51e4c705dbfc4e5"
+}

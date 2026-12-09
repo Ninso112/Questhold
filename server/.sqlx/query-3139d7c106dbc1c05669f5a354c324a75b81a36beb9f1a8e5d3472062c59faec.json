@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO campaign_chapters (party_id, chapter, goal, texts, status) VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "3139d7c106dbc1c05669f5a354c324a75b81a36beb9f1a8e5d3472062c59faec"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM talents WHERE user_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "0b2d2e1ce2851e7a1938d457429d20072b745b7b04a42da1cd5b3f3cf16e9dd7"
+}

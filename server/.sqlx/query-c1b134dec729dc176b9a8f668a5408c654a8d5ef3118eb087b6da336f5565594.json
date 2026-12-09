@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO talents (user_id, key, rank) VALUES (?, ?, 1)\n         ON CONFLICT (user_id, key) DO UPDATE SET rank = rank + 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c1b134dec729dc176b9a8f668a5408c654a8d5ef3118eb087b6da336f5565594"
+}

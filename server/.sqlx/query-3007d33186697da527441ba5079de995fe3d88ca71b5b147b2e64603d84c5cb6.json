@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT q.title FROM quest_completions c JOIN quests q ON q.id = c.quest_id\n         WHERE q.party_id = ? ORDER BY c.completed_at DESC LIMIT 8",
+  "describe": {
+    "columns": [
+      {
+        "name": "title",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3007d33186697da527441ba5079de995fe3d88ca71b5b147b2e64603d84c5cb6"
+}

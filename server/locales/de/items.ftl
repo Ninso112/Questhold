@@ -72,3 +72,11 @@ maintenance-mattress = Matratze wenden
 maintenance-mattress-desc = Umdrehen und drehen, das Bett gut lüften.
 maintenance-plants-repot = Pflanzen umtopfen
 maintenance-plants-repot-desc = Frische Erde und, wo die Wurzeln eng stehen, ein größerer Topf.
+
+# Verbrauchsgegenstände (ADR 0017).
+consumable-xp-potion = XP-Trank
+consumable-xp-potion-desc = Deine nächste abgeschlossene Quest bringt 50 % mehr XP.
+consumable-gold-charm = Goldamulett
+consumable-gold-charm-desc = Deine nächste abgeschlossene Quest bringt 50 % mehr Gold.
+consumable-lucky-clover = Glücksklee
+consumable-lucky-clover-desc = Deine nächste abgeschlossene Quest lässt viel eher einen Gegenstand fallen.

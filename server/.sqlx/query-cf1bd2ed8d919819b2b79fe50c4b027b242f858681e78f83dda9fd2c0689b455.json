@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COALESCE(MAX(chapter), 0) + 1 AS \"n!: i64\" FROM campaign_chapters WHERE party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "n!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cf1bd2ed8d919819b2b79fe50c4b027b242f858681e78f83dda9fd2c0689b455"
+}

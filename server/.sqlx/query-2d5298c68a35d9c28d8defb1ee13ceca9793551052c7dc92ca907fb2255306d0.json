@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT challenger_id, opponent_id, stake, days FROM duels WHERE id = ? AND party_id = ? AND status = 'open'",
+  "describe": {
+    "columns": [
+      {
+        "name": "challenger_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "challenger_id"
+          }
+        }
+      },
+      {
+        "name": "opponent_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "opponent_id"
+          }
+        }
+      },
+      {
+        "name": "stake",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "stake"
+          }
+        }
+      },
+      {
+        "name": "days",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "days"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2d5298c68a35d9c28d8defb1ee13ceca9793551052c7dc92ca907fb2255306d0"
+}

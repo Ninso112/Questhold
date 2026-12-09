@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id FROM parties p WHERE NOT EXISTS\n           (SELECT 1 FROM events e WHERE e.party_id = p.id AND e.ends_at > ?)",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8f9ea7147458e477f14d01936ad877ea5633e65941538157c4fa23d87df89e05"
+}

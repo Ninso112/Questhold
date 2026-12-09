@@ -72,3 +72,11 @@ maintenance-mattress = Turn the mattress
 maintenance-mattress-desc = Turn it over and round, and air the bed well.
 maintenance-plants-repot = Repot the plants
 maintenance-plants-repot-desc = Fresh soil and, where the roots are cramped, a larger pot.
+
+# Consumables (ADR 0017).
+consumable-xp-potion = XP potion
+consumable-xp-potion-desc = Your next completed quest brings 50 % more XP.
+consumable-gold-charm = Gold charm
+consumable-gold-charm-desc = Your next completed quest brings 50 % more gold.
+consumable-lucky-clover = Lucky clover
+consumable-lucky-clover-desc = Your next completed quest is far more likely to drop an item.

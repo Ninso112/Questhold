@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO duels (id, party_id, challenger_id, opponent_id, stake, days, status, created_at)\n         VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "95d93933de27c999ea83758870c3e280e3210114a8b0845a2e4d04648c578c51"
+}

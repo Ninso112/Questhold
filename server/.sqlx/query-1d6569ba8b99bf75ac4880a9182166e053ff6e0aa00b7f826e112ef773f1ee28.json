@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET shields = shields + 1 WHERE id = ? AND shields < ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "1d6569ba8b99bf75ac4880a9182166e053ff6e0aa00b7f826e112ef773f1ee28"
+}

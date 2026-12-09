@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE duels SET status = 'ended', winner_id = ? WHERE id = ? AND status = 'running'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "d72a3cc1217f580d10a206f96405a2fd787ef61d7cac6e32c29c2d8cfe685b3e"
+}

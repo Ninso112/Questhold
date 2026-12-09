@@ -390,6 +390,15 @@ erDiagram
 - `xp_awards.quest_id` is `null` only for `errand` awards (the shopping list). `users.xp` sums all
   of a user's awards; party XP, the boss, deeds and the chronicle join quests and so leave errands out.
 
+### Adventure
+
+- Talents, consumables, wheel spins, season tiers, campaign chapters, guild orders, buildings,
+  events, duels and reactions follow [ADR 0017](decisions/0017-adventure.md).
+- `season_tiers`, `guild_orders.done_at` and `campaign_chapters.completed_at` make sure each reward
+  is paid once; they are written in the completion transaction.
+- A running duel holds both stakes; the scheduler settles it once (`status = 'ended'`).
+- `reactions.tip` is the total a member gave the actor of that entry (at most 100).
+
 ### Backups
 
 - One `backup_settings` row. A daily copy (`VACUUM INTO`) goes to `auto-backups/` next to the

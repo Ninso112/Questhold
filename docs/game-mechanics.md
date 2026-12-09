@@ -65,6 +65,12 @@ Gold is spent; XP never is. Every XP award also pays its amount in gold; helpers
 | Streak shield (max. 3 held)  | 150                      |
 | Pet food (2 days, max. 7)    | 30                       |
 | Shop items                   | see `GET /items`         |
+| Consumables                  | 50 to 80, see `GET /items` |
+| Talent reset                 | 200                      |
+| Building level n             | 500 × n, given by anyone |
+
+Shop prices (not rewards, bounties or buildings) fall with the thrift talent, a fox and the
+wandering merchant, by at most 50 %.
 
 ## Unlocks
 
@@ -116,3 +122,29 @@ Gold is spent; XP never is. Every XP award also pays its amount in gold; helpers
 - **Pet stage** by the owner's level: 1–4 `baby`, 5–14 `young`, 15–29 `adult`, 30+ `legendary`.
   **Mood** by days since the party's last completed quest: 0–1 `happy`, 2–3 `content`, 4–6 `sad`,
   7+ `neglected`; fed, it is one step better.
+
+## Adventure
+
+The numbers of [ADR 0017](decisions/0017-adventure.md), kept in `server/src/perks.rs` and
+`server/src/adventure.rs`:
+
+- **Completion bonus** for the completer, at most +100 % XP and +100 % gold: combo +5 % XP per
+  completion in the last 2 hours (max. 5), talents (diligence +2 % XP, fortune +4 % gold per rank),
+  library +2 % XP and tavern +3 % gold per level, the pet (dog XP, cat gold +5 % per power),
+  consumables (XP potion +50 % XP, gold charm +50 % gold), events (blessing +50 % XP, golden hour
+  +100 % gold).
+- **Drop chance** plus: luck talent 3 points per rank, owl 3 per power, lucky clover 20, meteor
+  shower 15.
+- **Pet power**: young 1, adult 2, legendary 3, only while content or happy. Dragon +10 % boss
+  damage, turtle +1 hour combo window, fox −5 % prices per power.
+- **Talent points**: level − 1. Ranks: diligence 5, fortune 5, luck 3, thrift 3.
+- **Wheel**: 10 gold 30 %, 25 gold 25 %, 50 gold 10 %, 100 gold 3 %, shield 7 %, consumable 15 %,
+  item 10 %.
+- **Season tiers** per member: bronze 300 XP (50 gold each), silver 1000 (150), gold 2500 (400).
+- **Campaign chapter**: 400 XP per member, 100 gold each.
+- **Guild orders**: quests 5 per member, hard or epic 2 per member, otherwise 3; 60 gold each.
+- **Buildings**: library and tavern up to 5, watchtower up to 2 (a day later curse per level).
+- **Events**: on average every two days; blessing 2 h, golden hour 1 h, meteor shower and
+  wandering merchant a day.
+- **Duels**: stake 0–500, 1–7 days. **Tips**: 1–50 per tip, 100 per entry. **Thank-you cards**: 10
+  a day.

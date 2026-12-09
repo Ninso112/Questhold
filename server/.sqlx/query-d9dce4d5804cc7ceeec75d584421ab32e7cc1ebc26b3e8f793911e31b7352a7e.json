@@ -1,0 +1,122 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, challenger_id, opponent_id, stake, days, status, starts_at, ends_at, winner_id\n         FROM duels WHERE id = ? AND party_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "challenger_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "challenger_id"
+          }
+        }
+      },
+      {
+        "name": "opponent_id",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "opponent_id"
+          }
+        }
+      },
+      {
+        "name": "stake",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "stake"
+          }
+        }
+      },
+      {
+        "name": "days",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "days"
+          }
+        }
+      },
+      {
+        "name": "status",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "name": "starts_at",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "starts_at"
+          }
+        }
+      },
+      {
+        "name": "ends_at",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "ends_at"
+          }
+        }
+      },
+      {
+        "name": "winner_id",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "duels",
+            "name": "winner_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "d9dce4d5804cc7ceeec75d584421ab32e7cc1ebc26b3e8f793911e31b7352a7e"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO season_tiers (party_id, season, tier, reached_at) VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "3a3f94a9800e2de261f0596213a17afd88d859f1638eb1de0205cedc94b37b33"
+}

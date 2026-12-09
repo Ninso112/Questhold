@@ -3,6 +3,7 @@
 
 //! Questhold server: HTTP API for the household quest RPG.
 
+pub mod adventure;
 pub mod ai;
 pub mod auth;
 pub mod avatar;
@@ -17,6 +18,7 @@ pub mod i18n;
 pub mod items;
 pub mod me;
 pub mod party;
+pub mod perks;
 pub mod play;
 pub mod push;
 pub mod quests;
@@ -24,6 +26,7 @@ pub mod ratelimit;
 pub mod recurrence;
 pub mod rewards;
 pub mod series;
+pub mod social;
 pub mod story;
 pub mod style;
 pub mod time;
@@ -113,6 +116,12 @@ pub fn spawn_scheduler(state: AppState) {
             if let Err(e) = play::guard_streaks(&state, now).await {
                 tracing::error!(error = ?e, "streak shields failed");
             }
+            if let Err(e) = adventure::run_events(&state, now).await {
+                tracing::error!(error = ?e, "rare events failed");
+            }
+            if let Err(e) = adventure::settle_duels(&state, now).await {
+                tracing::error!(error = ?e, "settling duels failed");
+            }
             if let Err(e) = backup::run_due(&state, now).await {
                 tracing::error!(error = ?e, "daily backup failed");
             }
@@ -145,10 +154,21 @@ pub fn app(state: AppState) -> Router {
         .route("/maintenance", get(household::maintenance))
         .route("/users/{user_id}/avatar", get(avatar::get))
         .nest("/auth", auth::routes())
-        .nest("/me", me::routes().merge(household::me_routes()))
-        .nest("/party", party::routes().merge(household::party_routes()))
+        .nest(
+            "/me",
+            me::routes()
+                .merge(household::me_routes())
+                .merge(perks::routes()),
+        )
+        .nest(
+            "/party",
+            party::routes()
+                .merge(household::party_routes())
+                .merge(adventure::routes())
+                .merge(social::party_routes()),
+        )
         .nest("/quests", quests::routes().merge(household::quest_routes()))
-        .nest("/feed", quests::feed_routes())
+        .nest("/feed", quests::feed_routes().merge(social::feed_routes()))
         .nest("/devices", push::routes())
         .nest("/admin", backup::routes());
     Router::new()

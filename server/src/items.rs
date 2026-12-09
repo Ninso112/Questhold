@@ -212,18 +212,35 @@ fn rarity_for(roll: u32, difficulty: Difficulty) -> Rarity {
     }
 }
 
-/// Maybe gives the completer an item; an item they own already pays its value in gold.
+/// Maybe gives the completer an item; `luck` adds percentage points (ADR 0017).
 pub async fn roll_drop(
     tx: &mut SqliteConnection,
     party_id: &str,
     user_id: &str,
     difficulty: Difficulty,
     cursed: bool,
+    luck: u32,
 ) -> AppResult<()> {
-    if rand::random_range(0..100) >= drop_chance(difficulty, cursed) {
+    if rand::random_range(0..100) >= drop_chance(difficulty, cursed) + luck {
         return Ok(());
     }
-    let rarity = rarity_for(rand::random_range(0..100), difficulty);
+    grant(
+        tx,
+        party_id,
+        user_id,
+        rarity_for(rand::random_range(0..100), difficulty),
+    )
+    .await?;
+    Ok(())
+}
+
+/// Gives a random droppable item of a rarity; an item owned already pays its value in gold.
+pub async fn grant(
+    tx: &mut SqliteConnection,
+    party_id: &str,
+    user_id: &str,
+    rarity: Rarity,
+) -> AppResult<&'static str> {
     let pool: Vec<&Item> = CATALOG
         .iter()
         .filter(|i| i.rarity == rarity && i.price.is_none())
@@ -254,7 +271,7 @@ pub async fn roll_drop(
         )
         .await?;
     }
-    Ok(())
+    Ok(found.key)
 }
 
 /// `GET /items`: the catalogue, named in the language of `Accept-Language`.
@@ -277,7 +294,20 @@ pub async fn catalog(headers: HeaderMap) -> impl IntoResponse {
             })
         })
         .collect();
-    axum::Json(json!({ "items": items }))
+    let consumables: Vec<Value> = crate::perks::CONSUMABLES
+        .iter()
+        .map(|(key, emoji, price)| {
+            let id = format!("consumable-{}", key.replace('_', "-"));
+            json!({
+                "key": key,
+                "emoji": emoji,
+                "price": price,
+                "name": i18n::message(lang, &id),
+                "description": i18n::message(lang, &format!("{id}-desc")),
+            })
+        })
+        .collect();
+    axum::Json(json!({ "items": items, "consumables": consumables }))
 }
 
 /// `POST /me/items/{key}/buy`
@@ -305,7 +335,8 @@ pub async fn buy(
     if !new {
         return Err(AppError::conflict("already_owned"));
     }
-    spend(&mut tx, &user.id, price).await?;
+    let cost = crate::perks::price(&mut tx, &user, price).await?;
+    spend(&mut tx, &user.id, cost).await?;
     let me = me::load_me(&mut tx, &user.id).await?;
     tx.commit().await?;
     Ok(axum::Json(me))
@@ -406,7 +437,8 @@ pub async fn feed(State(state): State<AppState>, user: AuthUser) -> AppResult<im
     if until > now + jiff::SignedDuration::from_hours(24 * 7) {
         return Err(AppError::conflict("pet_full"));
     }
-    spend(&mut tx, &user.id, game::PET_FOOD_PRICE).await?;
+    let cost = crate::perks::price(&mut tx, &user, game::PET_FOOD_PRICE).await?;
+    spend(&mut tx, &user.id, cost).await?;
     let until = time::fmt(until);
     sqlx::query!(
         "UPDATE pets SET fed_until = ? WHERE user_id = ?",

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT level, funds FROM buildings WHERE party_id = ? AND key = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "level",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "buildings",
+            "name": "level"
+          }
+        }
+      },
+      {
+        "name": "funds",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "buildings",
+            "name": "funds"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8b4be22295b7c6abe926c9066b1110d340a6aa6ea12c1e71fa451be52a8292df"
+}

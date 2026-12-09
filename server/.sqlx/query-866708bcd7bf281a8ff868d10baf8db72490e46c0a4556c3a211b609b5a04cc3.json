@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT count, active AS \"active: bool\" FROM consumables WHERE user_id = ? AND key = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "count",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "consumables",
+            "name": "count"
+          }
+        }
+      },
+      {
+        "name": "active: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "consumables",
+            "name": "active"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "866708bcd7bf281a8ff868d10baf8db72490e46c0a4556c3a211b609b5a04cc3"
+}

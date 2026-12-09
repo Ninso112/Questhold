@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT p.species, p.fed_until, u.xp FROM pets p JOIN users u ON u.id = p.user_id WHERE p.user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "species",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pets",
+            "name": "species"
+          }
+        }
+      },
+      {
+        "name": "fed_until",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pets",
+            "name": "fed_until"
+          }
+        }
+      },
+      {
+        "name": "xp",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "xp"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "b2410f1421b02d2b07f74b50b142f5dacf92585d3b1cef7642f9c7b6266c4e5a"
+}

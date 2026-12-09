@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT tip FROM reactions WHERE activity_id = ? AND user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "tip",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "reactions",
+            "name": "tip"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "491a54bfa2d087de9ab7b5b113a7c9f125e24a84e000991673c88eb5a7506e55"
+}

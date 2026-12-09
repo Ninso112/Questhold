@@ -1021,6 +1021,281 @@ async fn household_steps_photos_rooms_shopping_and_rest() {
     assert_eq!(me["rest"], Value::Null);
 }
 
+#[tokio::test]
+async fn adventure_perks_duels_and_praise() {
+    let api = Api::new().await;
+    let ((alice, alice_id), (bob, bob_id)) = api.party_of_two().await;
+    sqlx::query("UPDATE users SET gold = 5000, xp = 2000")
+        .execute(&api.state.db)
+        .await
+        .unwrap();
+    let gold = |me: &Value| me["gold"].as_i64().unwrap();
+
+    // Talents and consumables.
+    let (_, me) = api.get("/api/v1/me", &alice).await;
+    let points = me["talent_points"].as_i64().unwrap();
+    assert!(points > 0, "{me}");
+    let (status, me) = api
+        .call(
+            Method::PUT,
+            "/api/v1/me/talents/diligence",
+            Some(&alice),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{me}");
+    assert_eq!(me["talent_points"].as_i64().unwrap(), points - 1);
+    let (status, me) = api
+        .post(
+            "/api/v1/me/consumables/xp_potion/buy",
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!((status, gold(&me)), (StatusCode::OK, 5000 - 80), "{me}");
+    let (status, _) = api
+        .post(
+            "/api/v1/me/consumables/xp_potion/use",
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, res) = api
+        .post(
+            "/api/v1/me/consumables/xp_potion/use",
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        (status, res["error"]["code"].clone()),
+        (StatusCode::CONFLICT, json!("already_active"))
+    );
+    let (_, catalog) = api.get("/api/v1/items", &alice).await;
+    assert_eq!(catalog["consumables"].as_array().unwrap().len(), 3);
+
+    // A completion with the potion and the talent.
+    let quest = |title: &str| {
+        api.post(
+            "/api/v1/quests",
+            Some(&alice),
+            json!({ "title": title, "difficulty": "hard" }),
+        )
+    };
+    let (_, q) = quest("Scrub the oven").await;
+    let id = q["id"].as_str().unwrap().to_owned();
+    let base = q["xp_award"].as_i64().unwrap();
+    let (status, done) = api
+        .post(
+            &format!("/api/v1/quests/{id}/complete"),
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{done}");
+    let sources: Vec<&str> = done["bonuses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["source"].as_str().unwrap())
+        .collect();
+    assert_eq!(sources, ["talent", "xp_potion"], "{done}");
+    assert_eq!(
+        done["awards"][0]["amount"].as_i64().unwrap(),
+        base + base * 52 / 100
+    );
+    let (_, me) = api.get("/api/v1/me", &alice).await;
+    assert_eq!(me["consumables"], json!([]), "the potion is used up");
+
+    // The wheel, once a day after a quest.
+    assert_eq!(me["wheel_ready"], true);
+    let (status, spun) = api.post("/api/v1/me/wheel", Some(&alice), json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{spun}");
+    assert!(spun["prize"]["kind"].is_string());
+    let (status, _) = api.post("/api/v1/me/wheel", Some(&alice), json!({})).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _) = api.post("/api/v1/me/wheel", Some(&bob), json!({})).await;
+    assert_eq!(status, StatusCode::CONFLICT, "bob has done nothing today");
+
+    // The party's adventure.
+    let (status, adv) = api.get("/api/v1/party/adventure", &bob).await;
+    assert_eq!(status, StatusCode::OK, "{adv}");
+    let total = done["awards"][0]["amount"].as_i64().unwrap();
+    assert_eq!(adv["campaign"][0]["progress"].as_i64().unwrap(), total);
+    assert_eq!(adv["campaign"][0]["goal"], 800);
+    assert!(adv["campaign"][0]["title"].as_str().unwrap().len() > 3);
+    assert_eq!(adv["orders"].as_array().unwrap().len(), 3);
+    assert_eq!(adv["season"]["xp"].as_i64().unwrap(), total);
+    assert_eq!(adv["event"], Value::Null);
+    let (_, before) = api.get("/api/v1/me", &bob).await;
+    let (status, adv) = api
+        .post(
+            "/api/v1/party/buildings/library/donate",
+            Some(&bob),
+            json!({ "amount": 600 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{adv}");
+    assert_eq!(
+        (
+            adv["buildings"][0]["level"].clone(),
+            adv["buildings"][0]["funds"].clone()
+        ),
+        (json!(1), json!(100))
+    );
+    let (_, after) = api.get("/api/v1/me", &bob).await;
+    assert_eq!(gold(&before) - gold(&after), 600);
+    let party_id = me["party_id"].as_str().unwrap().to_owned();
+    let mut conn = api.state.db.acquire().await.unwrap();
+    questhold_server::adventure::start_event(
+        &mut conn,
+        &party_id,
+        "golden_hour",
+        jiff::Timestamp::now(),
+    )
+    .await
+    .unwrap();
+    drop(conn);
+    let (_, adv) = api.get("/api/v1/party/adventure", &bob).await;
+    assert_eq!(adv["event"]["kind"], "golden_hour");
+
+    // A duel: alice wins it with another quest.
+    let (status, duel) = api
+        .post(
+            "/api/v1/party/duels",
+            Some(&alice),
+            json!({ "opponent_id": bob_id, "stake": 100, "days": 1 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{duel}");
+    let duel_id = duel["id"].as_str().unwrap().to_owned();
+    let (status, _) = api
+        .post(
+            "/api/v1/party/duels",
+            Some(&bob),
+            json!({ "opponent_id": alice_id, "stake": 0, "days": 1 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "duel_running");
+    let (status, duel) = api
+        .post(
+            &format!("/api/v1/party/duels/{duel_id}/accept"),
+            Some(&bob),
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        (status, duel["status"].clone()),
+        (StatusCode::OK, json!("running")),
+        "{duel}"
+    );
+    let (_, q2) = quest("Mop the hall").await;
+    let q2 = q2["id"].as_str().unwrap().to_owned();
+    let (_, done) = api
+        .post(
+            &format!("/api/v1/quests/{q2}/complete"),
+            Some(&alice),
+            json!({}),
+        )
+        .await;
+    let sources: Vec<&str> = done["bonuses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["source"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        sources,
+        ["talent", "building", "combo", "golden_hour"],
+        "{done}"
+    );
+    let (_, alice_before) = api.get("/api/v1/me", &alice).await;
+    let later = jiff::Timestamp::now() + jiff::SignedDuration::from_hours(25);
+    assert_eq!(
+        questhold_server::adventure::settle_duels(&api.state, later)
+            .await
+            .unwrap(),
+        1
+    );
+    let (_, alice_after) = api.get("/api/v1/me", &alice).await;
+    assert_eq!(gold(&alice_after) - gold(&alice_before), 200);
+    let (_, adv) = api.get("/api/v1/party/adventure", &alice).await;
+    assert_eq!(adv["duels"][0]["winner_id"], alice_id.as_str());
+
+    // Praise: a reaction with a tip, and a thank-you card.
+    let (_, feed) = api.get("/api/v1/feed", &bob).await;
+    let completed = feed["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["type"] == "quest_completed")
+        .unwrap()
+        .clone();
+    let activity = completed["id"].as_str().unwrap();
+    let uri = format!("/api/v1/feed/{activity}/reaction");
+    let (status, entry) = api
+        .call(
+            Method::PUT,
+            &uri,
+            Some(&bob),
+            Some(json!({ "emoji": "🔥", "tip": 10 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{entry}");
+    assert_eq!(
+        entry["reactions"],
+        json!([{ "user_id": bob_id, "emoji": "🔥", "tip": 10 }])
+    );
+    let (_, alice_tipped) = api.get("/api/v1/me", &alice).await;
+    assert_eq!(gold(&alice_tipped) - gold(&alice_after), 10);
+    let (status, _) = api
+        .call(
+            Method::PUT,
+            &uri,
+            Some(&alice),
+            Some(json!({ "emoji": "👏" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = api
+        .call(
+            Method::PUT,
+            &uri,
+            Some(&bob),
+            Some(json!({ "emoji": "🔥", "tip": 50 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, res) = api
+        .call(
+            Method::PUT,
+            &uri,
+            Some(&bob),
+            Some(json!({ "emoji": "🔥", "tip": 50 })),
+        )
+        .await;
+    assert_eq!(
+        (status, res["error"]["code"].clone()),
+        (StatusCode::CONFLICT, json!("tip_limit"))
+    );
+    let (status, card) = api
+        .post(
+            "/api/v1/party/thanks",
+            Some(&alice),
+            json!({ "to": bob_id, "emoji": "💐", "message": "Thanks for the dishes!" }),
+        )
+        .await;
+    assert_eq!(
+        (status, card["type"].clone()),
+        (StatusCode::CREATED, json!("thanks")),
+        "{card}"
+    );
+    let (_, feed) = api.get("/api/v1/feed", &bob).await;
+    assert_eq!(feed["items"][0]["type"], "thanks");
+    assert_eq!(feed["items"][0]["reactions"], json!([]));
+}
+
 /// A WebDAV folder in memory: PUT stores, PROPFIND lists, DELETE removes.
 async fn webdav() -> (String, Arc<Mutex<Vec<String>>>) {
     use axum::extract::{Path, State};
@@ -1895,7 +2170,8 @@ async fn heroes_gold_rewards_and_bounties() {
     let done = api.complete(&alice, &floor, json!({})).await;
     assert_eq!(done["bounty"], 10, "{done}");
     let (_, me) = api.get("/api/v1/me", &alice).await;
-    assert_eq!(me["gold"], json!(40 + 20 + 10));
+    // 20 XP and gold for the quest, 5 % more as alice's second completion in a row (combo).
+    assert_eq!(me["gold"], json!(40 + 21 + 10));
 
     // Rewards: admins create them, members redeem them with gold, admins can undo.
     let (status, _) = api
@@ -1981,7 +2257,7 @@ async fn heroes_gold_rewards_and_bounties() {
     assert_eq!(deeds["items"][0]["reason"], "helped");
     assert!(deeds["next_cursor"].is_null());
     let (_, stats) = api.get("/api/v1/party/stats?days=7", &alice).await;
-    assert_eq!(stats["members"][0]["xp"], 60);
+    assert_eq!(stats["members"][0]["xp"], 61, "40 + 21 with the combo");
 
     // Avatars: a photo stays a photo without an image model, and only the party sees it.
     let png = b"\x89PNG\r\n\x1a\nrest".to_vec();

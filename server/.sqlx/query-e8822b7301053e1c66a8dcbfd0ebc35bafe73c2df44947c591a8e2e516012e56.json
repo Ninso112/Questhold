@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE users SET gold = gold + ? WHERE party_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "e8822b7301053e1c66a8dcbfd0ebc35bafe73c2df44947c591a8e2e516012e56"
+}

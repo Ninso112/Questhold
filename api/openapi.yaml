@@ -469,6 +469,9 @@ paths:
                   items:
                     type: array
                     items: { $ref: "#/components/schemas/Item" }
+                  consumables:
+                    type: array
+                    items: { $ref: "#/components/schemas/Consumable" }
 
   /api/v1/users/{user_id}/avatar:
     parameters:
@@ -1887,6 +1890,315 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /api/v1/me/talents/{talent_key}:
+    parameters:
+      - name: talent_key
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [diligence, fortune, luck, thrift]
+    put:
+      tags: [items]
+      operationId: raiseTalent
+      summary: Spends a talent point on a talent (ADR 0017)
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`no_talent_points` or `talent_maxed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/me/talents:
+    delete:
+      tags: [items]
+      operationId: resetTalents
+      summary: Resets every talent for 200 gold
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`not_enough_gold`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/me/consumables/{consumable_key}/buy:
+    parameters:
+      - $ref: "#/components/parameters/ConsumableKey"
+    post:
+      tags: [items]
+      operationId: buyConsumable
+      summary: Buys one consumable
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`not_enough_gold`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/me/consumables/{consumable_key}/use:
+    parameters:
+      - $ref: "#/components/parameters/ConsumableKey"
+    post:
+      tags: [items]
+      operationId: useConsumable
+      summary: Activates a consumable for the next completion
+      responses:
+        "200":
+          description: The updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`none_left` or `already_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/me/wheel:
+    post:
+      tags: [items]
+      operationId: spinWheel
+      summary: Spins the wheel of fortune (once a day, after a quest that day)
+      responses:
+        "200":
+          description: The prize and the updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [prize, me]
+                properties:
+                  prize: { $ref: "#/components/schemas/Prize" }
+                  me: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+        "409":
+          description: "`wheel_not_ready`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/party/adventure:
+    get:
+      tags: [party]
+      operationId: getAdventure
+      summary: Season, campaign, guild orders, buildings, the current event and duels
+      responses:
+        "200":
+          description: The party's adventure
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Adventure" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoParty" }
+  /api/v1/party/buildings/{building_key}/donate:
+    parameters:
+      - name: building_key
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [library, tavern, watchtower]
+    post:
+      tags: [party]
+      operationId: donateToBuilding
+      summary: Gives gold towards a building's next level
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+      responses:
+        "200":
+          description: The party's adventure
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Adventure" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`not_enough_gold` or `building_maxed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/party/duels:
+    post:
+      tags: [party]
+      operationId: challengeDuel
+      summary: Challenges another member to a duel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [opponent_id, stake, days]
+              properties:
+                opponent_id: { $ref: "#/components/schemas/Id" }
+                stake:
+                  type: integer
+                  minimum: 0
+                  maximum: 500
+                days:
+                  type: integer
+                  minimum: 1
+                  maximum: 7
+      responses:
+        "201":
+          description: The challenge
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Duel" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: "`not_enough_gold` or `duel_running` (these two already duel)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/party/duels/{duel_id}:
+    parameters:
+      - $ref: "#/components/parameters/DuelId"
+    delete:
+      tags: [party]
+      operationId: withdrawDuel
+      summary: Withdraws an open challenge (challenger only)
+      responses:
+        "204": { description: Withdrawn }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/party/duels/{duel_id}/accept:
+    parameters:
+      - $ref: "#/components/parameters/DuelId"
+    post:
+      tags: [party]
+      operationId: acceptDuel
+      summary: Accepts a challenge (opponent only); both stakes are taken
+      responses:
+        "200":
+          description: The running duel
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Duel" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`not_enough_gold` (either side)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/party/duels/{duel_id}/decline:
+    parameters:
+      - $ref: "#/components/parameters/DuelId"
+    post:
+      tags: [party]
+      operationId: declineDuel
+      summary: Declines a challenge (opponent only)
+      responses:
+        "204": { description: Declined }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/party/thanks:
+    post:
+      tags: [feed]
+      operationId: sendThanks
+      summary: Sends a thank-you card to a member (at most 10 a day)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, emoji, message]
+              properties:
+                to: { $ref: "#/components/schemas/Id" }
+                emoji:
+                  type: string
+                  maxLength: 16
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                quest_id:
+                  oneOf:
+                    - $ref: "#/components/schemas/Id"
+                    - type: "null"
+      responses:
+        "201":
+          description: The card as a feed entry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Activity" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/feed/{activity_id}/reaction:
+    parameters:
+      - name: activity_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    put:
+      tags: [feed]
+      operationId: react
+      summary: Reacts to a feed entry, optionally with a gold tip for its actor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [emoji]
+              properties:
+                emoji:
+                  type: string
+                  enum: ["👏", "🔥", "💪", "❤️", "⭐"]
+                tip:
+                  type: integer
+                  minimum: 0
+                  maximum: 50
+                  default: 0
+      responses:
+        "200":
+          description: The feed entry with its reactions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Activity" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "`own_activity`: nobody reacts to their own entry"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`not_enough_gold` or `tip_limit` (100 per entry)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/devices:
     post:
       tags: [devices]
@@ -1971,6 +2283,18 @@ components:
       in: path
       required: true
       schema: { type: string, examples: [tea_mug] }
+    ConsumableKey:
+      name: consumable_key
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [xp_potion, gold_charm, lucky_clover]
+    DuelId:
+      name: duel_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
     SwapId:
       name: swap_id
       in: path
@@ -2348,8 +2672,36 @@ components:
       allOf:
         - $ref: "#/components/schemas/Character"
         - type: object
-          required: [username, email, locale, party_id, party_role, server_admin, rest, notifications, avatar_status, shields, created_at]
+          required: [username, email, locale, party_id, party_role, server_admin, rest, notifications, avatar_status, shields, talents, talent_points, consumables, wheel_ready, created_at]
           properties:
+            talents:
+              type: array
+              description: Every talent with its rank (ADR 0017)
+              items:
+                type: object
+                required: [key, rank, max]
+                properties:
+                  key:
+                    type: string
+                    enum: [diligence, fortune, luck, thrift]
+                  rank: { type: integer, minimum: 0 }
+                  max: { type: integer }
+            talent_points:
+              type: integer
+              description: Unspent talent points (one per level above 1)
+            consumables:
+              type: array
+              description: Owned consumables; `active` ones are used up by the next completion
+              items:
+                type: object
+                required: [key, count, active]
+                properties:
+                  key: { type: string }
+                  count: { type: integer, minimum: 0 }
+                  active: { type: boolean }
+            wheel_ready:
+              type: boolean
+              description: The wheel of fortune may be spun now
             username: { $ref: "#/components/schemas/Username" }
             server_admin:
               type: boolean
@@ -3140,6 +3492,19 @@ components:
         bounty:
           type: integer
           description: Gold from bounties paid to the completer
+        bonuses:
+          type: array
+          description: |
+            Bonus sources of the completer's share (ADR 0017); only in the answer that completed
+            the quest. `source` is `combo`, `talent`, `building`, `pet`, a consumable key or an
+            event kind.
+          items:
+            type: object
+            required: [source, xp_pct, gold_pct]
+            properties:
+              source: { type: string }
+              xp_pct: { type: integer }
+              gold_pct: { type: integer }
         quest_id: { $ref: "#/components/schemas/Id" }
         completed_by: { $ref: "#/components/schemas/NullableUserId" }
         completed_at:
@@ -3167,7 +3532,7 @@ components:
 
     Activity:
       type: object
-      required: [id, type, actor_id, quest_id, data, created_at]
+      required: [id, type, actor_id, quest_id, data, reactions, created_at]
       description: |
         Structured feed event; the client renders it in the reader's language.
         `data` by type:
@@ -3181,11 +3546,30 @@ components:
         - `quest_cursed`: `{ "title" }` (no actor)
         - `quest_swapped`: `{ "with_user_id", "gave", "got" }` (titles; the actor accepted)
         - `item_found`: `{ "item_key", "rarity", "duplicate" }` (rare and better only)
+        - `chapter_completed`: `{ "chapter", "reward" }` (no actor)
+        - `event_started`: `{ "kind", "ends_at" }` (no actor)
+        - `duel_started`: `{ "duel_id", "opponent_id", "stake", "ends_at" }` (the challenger is the actor)
+        - `duel_ended`: `{ "duel_id", "winner_id", "loser_id", "pot" }` (`winner_id` `null` on a tie; no actor)
+        - `thanks`: `{ "to", "emoji", "message" }`
+        - `order_fulfilled`: `{ "key", "reward" }` (no actor)
+        - `season_tier`: `{ "season", "tier", "reward" }` (no actor)
+        - `building_raised`: `{ "key", "level" }` (the member whose gold finished it)
       properties:
+        reactions:
+          type: array
+          items:
+            type: object
+            required: [user_id, emoji, tip]
+            properties:
+              user_id: { $ref: "#/components/schemas/Id" }
+              emoji: { type: string }
+              tip:
+                type: integer
+                description: Gold this member gave the actor
         id: { $ref: "#/components/schemas/Id" }
         type:
           type: string
-          enum: [member_joined, member_left, quest_created, quest_completed, level_up, party_level_up, reward_redeemed, boss_defeated, quest_cursed, quest_swapped, item_found]
+          enum: [member_joined, member_left, quest_created, quest_completed, level_up, party_level_up, reward_redeemed, boss_defeated, quest_cursed, quest_swapped, item_found, chapter_completed, event_started, duel_started, duel_ended, thanks, order_fulfilled, season_tier, building_raised]
         actor_id: { $ref: "#/components/schemas/NullableUserId" }
         quest_id:
           oneOf:
@@ -3459,6 +3843,144 @@ components:
           description: Gold in the shop; `null` for items that are only found
         name: { type: string }
         description: { type: string }
+    Consumable:
+      type: object
+      required: [key, emoji, price, name, description]
+      properties:
+        key: { type: string, examples: [xp_potion] }
+        emoji: { type: string }
+        price:
+          type: integer
+          description: Base price; talents, the pet and events may lower it
+        name: { type: string }
+        description: { type: string }
+    Prize:
+      type: object
+      required: [kind]
+      description: A wheel prize; `gold` carries `amount`, `consumable` and `item` carry `key`
+      properties:
+        kind:
+          type: string
+          enum: [gold, shield, consumable, item]
+        amount: { type: integer }
+        key: { type: string }
+    Adventure:
+      type: object
+      required: [season, campaign, orders, buildings, event, duels]
+      properties:
+        season:
+          type: object
+          required: [key, name, starts, ends, xp, tiers]
+          properties:
+            key: { type: string, examples: ["2026-winter"] }
+            name:
+              type: string
+              enum: [spring, summer, autumn, winter]
+            starts: { $ref: "#/components/schemas/LocalDate" }
+            ends: { $ref: "#/components/schemas/LocalDate" }
+            xp:
+              type: integer
+              description: The party's quest XP this season
+            tiers:
+              type: array
+              items:
+                type: object
+                required: [tier, xp, reward, reached]
+                properties:
+                  tier:
+                    type: string
+                    enum: [bronze, silver, gold]
+                  xp: { type: integer }
+                  reward:
+                    type: integer
+                    description: Gold for every member
+                  reached: { type: boolean }
+        campaign:
+          type: array
+          description: Every chapter so far, the current (unfinished) one last
+          items:
+            type: object
+            required: [chapter, title, text, goal, progress, completed_at, texts_pending]
+            properties:
+              chapter: { type: integer, minimum: 1 }
+              title: { type: string }
+              text: { type: string }
+              goal: { type: integer }
+              progress: { type: integer }
+              completed_at:
+                type: [string, "null"]
+                format: date-time
+              texts_pending: { type: boolean }
+        orders:
+          type: array
+          items:
+            type: object
+            required: [key, target, progress, reward, done_at]
+            properties:
+              key:
+                type: string
+                enum: [quests, hard, helped, rooms, kitchen, cleaning, laundry, garden]
+              target: { type: integer }
+              progress: { type: integer }
+              reward: { type: integer }
+              done_at:
+                type: [string, "null"]
+                format: date-time
+        buildings:
+          type: array
+          items:
+            type: object
+            required: [key, level, max_level, funds, next_cost]
+            properties:
+              key:
+                type: string
+                enum: [library, tavern, watchtower]
+              level: { type: integer }
+              max_level: { type: integer }
+              funds: { type: integer }
+              next_cost:
+                type: [integer, "null"]
+                description: Gold for the next level; `null` at the top
+        event:
+          oneOf:
+            - type: object
+              required: [kind, starts_at, ends_at]
+              properties:
+                kind:
+                  type: string
+                  enum: [blessing, golden_hour, meteor_shower, wandering_merchant]
+                starts_at:
+                  type: string
+                  format: date-time
+                ends_at:
+                  type: string
+                  format: date-time
+            - type: "null"
+        duels:
+          type: array
+          description: Open and running duels, then the last ten that ended
+          items: { $ref: "#/components/schemas/Duel" }
+    Duel:
+      type: object
+      required: [id, challenger_id, opponent_id, stake, days, status, starts_at, ends_at, challenger_xp, opponent_xp, winner_id]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        challenger_id: { $ref: "#/components/schemas/Id" }
+        opponent_id: { $ref: "#/components/schemas/Id" }
+        stake: { type: integer }
+        days: { type: integer }
+        status:
+          type: string
+          enum: [open, running, ended]
+        starts_at:
+          type: [string, "null"]
+          format: date-time
+        ends_at:
+          type: [string, "null"]
+          format: date-time
+        challenger_xp: { type: integer }
+        opponent_xp: { type: integer }
+        winner_id: { $ref: "#/components/schemas/NullableUserId" }
     OwnedItem:
       type: object
       required: [key, displayed, obtained_at]
@@ -3491,6 +4013,13 @@ components:
           type: string
           description: Grows with the owner's level
           enum: [baby, young, adult, legendary]
+        power:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: |
+            Strength of the species' ability (ADR 0017): 0 for a baby, then 1 to 3; it works
+            while the pet is content or happy
         mood:
           type: string
           description: Only in a hero profile; follows the party's activity and feeding

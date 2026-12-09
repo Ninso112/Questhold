@@ -54,7 +54,9 @@ pub fn character_json(c: &CharacterRow) -> Value {
     let level = game::level_for_xp(c.xp);
     let pet = match (&c.pet_species, &c.pet_name) {
         (Some(species), Some(name)) => {
-            json!({ "species": species, "name": name, "stage": game::pet_stage(level) })
+            let stage = game::pet_stage(level);
+            let power = crate::perks::pet_power(stage);
+            json!({ "species": species, "name": name, "stage": stage, "power": power })
         }
         _ => Value::Null,
     };
@@ -144,6 +146,7 @@ pub async fn load_me(db: &mut sqlx::SqliteConnection, user_id: &str) -> AppResul
         json!({ "held": u.shields, "free_available": free_shield }),
     );
     obj.insert("created_at".into(), json!(u.created_at));
+    crate::perks::me_fields(db, user_id, character.xp, u.time_zone.as_deref(), obj).await?;
     Ok(me)
 }
 

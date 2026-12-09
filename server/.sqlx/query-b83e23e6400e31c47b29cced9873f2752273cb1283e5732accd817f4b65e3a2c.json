@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COALESCE(SUM(a.amount), 0) AS \"xp!: i64\" FROM xp_awards a JOIN quests q ON q.id = a.quest_id\n           WHERE q.party_id = ? AND a.created_at >= ? AND a.created_at < ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "xp!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b83e23e6400e31c47b29cced9873f2752273cb1283e5732accd817f4b65e3a2c"
+}

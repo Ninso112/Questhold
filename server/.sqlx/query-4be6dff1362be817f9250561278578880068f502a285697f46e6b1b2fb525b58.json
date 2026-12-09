@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE guild_orders SET done_at = ? WHERE party_id = ? AND week = ? AND key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "4be6dff1362be817f9250561278578880068f502a285697f46e6b1b2fb525b58"
+}

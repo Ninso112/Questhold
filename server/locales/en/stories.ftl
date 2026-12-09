@@ -47,3 +47,15 @@ weekly-fallback = This week the party earned { $xp } XP with { $count ->
    *[other] { $count } quests
 }. Heroes of the week: { $heroes }.
 weekly-empty = A quiet week in the realm. Next week's quests are already lining up.
+
+# Campaign chapters when the AI is unavailable.
+chapter-1-title = The Lost Spoon
+chapter-1-text = Rumour has it that the realm's last clean spoon is hidden somewhere beyond the kitchen. The heroes set out together, armed with sponges and courage. At the edge of the counter, a mountain of dishes blocks the way.
+chapter-2-title = The Mountain of Dishes
+chapter-2-text = Plate by plate, the heroes conquer the mountain, and from its top they see the Laundry Marshes glittering in the distance. Something rustles in the heaps of socks down there.
+chapter-3-title = The Laundry Marshes
+chapter-3-text = The marshes are full of lonely socks searching for their partners. The heroes reunite them, one pair at a time, and a grateful sock points them towards the Dusty Library.
+chapter-4-title = The Dusty Library
+chapter-4-text = Ancient shelves hold books nobody has read in years, and dust that makes even dragons sneeze. Behind the last shelf, the heroes find a map to a garden nobody remembers.
+chapter-5-title = The Forgotten Garden
+chapter-5-text = Weeds have taken over, but the heroes know: no garden stays wild for long when a party works together. Among the flowers they find a new door, and behind it a new adventure waits.
