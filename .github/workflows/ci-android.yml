@@ -109,12 +109,15 @@ jobs:
             adb install -r app/build/outputs/apk/benchmarkRelease/app-benchmarkRelease.apk
             adb shell am start -W -n app.questhold/.MainActivity
             sleep 5 && adb shell pidof app.questhold
+            # The benchmark build is signed differently: the profile's build would not install over it.
+            adb uninstall app.questhold
             ./gradlew :app:generateBaselineProfile
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: baseline-profile
           path: android/app/src/release/generated/baselineProfiles/
-          if-no-files-found: ignore
+          # The generator reports success even when its app failed to install.
+          if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
