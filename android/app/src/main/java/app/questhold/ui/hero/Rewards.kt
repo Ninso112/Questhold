@@ -110,7 +110,9 @@ class RewardsViewModel
                 result
             }
 
-        fun create(
+        /** A new reward, or changes to [editing]; its description stays. False keeps the form's input. */
+        fun save(
+            editing: Reward?,
             title: String,
             cost: String,
             minLevel: String,
@@ -120,7 +122,13 @@ class RewardsViewModel
                 mutableState.update { it.copy(error = problem?.let(UiError::Res)) }
                 return false
             }
-            run { game.createReward(input) }
+            run {
+                if (editing == null) {
+                    game.createReward(input)
+                } else {
+                    game.updateReward(editing.id, input.copy(description = editing.description))
+                }
+            }
             return true
         }
 
@@ -148,6 +156,7 @@ fun RewardsScreen(
     val me by viewModel.me.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf<Reward?>(null) }
+    var editing by remember { mutableStateOf<Reward?>(null) }
     SubScreen(title = stringResource(R.string.rewards_title), onBack = onBack) {
         val current = me ?: return@SubScreen
         val admin = current.partyRole == "admin"
@@ -184,6 +193,9 @@ fun RewardsScreen(
                             !state.busy && current.gold >= reward.cost && current.level >= (reward.minLevel ?: 0),
                     ) { Text(stringResource(R.string.rewards_redeem)) }
                     if (admin) {
+                        TextButton(onClick = { editing = reward }, enabled = !state.busy) {
+                            Text(stringResource(R.string.action_edit))
+                        }
                         TextButton(onClick = { viewModel.archive(reward.id) }, enabled = !state.busy) {
                             Text(stringResource(R.string.rewards_archive))
                         }
@@ -191,7 +203,11 @@ fun RewardsScreen(
                 }
             }
         }
-        if (admin) NewReward(state.busy, viewModel::create)
+        if (admin) {
+            RewardForm(editing, state.busy, { editing = null }) { title, cost, level ->
+                viewModel.save(editing, title, cost, level).also { if (it) editing = null }
+            }
+        }
         if (state.redemptions.isNotEmpty()) {
             Text(stringResource(R.string.rewards_history), style = MaterialTheme.typography.titleMedium)
             state.redemptions.forEach { redemption ->
@@ -237,15 +253,21 @@ fun RewardsScreen(
     }
 }
 
+/** Creates a reward, or edits [editing] when one is chosen. */
 @Composable
-private fun NewReward(
+private fun RewardForm(
+    editing: Reward?,
     busy: Boolean,
-    onCreate: (String, String, String) -> Boolean,
+    onCancel: () -> Unit,
+    onSave: (String, String, String) -> Boolean,
 ) {
-    var title by remember { mutableStateOf("") }
-    var cost by remember { mutableStateOf("") }
-    var minLevel by remember { mutableStateOf("") }
-    Text(stringResource(R.string.rewards_new), style = MaterialTheme.typography.titleMedium)
+    var title by remember(editing) { mutableStateOf(editing?.title.orEmpty()) }
+    var cost by remember(editing) { mutableStateOf(editing?.cost?.toString().orEmpty()) }
+    var minLevel by remember(editing) { mutableStateOf(editing?.minLevel?.toString().orEmpty()) }
+    Text(
+        editing?.let { stringResource(R.string.rewards_edit, it.title) } ?: stringResource(R.string.rewards_new),
+        style = MaterialTheme.typography.titleMedium,
+    )
     OutlinedTextField(
         value = title,
         onValueChange = { title = it.take(MAX_REWARD_TITLE) },
@@ -271,11 +293,12 @@ private fun NewReward(
             modifier = Modifier.weight(1f),
         )
     }
-    BusyButton(stringResource(R.string.rewards_create), busy) {
-        if (onCreate(title, cost, minLevel)) {
+    BusyButton(stringResource(if (editing == null) R.string.rewards_create else R.string.action_save), busy) {
+        if (onSave(title, cost, minLevel)) {
             title = ""
             cost = ""
             minLevel = ""
         }
     }
+    if (editing != null) TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
 }

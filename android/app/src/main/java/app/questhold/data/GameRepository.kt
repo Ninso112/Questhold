@@ -37,6 +37,8 @@ class GameRepository
         suspend fun uploadAvatar(jpeg: ByteArray) =
             party.storeMe { api.uploadAvatar(jpeg.toRequestBody("image/jpeg".toMediaType())) }
 
+        suspend fun questPhoto(id: String) = outcome { api.questPhoto(id).use { it.bytes() } }
+
         suspend fun deleteAvatar() = party.storeMe { api.deleteAvatar() }
 
         suspend fun buyItem(key: String) = party.storeMe { api.buyItem(key) }
@@ -65,6 +67,11 @@ class GameRepository
         suspend fun rewards() = outcome { api.rewards().items }
 
         suspend fun createReward(input: RewardInput) = outcome { api.createReward(input) }
+
+        suspend fun updateReward(
+            id: String,
+            input: RewardInput,
+        ) = outcome { api.updateReward(id, input) }
 
         suspend fun archiveReward(id: String) = outcome { api.archiveReward(id) }
 

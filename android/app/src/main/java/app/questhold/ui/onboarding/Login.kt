@@ -3,14 +3,20 @@
 
 package app.questhold.ui.onboarding
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -68,6 +74,31 @@ class LoginViewModel
                 mutableState.update { it.copy(busy = false, error = result.error()) }
             }
         }
+
+        /** With the code a party admin issued; signs in with the new password. False keeps the dialog open. */
+        fun reset(
+            username: String,
+            code: String,
+            password: String,
+        ): Boolean {
+            if (state.value.busy) return false
+            val problem =
+                when {
+                    username.isBlank() || code.isBlank() -> R.string.reset_missing
+                    !validPassword(password) -> R.string.register_password_rule
+                    else -> null
+                }
+            if (problem != null) {
+                mutableState.update { it.copy(error = UiError.Res(problem)) }
+                return false
+            }
+            mutableState.update { it.copy(busy = true, error = null) }
+            viewModelScope.launch {
+                val result = repository.resetPassword(username, code, password)
+                mutableState.update { it.copy(busy = false, error = result.error()) }
+            }
+            return true
+        }
     }
 
 @Composable
@@ -77,6 +108,8 @@ fun LoginScreen(
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var resetting by remember { mutableStateOf(false) }
+    if (resetting) ResetDialog(state.login, state.error, { resetting = false }, viewModel::reset)
     FormScreen(
         title = stringResource(R.string.login_title),
         subtitle = stringResource(R.string.login_subtitle),
@@ -101,6 +134,9 @@ fun LoginScreen(
         )
         ErrorText(state.error)
         BusyButton(stringResource(R.string.login_action), state.busy, viewModel::signIn)
+        TextButton(onClick = { resetting = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.reset_action))
+        }
         TextButton(onClick = onRegister, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.login_to_register))
         }
@@ -108,4 +144,53 @@ fun LoginScreen(
             Text(stringResource(R.string.login_change_server))
         }
     }
+}
+
+@Composable
+private fun ResetDialog(
+    login: String,
+    error: UiError?,
+    onDismiss: () -> Unit,
+    onReset: (String, String, String) -> Boolean,
+) {
+    var username by remember { mutableStateOf(login) }
+    var code by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reset_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.reset_hint), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text(stringResource(R.string.register_username)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text(stringResource(R.string.reset_code)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.account_password_new)) },
+                    supportingText = { Text(stringResource(R.string.register_password_rule)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+                ErrorText(error)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (onReset(username, code, password)) onDismiss() }) {
+                Text(stringResource(R.string.reset_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

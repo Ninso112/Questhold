@@ -124,6 +124,37 @@ class AuthRepository
             cache.clear()
         }
 
+        /** The server answers with fresh tokens; every other session of the account ends. */
+        suspend fun changePassword(
+            current: String,
+            new: String,
+        ): Outcome<*> {
+            val result = outcome { api.changePassword(PasswordChange(current, new)) }
+            if (result is Outcome.Ok) tokens.save(result.value.toSession())
+            return result
+        }
+
+        /** Sets a new password with an admin's reset code, then signs in with it. */
+        suspend fun resetPassword(
+            username: String,
+            code: String,
+            password: String,
+        ): Outcome<Unit> =
+            when (val result = outcome { api.resetPassword(PasswordReset(username.trim(), code.trim(), password)) }) {
+                is Outcome.Ok -> login(username, password)
+                else -> result
+            }
+
+        /** Deletes the account on the server and forgets everything of it here. */
+        suspend fun deleteAccount(password: String): Outcome<Unit> {
+            val result = outcome { api.deleteMe(PasswordConfirmation(password)) }
+            if (result is Outcome.Ok) {
+                tokens.clear()
+                cache.clear()
+            }
+            return result
+        }
+
         private suspend fun currentServer(): String? = server.url.first()
 
         private suspend fun signIn(call: suspend () -> AuthResponse): Outcome<Unit> =

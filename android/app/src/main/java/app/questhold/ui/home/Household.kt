@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -138,6 +139,15 @@ class HouseholdViewModel
         ) = act {
             val room = api.createRoom(RoomInput(name.trim(), emoji.trim().ifEmpty { DEFAULT_ROOM_EMOJI }))
             mutableState.update { it.copy(rooms = it.rooms + room) }
+        }
+
+        fun renameRoom(
+            id: String,
+            name: String,
+            emoji: String,
+        ) = act {
+            val room = api.renameRoom(id, RoomInput(name.trim(), emoji.trim().ifEmpty { DEFAULT_ROOM_EMOJI }))
+            mutableState.update { state -> state.copy(rooms = state.rooms.map { if (it.id == id) room else it }) }
         }
 
         fun deleteRoom(id: String) =
@@ -289,6 +299,10 @@ private fun LazyListScope.rooms(
 ) {
     item { Text(stringResource(R.string.rooms_title), style = MaterialTheme.typography.titleMedium) }
     items(state.rooms, key = { "room-${it.id}" }) { room ->
+        var renaming by remember { mutableStateOf(false) }
+        if (renaming) {
+            RoomDialog(room, { renaming = false }) { name, emoji -> viewModel.renameRoom(room.id, name, emoji) }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(room.emoji, style = MaterialTheme.typography.headlineSmall)
             Column(
@@ -307,6 +321,9 @@ private fun LazyListScope.rooms(
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                 )
+            }
+            TextButton(onClick = { renaming = true }, enabled = !state.busy) {
+                Text(stringResource(R.string.room_rename))
             }
             TextButton(onClick = { viewModel.deleteRoom(room.id) }, enabled = !state.busy) {
                 Text(stringResource(R.string.action_delete))
@@ -341,6 +358,45 @@ private fun LazyListScope.rooms(
 }
 
 private const val EMOJI_LENGTH = 8
+
+@Composable
+private fun RoomDialog(
+    room: Room,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit,
+) {
+    var name by remember { mutableStateOf(room.name) }
+    var emoji by remember { mutableStateOf(room.emoji) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.room_rename)) },
+        text = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = emoji,
+                    onValueChange = { emoji = it.take(EMOJI_LENGTH) },
+                    label = { Text(stringResource(R.string.room_emoji)) },
+                    singleLine = true,
+                    modifier = Modifier.width(80.dp),
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(MAX_ROOM_NAME) },
+                    label = { Text(stringResource(R.string.room_name)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                onSave(name, emoji)
+            }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
 
 fun roomState(state: String) =
     when (state) {

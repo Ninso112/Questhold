@@ -82,6 +82,20 @@ data class JoinRequest(
 data class Invite(
     val code: String,
     @SerialName("expires_at") val expiresAt: String,
+    val id: String = "",
+    val uses: Int = 0,
+    @SerialName("max_uses") val maxUses: Int = 1,
+)
+
+@Serializable
+data class MemberUpdate(
+    @SerialName("party_role") val partyRole: String,
+)
+
+@Serializable
+data class ResetCode(
+    val code: String,
+    @SerialName("expires_at") val expiresAt: String,
 )
 
 @Serializable

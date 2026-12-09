@@ -9,6 +9,7 @@ import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -47,6 +48,48 @@ interface Api {
 
     @GET("api/v1/me")
     suspend fun me(): Me
+
+    @HTTP(method = "DELETE", path = "api/v1/me", hasBody = true)
+    suspend fun deleteMe(
+        @Body body: PasswordConfirmation,
+    )
+
+    @POST("api/v1/me/password")
+    suspend fun changePassword(
+        @Body body: PasswordChange,
+    ): AuthResponse
+
+    @POST("api/v1/auth/password-reset")
+    suspend fun resetPassword(
+        @Body body: PasswordReset,
+    )
+
+    @POST("api/v1/party/leave")
+    suspend fun leaveParty()
+
+    @GET("api/v1/party/invites")
+    suspend fun invites(): Items<Invite>
+
+    @DELETE("api/v1/party/invites/{id}")
+    suspend fun revokeInvite(
+        @Path("id") id: String,
+    )
+
+    @PATCH("api/v1/party/members/{id}")
+    suspend fun updateMember(
+        @Path("id") id: String,
+        @Body body: MemberUpdate,
+    ): Member
+
+    @DELETE("api/v1/party/members/{id}")
+    suspend fun removeMember(
+        @Path("id") id: String,
+    )
+
+    @POST("api/v1/party/members/{id}/password-reset")
+    suspend fun resetCode(
+        @Path("id") id: String,
+    ): ResetCode
 
     @PATCH("api/v1/me")
     suspend fun updateMe(
@@ -265,6 +308,12 @@ interface Api {
         @Body body: RewardInput,
     ): Reward
 
+    @PATCH("api/v1/party/rewards/{id}")
+    suspend fun updateReward(
+        @Path("id") id: String,
+        @Body body: RewardInput,
+    ): Reward
+
     @DELETE("api/v1/party/rewards/{id}")
     suspend fun archiveReward(
         @Path("id") id: String,
@@ -298,6 +347,11 @@ interface Api {
         @Body body: RequestBody,
     ): Quest
 
+    @GET("api/v1/quests/{id}/photo")
+    suspend fun questPhoto(
+        @Path("id") id: String,
+    ): ResponseBody
+
     @DELETE("api/v1/quests/{id}/photo")
     suspend fun deleteQuestPhoto(
         @Path("id") id: String,
@@ -324,6 +378,12 @@ interface Api {
 
     @POST("api/v1/party/rooms")
     suspend fun createRoom(
+        @Body body: RoomInput,
+    ): Room
+
+    @PUT("api/v1/party/rooms/{id}")
+    suspend fun renameRoom(
+        @Path("id") id: String,
         @Body body: RoomInput,
     ): Room
 
