@@ -1,5 +1,6 @@
 # Rust
 target/
+server/coverage/
 
 # Android / Gradle
 .gradle/

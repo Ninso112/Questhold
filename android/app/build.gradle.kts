@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -210,4 +211,26 @@ fun firebaseConfig(
         "PROJECT_ID" to project["project_id"] as String,
         "SENDER_ID" to project["project_number"] as String,
     )
+}
+
+// Coverage of the unit tests (no threshold; the numbers go into the audit). Generated code is left out.
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*Hilt_*",
+                    "*_HiltModules*",
+                    "*_Factory*",
+                    "*_MembersInjector",
+                    "*_Impl*",
+                    "*.BuildConfig",
+                    "*ComposableSingletons*",
+                    "dagger.hilt.*",
+                    "hilt_aggregated_deps.*",
+                )
+                annotatedBy("dagger.Module", "androidx.compose.ui.tooling.preview.Preview")
+            }
+        }
+    }
 }
