@@ -225,16 +225,30 @@ jobs:
       contents: write
       id-token: write # build provenance
       attestations: write
+    env:
+      SIGNED: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Only the named artifacts: whatever else a run uploads never reaches the release.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: server-*
           merge-multiple: true
           path: dist
+      # Unsigned builds (forks) upload no `apk`; their nightly has no APK, as before.
+      - if: env.SIGNED == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+          path: dist
+      - if: needs.version.outputs.release == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: notes
       - name: Collect files
         working-directory: dist
         run: |
-          rm -f -- *debug*.apk
           cp ../installer.sh .
           sha256sum questhold-* installer.sh > SHA256SUMS
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -263,9 +277,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ needs.version.outputs.name }}
         run: |
-          mv dist/notes.md notes.md
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Questhold $VERSION_NAME" --notes-file notes.md
+            --title "Questhold $VERSION_NAME" --notes-file notes/notes.md
 
   # The in-app updater against what was just published: the release parses, its files match SHA256SUMS.
   verify:
