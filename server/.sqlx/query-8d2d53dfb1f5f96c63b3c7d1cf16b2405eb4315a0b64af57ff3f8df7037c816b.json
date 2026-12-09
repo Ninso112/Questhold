@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id FROM refresh_tokens WHERE id = ? AND revoked_at IS NULL AND replaced_by IS NULL\n               AND created_at >= ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "refresh_tokens",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8d2d53dfb1f5f96c63b3c7d1cf16b2405eb4315a0b64af57ff3f8df7037c816b"
+}
