@@ -3,15 +3,25 @@
 
 package app.questhold.ui.main
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +45,7 @@ import javax.inject.Inject
 data class PartySetupState(
     val name: String = "",
     val code: String = "",
+    val profile: String = "standard",
     val busy: Boolean = false,
     val error: UiError? = null,
 )
@@ -52,7 +63,10 @@ class PartySetupViewModel
 
         fun onCode(code: String) = mutableState.update { it.copy(code = code, error = null) }
 
-        fun create() = run(state.value.name, R.string.party_name_missing) { repository.createParty(it) }
+        fun onProfile(profile: String) = mutableState.update { it.copy(profile = profile) }
+
+        fun create() =
+            run(state.value.name, R.string.party_name_missing) { repository.createParty(it, state.value.profile) }
 
         fun join() = run(state.value.code, R.string.register_code_missing) { repository.joinParty(it) }
 
@@ -100,7 +114,40 @@ fun PartySetupScreen(viewModel: PartySetupViewModel = hiltViewModel()) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        ProfileChoice(state.profile, viewModel::onProfile)
         BusyButton(stringResource(R.string.party_create), state.busy, viewModel::create)
         ErrorText(state.error)
     }
+}
+
+/** The game systems a new party starts with; the admins can change each one later. */
+@Composable
+private fun ProfileChoice(
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    Text(stringResource(R.string.party_profile), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.selectableGroup()) {
+        listOf(
+            Triple("simple", R.string.party_profile_simple, R.string.party_profile_simple_desc),
+            Triple("standard", R.string.party_profile_standard, R.string.party_profile_standard_desc),
+            Triple("all", R.string.party_profile_all, R.string.party_profile_all_desc),
+        ).forEach { (key, title, description) ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = selected == key, onClick = { onSelect(key) }, role = Role.RadioButton)
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                RadioButton(selected = selected == key, onClick = null)
+                Column {
+                    Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(description), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+    Text(stringResource(R.string.party_profile_hint), style = MaterialTheme.typography.bodySmall)
 }

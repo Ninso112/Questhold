@@ -43,12 +43,34 @@ data class Party(
     val xp: Int = 0,
     @SerialName("level_xp_start") val levelXpStart: Int = 0,
     @SerialName("level_xp_next") val levelXpNext: Int = 1,
+    val features: Features = Features(),
+)
+
+/** The optional game systems that are on in the party (ADR 0019); servers before it have them all. */
+@Serializable
+data class Features(
+    val gold: Boolean = true,
+    val boss: Boolean = true,
+    val curses: Boolean = true,
+    val swaps: Boolean = true,
+    val drops: Boolean = true,
+    val pets: Boolean = true,
+    val perks: Boolean = true,
+    val duels: Boolean = true,
+    val adventure: Boolean = true,
+    val rooms: Boolean = true,
+    val shopping: Boolean = true,
+    val achievements: Boolean = true,
+    val portraits: Boolean = true,
+    val chronicle: Boolean = true,
 )
 
 @Serializable
 data class PartyCreate(
     val name: String,
     @SerialName("time_zone") val timeZone: String,
+    /** `simple`, `standard` or `all`. */
+    val profile: String = "all",
 )
 
 @Serializable

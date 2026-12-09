@@ -43,12 +43,14 @@ import app.questhold.data.Chapter
 import app.questhold.data.Donation
 import app.questhold.data.Duel
 import app.questhold.data.DuelChallenge
+import app.questhold.data.Features
 import app.questhold.data.GuildOrder
 import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
 import app.questhold.data.outcome
 import app.questhold.ui.ErrorText
 import app.questhold.ui.ListCard
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
 import app.questhold.ui.error
@@ -57,6 +59,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -67,7 +70,9 @@ private const val STAKE_DIGITS = 3
 val DUEL_DAYS = listOf(1, 3, 7)
 
 data class AdventureState(
+    /** Without the adventure only the duels are shown. */
     val adventure: Adventure? = null,
+    val duels: List<Duel> = emptyList(),
     val busy: Boolean = false,
     val error: UiError? = null,
 )
@@ -86,9 +91,22 @@ class AdventureViewModel
 
         fun refresh() = run { load() }
 
-        private suspend fun load(): Outcome<Adventure> {
+        private suspend fun load(): Outcome<*> {
+            val features = party.party.first()?.features ?: Features()
+            if (!features.adventure) {
+                val result = outcome { if (features.duels) api.duels().items else emptyList() }
+                if (result is Outcome.Ok) mutableState.update { it.copy(adventure = null, duels = result.value) }
+                return result
+            }
             val result = outcome { api.adventure() }
-            if (result is Outcome.Ok) mutableState.update { it.copy(adventure = result.value) }
+            if (result is Outcome.Ok) {
+                mutableState.update {
+                    it.copy(
+                        adventure = result.value,
+                        duels = result.value.duels,
+                    )
+                }
+            }
             return result
         }
 
@@ -98,7 +116,7 @@ class AdventureViewModel
         ) = run {
             val result = outcome { api.donate(key, Donation(amount)) }
             if (result is Outcome.Ok) {
-                mutableState.update { it.copy(adventure = result.value) }
+                mutableState.update { it.copy(adventure = result.value, duels = result.value.duels) }
                 party.refreshMe()
             }
             result
@@ -146,10 +164,19 @@ fun AdventureScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me by viewModel.me.collectAsStateWithLifecycle()
     val party by viewModel.members.collectAsStateWithLifecycle()
-    SubScreen(title = stringResource(R.string.adventure_title), onBack = onBack) {
+    val features = LocalFeatures.current
+    val title = if (features.adventure) R.string.adventure_title else R.string.duels_title
+    SubScreen(title = stringResource(title), onBack = onBack) {
         ErrorText(state.error)
-        val adventure = state.adventure ?: return@SubScreen
         val names = party?.members.orEmpty().associate { it.userId to it.displayName }
+        val duels = @Composable {
+            if (features.duels) Duels(state.duels, me?.userId.orEmpty(), names, me?.gold ?: 0, state.busy, viewModel)
+        }
+        val adventure = state.adventure
+        if (adventure == null) {
+            duels()
+            return@SubScreen
+        }
         adventure.event?.let { event ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                 Column(Modifier.padding(16.dp).fillMaxWidth()) {
@@ -162,7 +189,7 @@ fun AdventureScreen(
         adventure.campaign.firstOrNull { it.completedAt == null }?.let { Campaign(it, adventure.campaign) }
         Orders(adventure.orders)
         Buildings(adventure.buildings, me?.gold ?: 0, state.busy, viewModel)
-        Duels(adventure.duels, me?.userId.orEmpty(), names, me?.gold ?: 0, state.busy, viewModel)
+        duels()
     }
 }
 

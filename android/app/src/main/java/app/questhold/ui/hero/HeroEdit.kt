@@ -42,6 +42,7 @@ import app.questhold.data.Meta
 import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
 import app.questhold.ui.ErrorText
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.UiError
 import app.questhold.ui.avatarEmoji
 import app.questhold.ui.error
@@ -187,7 +188,11 @@ private fun PictureRow(
     Text(stringResource(R.string.hero_picture), style = MaterialTheme.typography.titleSmall)
     Hint(
         stringResource(
-            if (meta?.avatarPortraits == true) R.string.hero_picture_portrait_hint else R.string.hero_picture_hint,
+            if (meta?.avatarPortraits == true && LocalFeatures.current.portraits) {
+                R.string.hero_picture_portrait_hint
+            } else {
+                R.string.hero_picture_hint
+            },
         ),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -324,12 +329,14 @@ private fun GoldRow(
     busy: Boolean,
     onBuyShield: () -> Unit,
 ) {
+    // Shields guard the streak, which is always on; only buying them needs gold.
+    val gold = LocalFeatures.current.gold
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.gold_amount, me.gold), style = MaterialTheme.typography.titleMedium)
+        if (gold) Text(stringResource(R.string.gold_amount, me.gold), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.shields_held, me.shields.held, meta.prices.maxShields))
         if (me.shields.freeAvailable) Hint(stringResource(R.string.shields_free))
         Hint(stringResource(R.string.shields_hint))
-        if (me.shields.held < meta.prices.maxShields) {
+        if (gold && me.shields.held < meta.prices.maxShields) {
             OutlinedButton(onClick = onBuyShield, enabled = !busy && me.gold >= meta.prices.shield) {
                 Text(stringResource(R.string.shields_buy, meta.prices.shield))
             }

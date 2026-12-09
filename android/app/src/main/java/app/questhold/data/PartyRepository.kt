@@ -55,8 +55,10 @@ class PartyRepository
         suspend fun refreshChronicles() =
             store("chronicles", ListSerializer(Chronicle.serializer())) { api.chronicles(CHRONICLE_LIMIT).items }
 
-        suspend fun createParty(name: String): Outcome<Party> =
-            joined { api.createParty(PartyCreate(name.trim(), ZoneId.systemDefault().id)) }
+        suspend fun createParty(
+            name: String,
+            profile: String,
+        ): Outcome<Party> = joined { api.createParty(PartyCreate(name.trim(), ZoneId.systemDefault().id, profile)) }
 
         suspend fun joinParty(code: String): Outcome<Party> = joined { api.joinParty(JoinRequest(code.trim())) }
 
@@ -72,6 +74,15 @@ class PartyRepository
                         }
                     },
                 )
+            }
+
+        /** Turns one game system on or off; the server switches its dependencies along. */
+        suspend fun setFeature(
+            key: String,
+            on: Boolean,
+        ): Outcome<Party> =
+            store("party", Party.serializer()) {
+                api.updateParty(buildJsonObject { putJsonObject("features") { put(key, on) } })
             }
 
         suspend fun updateMe(change: JsonObject): Outcome<Me> = store("me", Me.serializer()) { api.updateMe(change) }

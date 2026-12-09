@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.questhold.R
 import app.questhold.data.Activity
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.adventure.buildingName
 import app.questhold.ui.adventure.eventName
 import app.questhold.ui.adventure.tierName
@@ -56,7 +57,8 @@ fun Reactions(
                 label = { Text(if (count > 0) "$emoji $count" else emoji) },
             )
         }
-        if (activity.actorId != null && !own) {
+        val gold = gold.takeIf { LocalFeatures.current.gold }
+        if (activity.actorId != null && !own && gold != null) {
             FilterChip(
                 selected = false,
                 onClick = { react(mine?.emoji ?: REACTIONS[0], TIP) },
@@ -64,7 +66,7 @@ fun Reactions(
                 label = { Text(stringResource(R.string.reaction_tip, TIP)) },
             )
         }
-        if (tips > 0) Text(stringResource(R.string.reaction_tips, tips))
+        if (tips > 0 && gold != null) Text(stringResource(R.string.reaction_tips, tips))
     }
 }
 

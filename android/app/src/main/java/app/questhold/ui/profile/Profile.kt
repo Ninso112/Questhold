@@ -59,6 +59,7 @@ import app.questhold.ui.hero.HeroEditSection
 import app.questhold.ui.hero.PartyPlaySection
 import app.questhold.ui.main.AdventureKey
 import app.questhold.ui.main.BackupKey
+import app.questhold.ui.main.FeaturesKey
 import app.questhold.ui.main.HeroKey
 import app.questhold.ui.main.LinkKey
 import app.questhold.ui.main.PerksKey
@@ -228,7 +229,7 @@ fun ProfileTab(
                     Text(stringResource(R.string.party_invite_code, code), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (admin) {
+            if (admin && current.features.chronicle) {
                 HorizontalDivider()
                 ChronicleSettingsForm(current.chronicle, status.busy, viewModel::setChronicle)
                 OutlinedButton(onClick = { open(StyleKey) }) { Text(stringResource(R.string.style_title)) }
@@ -237,6 +238,7 @@ fun ProfileTab(
         if (character.partyId != null) {
             HorizontalDivider()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { open(FeaturesKey) }) { Text(stringResource(R.string.features_title)) }
                 OutlinedButton(onClick = { open(StatsKey) }) { Text(stringResource(R.string.stats_title)) }
                 OutlinedButton(onClick = { open(LinkKey) }) { Text(stringResource(R.string.link_title)) }
             }

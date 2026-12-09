@@ -41,6 +41,7 @@ import app.questhold.data.Pet
 import app.questhold.ui.Avatar
 import app.questhold.ui.ErrorText
 import app.questhold.ui.LevelProgress
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.PET_EMOJI
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
@@ -139,12 +140,16 @@ fun HeroProfileScreen(
             }
         }
         Stats(profile)
-        member.pet?.let { PetCard(it) }
+        val features = LocalFeatures.current
+        if (features.pets) member.pet?.let { PetCard(it) }
         if (profile.badges.isNotEmpty()) {
             Text(stringResource(R.string.hero_badges), style = MaterialTheme.typography.titleMedium)
             BadgeStories(profile.badges.map { it.key })
         }
-        val shown = profile.items.filter { it.displayed }.mapNotNull { state.items[it.key] }
+        val shown =
+            profile.items
+                .filter { it.displayed && features.gold }
+                .mapNotNull { state.items[it.key] }
         if (shown.isNotEmpty()) {
             Text(stringResource(R.string.hero_showcase), style = MaterialTheme.typography.titleMedium)
             shown.forEach { Text("${it.emoji} ${it.name}", style = MaterialTheme.typography.bodyLarge) }

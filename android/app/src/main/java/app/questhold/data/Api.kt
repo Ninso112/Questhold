@@ -386,6 +386,9 @@ interface Api {
     @GET("api/v1/party/adventure")
     suspend fun adventure(): Adventure
 
+    @GET("api/v1/party/duels")
+    suspend fun duels(): Items<Duel>
+
     @POST("api/v1/party/buildings/{key}/donate")
     suspend fun donate(
         @Path("key") key: String,

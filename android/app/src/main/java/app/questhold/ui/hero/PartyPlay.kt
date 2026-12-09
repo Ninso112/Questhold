@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
 import app.questhold.data.Boss
+import app.questhold.data.Features
 import app.questhold.data.GameRepository
 import app.questhold.data.Member
 import app.questhold.data.Outcome
@@ -70,11 +71,12 @@ class PartyPlayViewModel
                 }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
         val openSwaps = party.swaps.map { it.orEmpty().size }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
-        fun refresh() {
+        /** Loads what the party plays with: no boss or swaps where they are off. */
+        fun refresh(features: Features) {
             viewModelScope.launch {
-                (game.boss() as? Outcome.Ok)?.let { mutableBoss.value = it.value }
+                mutableBoss.value = if (features.boss) (game.boss() as? Outcome.Ok)?.value else null
                 (game.stats() as? Outcome.Ok)?.let { mutableStats.value = it.value }
-                party.refreshSwaps()
+                if (features.swaps) party.refreshSwaps()
             }
         }
     }
@@ -91,7 +93,8 @@ fun PartyPlaySection(
     openPerks: () -> Unit,
     viewModel: PartyPlayViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(party.id) { viewModel.refresh() }
+    val features = party.features
+    LaunchedEffect(party.id, features) { viewModel.refresh(features) }
     val boss by viewModel.boss.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val banners by viewModel.banners.collectAsStateWithLifecycle()
@@ -99,20 +102,28 @@ fun PartyPlaySection(
     val banner = bannerFor(party.level, banners)
     Text(listOfNotNull(banner, party.name).joinToString(" "), style = MaterialTheme.typography.titleLarge)
     PartyLevel(party)
-    boss?.let { BossCard(it) }
+    boss?.takeIf { features.boss }?.let { BossCard(it, features.gold) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = openAdventure) { Text(stringResource(R.string.adventure_title)) }
-        OutlinedButton(onClick = openPerks) { Text(stringResource(R.string.perks_title)) }
-        OutlinedButton(onClick = openShop) { Text(stringResource(R.string.shop_title)) }
-        OutlinedButton(onClick = openRewards) { Text(stringResource(R.string.rewards_title)) }
-        OutlinedButton(onClick = openSwaps) {
-            Text(
-                if (swapCount > 0) {
-                    stringResource(R.string.swaps_title_count, swapCount)
-                } else {
-                    stringResource(R.string.swaps_title)
-                },
-            )
+        if (features.adventure || features.duels) {
+            OutlinedButton(onClick = openAdventure) {
+                Text(stringResource(if (features.adventure) R.string.adventure_title else R.string.duels_title))
+            }
+        }
+        if (features.perks) OutlinedButton(onClick = openPerks) { Text(stringResource(R.string.perks_title)) }
+        if (features.gold) {
+            OutlinedButton(onClick = openShop) { Text(stringResource(R.string.shop_title)) }
+            OutlinedButton(onClick = openRewards) { Text(stringResource(R.string.rewards_title)) }
+        }
+        if (features.swaps) {
+            OutlinedButton(onClick = openSwaps) {
+                Text(
+                    if (swapCount > 0) {
+                        stringResource(R.string.swaps_title_count, swapCount)
+                    } else {
+                        stringResource(R.string.swaps_title)
+                    },
+                )
+            }
         }
     }
     stats?.let { Load(it, party.members) }
@@ -136,7 +147,10 @@ private fun PartyLevel(party: Party) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BossCard(boss: Boss) {
+private fun BossCard(
+    boss: Boss,
+    gold: Boolean,
+) {
     val defeated = boss.defeatedAt != null
     val colors = MaterialTheme.colorScheme
     Card(
@@ -155,7 +169,11 @@ private fun BossCard(boss: Boss) {
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = hp },
             )
             Text(
-                if (defeated) stringResource(R.string.boss_defeated, boss.reward ?: 0) else hp,
+                when {
+                    defeated && gold -> stringResource(R.string.boss_defeated, boss.reward ?: 0)
+                    defeated -> stringResource(R.string.boss_defeated_plain)
+                    else -> hp
+                },
                 style = MaterialTheme.typography.bodySmall,
             )
             boss.previous?.let {
