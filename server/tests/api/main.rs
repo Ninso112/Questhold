@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Questhold contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! API integration tests against a temporary SQLite database, one module per area.
+
+mod common;
+
+mod auth;
+mod clients;
+mod features;
+mod game;
+mod quests;
+mod stories;
