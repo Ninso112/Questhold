@@ -104,6 +104,7 @@ data class Me(
     @SerialName("level_xp_next") override val levelXpNext: Int = 1,
     @SerialName("party_id") val partyId: String? = null,
     @SerialName("party_role") val partyRole: String? = null,
+    @SerialName("server_admin") val serverAdmin: Boolean = false,
     val notifications: NotificationSettings = NotificationSettings(),
     @SerialName("avatar_rev") override val avatarRev: Int? = null,
     @SerialName("avatar_frame") override val avatarFrame: String? = null,
@@ -520,6 +521,49 @@ data class Reward(
     val description: String?,
     val cost: Int,
     @SerialName("min_level") val minLevel: Int?,
+)
+
+/** Server backups (ADR 0015), seen and changed by the server admin only. */
+@Serializable
+data class Backup(
+    val webdav: WebDav,
+    val keep: Int,
+    @SerialName("last_run") val lastRun: BackupRun? = null,
+    val local: List<BackupCopy> = emptyList(),
+)
+
+@Serializable
+data class WebDav(
+    val enabled: Boolean,
+    val url: String? = null,
+    val username: String? = null,
+    @SerialName("password_set") val passwordSet: Boolean = false,
+)
+
+@Serializable
+data class BackupRun(
+    val at: String,
+    val ok: Boolean,
+    val uploaded: Boolean,
+    val error: String? = null,
+    @SerialName("size_bytes") val sizeBytes: Long? = null,
+)
+
+@Serializable
+data class BackupCopy(
+    val name: String,
+    @SerialName("size_bytes") val sizeBytes: Long,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class BackupInput(
+    @SerialName("webdav_enabled") val webdavEnabled: Boolean,
+    val url: String?,
+    val username: String?,
+    /** `null` keeps the stored password, `""` removes it. */
+    val password: String?,
+    val keep: Int,
 )
 
 @Serializable

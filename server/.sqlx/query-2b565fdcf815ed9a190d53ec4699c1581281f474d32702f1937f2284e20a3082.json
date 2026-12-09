@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT last_run_at FROM backup_settings WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "last_run_at",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "last_run_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "2b565fdcf815ed9a190d53ec4699c1581281f474d32702f1937f2284e20a3082"
+}

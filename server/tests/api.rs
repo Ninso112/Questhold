@@ -53,7 +53,10 @@ impl Api {
 
     /// A server whose AI answers through `mock`.
     async fn with_ai(mock: Option<MockFn>, ai: AiConfig) -> Self {
-        let path = std::env::temp_dir().join(format!("questhold-test-{}.db", uuid::Uuid::now_v7()));
+        // A folder per test: backups land next to the database.
+        let dir = std::env::temp_dir().join(format!("questhold-test-{}", uuid::Uuid::now_v7()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("questhold.db");
         let db = connect(&format!("sqlite://{}", path.display()))
             .await
             .unwrap();
@@ -757,6 +760,125 @@ async fn failing_or_missing_ai_falls_back_to_templates() {
         .await;
     let quest = api.settled(&alice, quest["id"].as_str().unwrap()).await;
     assert_eq!(quest["story_status"], "fallback");
+}
+
+/// A WebDAV folder in memory: PUT stores, PROPFIND lists, DELETE removes.
+async fn webdav() -> (String, Arc<Mutex<Vec<String>>>) {
+    use axum::extract::{Path, State};
+    let files: Arc<Mutex<Vec<String>>> = Arc::default();
+    // Old copies from earlier days and a stranger's file that must survive the pruning.
+    files.lock().unwrap().extend([
+        "questhold-20200101-030000.db".to_owned(),
+        "questhold-20200102-030000.db".to_owned(),
+        "notes.txt".to_owned(),
+    ]);
+    let app = Router::new()
+        .route(
+            "/dav/",
+            axum::routing::any(|State(f): State<Arc<Mutex<Vec<String>>>>| async move {
+                let body: String = f
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .map(|n| format!("<d:href>/dav/{n}</d:href>"))
+                    .collect();
+                (StatusCode::MULTI_STATUS, body)
+            }),
+        )
+        .route(
+            "/dav/{name}",
+            axum::routing::put(
+                |State(f): State<Arc<Mutex<Vec<String>>>>, Path(n): Path<String>| async move {
+                    f.lock().unwrap().push(n);
+                    StatusCode::CREATED
+                },
+            )
+            .delete(
+                |State(f): State<Arc<Mutex<Vec<String>>>>, Path(n): Path<String>| async move {
+                    f.lock().unwrap().retain(|x| *x != n);
+                    StatusCode::NO_CONTENT
+                },
+            ),
+        )
+        .with_state(files.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (format!("http://{addr}/dav"), files)
+}
+
+#[tokio::test]
+async fn the_server_admin_backs_up_to_webdav() {
+    let api = Api::new().await;
+    let ((alice, _), (bob, _)) = api.party_of_two().await;
+    let (_, me) = api.get("/api/v1/me", &alice).await;
+    assert_eq!(me["server_admin"], true);
+    let (status, _) = api.get("/api/v1/admin/backup", &bob).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (_, backup) = api.get("/api/v1/admin/backup", &alice).await;
+    assert_eq!(
+        (backup["keep"].clone(), backup["last_run"].clone()),
+        (json!(7), Value::Null)
+    );
+    let (status, res) = api
+        .call(
+            Method::PUT,
+            "/api/v1/admin/backup",
+            Some(&alice),
+            Some(json!({ "webdav_enabled": true, "keep": 2 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{res}");
+
+    let (url, files) = webdav().await;
+    let (status, backup) = api
+        .call(
+            Method::PUT,
+            "/api/v1/admin/backup",
+            Some(&alice),
+            Some(json!({ "webdav_enabled": true, "url": url, "username": "me", "password": "pw", "keep": 2 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{backup}");
+    assert_eq!(backup["webdav"]["password_set"], true);
+    assert!(backup.to_string().find("\"pw\"").is_none(), "{backup}");
+
+    let (status, backup) = api
+        .post("/api/v1/admin/backup/run", Some(&alice), json!({}))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{backup}");
+    assert_eq!(backup["last_run"]["ok"], true, "{backup}");
+    assert_eq!(backup["last_run"]["uploaded"], true);
+    assert_eq!(backup["local"].as_array().unwrap().len(), 1);
+    let mut left = files.lock().unwrap().clone();
+    left.sort();
+    assert_eq!(left.len(), 3, "{left:?}");
+    assert_eq!(left[0], "notes.txt");
+    assert_eq!(left[1], "questhold-20200102-030000.db");
+    assert!(left[2] > left[1], "the new copy: {left:?}");
+
+    // An unreachable folder is reported, the local copy is still made.
+    let (_, _) = api
+        .call(
+            Method::PUT,
+            "/api/v1/admin/backup",
+            Some(&alice),
+            Some(json!({ "webdav_enabled": true, "url": "http://127.0.0.1:9/dav", "keep": 2 })),
+        )
+        .await;
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let (_, backup) = api
+        .post("/api/v1/admin/backup/run", Some(&alice), json!({}))
+        .await;
+    assert_eq!(backup["last_run"]["ok"], false, "{backup}");
+    assert!(
+        backup["last_run"]["error"]
+            .as_str()
+            .unwrap()
+            .contains("WebDAV")
+    );
+    assert_eq!(backup["local"].as_array().unwrap().len(), 2);
 }
 
 #[tokio::test]

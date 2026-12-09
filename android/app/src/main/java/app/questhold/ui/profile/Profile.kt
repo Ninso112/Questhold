@@ -51,6 +51,7 @@ import app.questhold.ui.error
 import app.questhold.ui.fullName
 import app.questhold.ui.hero.HeroEditSection
 import app.questhold.ui.hero.PartyPlaySection
+import app.questhold.ui.main.BackupKey
 import app.questhold.ui.main.HeroKey
 import app.questhold.ui.main.RewardsKey
 import app.questhold.ui.main.ShopKey
@@ -214,6 +215,10 @@ fun ProfileTab(
             busy = status.busy,
             onChange = viewModel::setNotification,
         )
+        if (character.serverAdmin) {
+            HorizontalDivider()
+            OutlinedButton(onClick = { open(BackupKey) }) { Text(stringResource(R.string.backup_title)) }
+        }
         HorizontalDivider()
         UpdateSection()
         HorizontalDivider()

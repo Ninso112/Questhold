@@ -463,6 +463,7 @@ async fn register(
     let password_hash = hash_password(req.password).await?;
 
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    let mut server_admin = false;
     let party_id = if let Some(code) = req.invite_code.as_deref().filter(|c| !c.is_empty()) {
         Some(redeem_invite(&mut tx, code).await?)
     } else if let Some(code) = req.setup_code.as_deref().filter(|c| !c.is_empty()) {
@@ -478,6 +479,7 @@ async fn register(
         if !valid {
             return Err(AppError::new(StatusCode::FORBIDDEN, "setup_code_invalid"));
         }
+        server_admin = true;
         None
     } else if state.config.open_registration {
         None
@@ -491,8 +493,8 @@ async fn register(
     let role = party_id.as_ref().map(|_| "member");
     let joined_at = party_id.as_ref().map(|_| now.clone());
     sqlx::query!(
-        "INSERT INTO users (id, username, email, display_name, password_hash, locale, party_id, party_role, joined_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO users (id, username, email, display_name, password_hash, locale, party_id, party_role, joined_at, created_at, server_admin)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         id,
         req.username,
         email,
@@ -502,7 +504,8 @@ async fn register(
         party_id,
         role,
         joined_at,
-        now
+        now,
+        server_admin
     )
     .execute(&mut *tx)
     .await?;

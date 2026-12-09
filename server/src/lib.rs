@@ -6,6 +6,7 @@
 pub mod ai;
 pub mod auth;
 pub mod avatar;
+pub mod backup;
 pub mod chronicle;
 pub mod config;
 pub mod error;
@@ -111,6 +112,9 @@ pub fn spawn_scheduler(state: AppState) {
             if let Err(e) = play::guard_streaks(&state, now).await {
                 tracing::error!(error = ?e, "streak shields failed");
             }
+            if let Err(e) = backup::run_due(&state, now).await {
+                tracing::error!(error = ?e, "daily backup failed");
+            }
         }
     });
 }
@@ -143,7 +147,8 @@ pub fn app(state: AppState) -> Router {
         .nest("/party", party::routes())
         .nest("/quests", quests::routes())
         .nest("/feed", quests::feed_routes())
-        .nest("/devices", push::routes());
+        .nest("/devices", push::routes())
+        .nest("/admin", backup::routes());
     Router::new()
         .route("/healthz", get(healthz))
         .nest("/api/v1", api)

@@ -98,6 +98,7 @@ pub async fn load_me(db: &mut sqlx::SqliteConnection, user_id: &str) -> AppResul
         .ok_or_else(AppError::unauthorized)?;
     let u = sqlx::query!(
         r#"SELECT u.username, u.email, u.locale, u.party_id, u.party_role, u.created_at, u.shields,
+                  u.server_admin AS "server_admin: bool",
                   notify_quest_assigned AS "quest_assigned: bool", notify_quest_completed AS "quest_completed: bool",
                   notify_level_up AS "level_up: bool", notify_chronicle AS "chronicle: bool",
                   notify_reminders AS "reminders: bool", notify_party AS "party: bool",
@@ -121,6 +122,7 @@ pub async fn load_me(db: &mut sqlx::SqliteConnection, user_id: &str) -> AppResul
     obj.insert("locale".into(), json!(u.locale));
     obj.insert("party_id".into(), json!(u.party_id));
     obj.insert("party_role".into(), json!(u.party_role));
+    obj.insert("server_admin".into(), json!(u.server_admin));
     obj.insert(
         "notifications".into(),
         json!({

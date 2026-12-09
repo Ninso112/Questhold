@@ -18,14 +18,18 @@ readonly ENV_FILE="$ETC/questhold.env"
 readonly UNIT=/etc/systemd/system/questhold.service
 readonly LOG=/var/log/questhold-install.log
 readonly NGINX_SITE=/etc/nginx/conf.d/questhold.conf
+readonly LIB=/usr/local/lib/questhold
+readonly UPDATE_UNIT=/etc/systemd/system/questhold-update.service
+readonly UPDATE_TIMER=/etc/systemd/system/questhold-update.timer
 
 # --- Texts: English, German when the locale is German. Add a language by adding an array. -----
 
 declare -A EN=(
-  [usage]="Usage: installer.sh [--update | --uninstall] [--unattended] [--help]
+  [usage]="Usage: installer.sh [--update | --auto-update | --uninstall] [--unattended] [--help]
 
   (no option)   install, or offer update/uninstall if Questhold is already installed
   --update      update an existing installation (backup, migrate, roll back on failure)
+  --auto-update update only if a new version is out (what the daily timer runs)
   --uninstall   remove Questhold (asks whether to keep the data)
   --unattended  ask nothing; take answers from QUESTHOLD_* environment variables
   --help        show this help
@@ -35,7 +39,7 @@ QUESTHOLD_PORT, QUESTHOLD_DOMAIN, QUESTHOLD_LISTEN (local|lan), QUESTHOLD_FIREWA
 QUESTHOLD_AI_PROVIDER (anthropic|openrouter|openai|none), QUESTHOLD_AI_API_KEY, QUESTHOLD_AI_BASE_URL,
 QUESTHOLD_AI_MODEL, QUESTHOLD_AI_IMAGE_MODEL, QUESTHOLD_FCM_CREDENTIALS (path), QUESTHOLD_STYLE_PRESET, QUESTHOLD_DEFAULT_LANG,
 QUESTHOLD_TIME_ZONE, QUESTHOLD_ADMIN_USERNAME, QUESTHOLD_ADMIN_PASSWORD, QUESTHOLD_PARTY_NAME,
-QUESTHOLD_KEEP_DATA (yes|no). See docs/installer.md."
+QUESTHOLD_AUTO_UPDATE (yes|no), QUESTHOLD_KEEP_DATA (yes|no). See docs/installer.md."
   [need_root]="Please run the installer as root, e.g. with sudo."
   [unsupported_os]="Unsupported system (%s). Questhold's installer supports Debian, Ubuntu, Fedora (and RHEL relatives) and Arch Linux. See docs/installer.md for a manual installation."
   [unsupported_arch]="Unsupported architecture %s: only x86_64 and aarch64 are available."
@@ -107,13 +111,18 @@ QUESTHOLD_KEEP_DATA (yes|no). See docs/installer.md."
   [removed]="Questhold was removed. Installed packages (Caddy, Docker, ...) and firewall rules stay."
   [kept]="Kept: %s and %s"
   [file_exists]="%s exists already. Overwrite it?"
+  [auto_update]="Update Questhold automatically every night (with backup and rollback)?"
+  [auto_update_on]="Automatic updates are on (daily around 04:00, log: %s)."
+  [auto_update_off]="Automatic updates are off."
+  [up_to_date]="Questhold %s is up to date."
 )
 
 declare -A DE=(
-  [usage]="Aufruf: installer.sh [--update | --uninstall] [--unattended] [--help]
+  [usage]="Aufruf: installer.sh [--update | --auto-update | --uninstall] [--unattended] [--help]
 
   (ohne Option) installieren, oder bei bestehender Installation Update/Deinstallation anbieten
   --update      bestehende Installation aktualisieren (Backup, Migration, Rollback bei Fehler)
+  --auto-update nur aktualisieren, wenn es eine neue Version gibt (läuft täglich per Timer)
   --uninstall   Questhold entfernen (fragt, ob die Daten bleiben sollen)
   --unattended  nichts fragen; Antworten aus QUESTHOLD_*-Umgebungsvariablen
   --help        diese Hilfe
@@ -190,6 +199,10 @@ Variablen siehe englische Hilfe (LANG=C) und docs/installer.md."
   [removed]="Questhold wurde entfernt. Installierte Pakete (Caddy, Docker, ...) und Firewall-Regeln bleiben."
   [kept]="Behalten: %s und %s"
   [file_exists]="%s existiert bereits. Überschreiben?"
+  [auto_update]="Questhold jede Nacht automatisch aktualisieren (mit Backup und Rollback)?"
+  [auto_update_on]="Automatische Updates sind an (täglich gegen 04:00, Log: %s)."
+  [auto_update_off]="Automatische Updates sind aus."
+  [up_to_date]="Questhold %s ist aktuell."
 )
 
 LANG_CODE=en
@@ -374,15 +387,21 @@ release_url() {
   fi
 }
 
-# download_binary target: fetches the server binary and checks it against SHA256SUMS.
-download_binary() {
-  local target=$1 asset="questhold-server-$ARCH-linux-musl" base tmp expected actual
+binary_asset() { echo "questhold-server-$ARCH-linux-musl"; }
+
+# expected_sum asset: the release's checksum of a file.
+expected_sum() {
+  curl -fsSL "$(release_url)/SHA256SUMS" | awk -v f="$1" '$2 == f || $2 == "*" f { print $1 }'
+}
+
+# download_asset asset target: fetches a release file and checks it against SHA256SUMS.
+download_asset() {
+  local asset=$1 target=$2 base tmp expected actual
   base=$(release_url)
   tmp=$(mktemp -d)
   info downloading "$base/$asset"
   curl -fsSL --proto '=https,http' -o "$tmp/$asset" "$base/$asset"
-  curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
-  expected=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$tmp/SHA256SUMS")
+  expected=$(expected_sum "$asset")
   [[ -n $expected ]] || die checksum_missing "$asset"
   actual=$(sha256sum "$tmp/$asset" | awk '{ print $1 }')
   [[ $expected == "$actual" ]] || {
@@ -390,9 +409,13 @@ download_binary() {
     die checksum_bad "$asset"
   }
   ok checksum_ok
-  install -m 755 "$tmp/$asset" "$target"
+  # A rename, not an overwrite: the timer's bash may be reading the installer copy right now.
+  install -m 755 "$tmp/$asset" "$target.tmp"
+  mv -f "$target.tmp" "$target"
   rm -rf "$tmp"
 }
+
+download_binary() { download_asset "$(binary_asset)" "$1"; }
 
 # Before the first release `latest` does not exist: take the nightly build instead of failing later.
 resolve_version() {
@@ -565,6 +588,7 @@ write_state() {
     echo "DOMAIN=$DOMAIN"
     echo "LISTEN=$LISTEN"
     echo "PROXY=$PROXY"
+    echo "AUTO_UPDATE=$AUTO_UPDATE"
   } >"$STATE"
   chmod 600 "$STATE"
 }
@@ -820,9 +844,97 @@ do_install() {
   wait_healthy || die unhealthy "$(logs_command)"
   setup_proxy
   setup_firewall
+  choose_auto_update
+  setup_auto_update
   write_state
   create_admin
   summary
+}
+
+# --- Automatic updates (ADR 0015) ------------------------------------------------------------
+
+choose_auto_update() {
+  if [[ -n ${QUESTHOLD_AUTO_UPDATE:-} ]]; then
+    AUTO_UPDATE=$QUESTHOLD_AUTO_UPDATE
+  elif confirm auto_update y; then
+    AUTO_UPDATE=yes
+  else
+    AUTO_UPDATE=no
+  fi
+}
+
+# A daily timer runs a copy of this installer (from the release being installed) with
+# --auto-update; it is removed when automatic updates are off.
+setup_auto_update() {
+  if [[ $AUTO_UPDATE != yes ]] || ! has_systemd; then
+    remove_auto_update
+    ok auto_update_off
+    return 0
+  fi
+  install -d -m 755 "$LIB"
+  download_asset installer.sh "$LIB/installer.sh"
+  cat >"$UPDATE_UNIT" <<EOF
+[Unit]
+Description=Questhold automatic update
+Documentation=https://github.com/$REPO
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash $LIB/installer.sh --auto-update
+EOF
+  cat >"$UPDATE_TIMER" <<'EOF'
+[Unit]
+Description=Daily Questhold update check
+
+[Timer]
+OnCalendar=*-*-* 04:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now questhold-update.timer >/dev/null
+  ok auto_update_on "$LOG"
+}
+
+remove_auto_update() {
+  has_systemd || return 0
+  [[ -f $UPDATE_TIMER ]] || return 0
+  systemctl disable --now questhold-update.timer >/dev/null 2>&1 || true
+  rm -f "$UPDATE_TIMER" "$UPDATE_UNIT"
+  rm -rf "$LIB"
+  systemctl daemon-reload
+}
+
+# True if the release has something other than what runs here.
+update_available() {
+  if [[ $MODE == docker ]]; then
+    local running
+    running=$(docker inspect --format '{{.Image}}' questhold 2>/dev/null || true)
+    docker pull --quiet "$(image_tag)" >/dev/null
+    [[ $running != "$(docker image inspect --format '{{.Id}}' "$(image_tag)")" ]]
+  else
+    local expected
+    expected=$(expected_sum "$(binary_asset)")
+    [[ -n $expected ]] || die checksum_missing "$(binary_asset)"
+    [[ $expected != "$(sha256sum "$OPT/questhold-server" | awk '{ print $1 }')" ]]
+  fi
+}
+
+do_auto_update() {
+  # shellcheck disable=SC1090 # written by this installer
+  . "$STATE"
+  [[ ${AUTO_UPDATE:-no} == yes ]] || exit 0
+  ensure_commands curl
+  if update_available; then
+    do_update
+  else
+    ok up_to_date "$VERSION"
+  fi
 }
 
 # --- Update and removal ----------------------------------------------------------------------
@@ -851,6 +963,9 @@ do_update() {
   # shellcheck disable=SC1090 # written by this installer
   . "$STATE"
   VERSION=${QUESTHOLD_VERSION:-$VERSION}
+  # Installations from before automatic updates are asked once.
+  [[ -n ${AUTO_UPDATE:-} ]] || choose_auto_update
+  [[ -z ${QUESTHOLD_AUTO_UPDATE:-} ]] || AUTO_UPDATE=$QUESTHOLD_AUTO_UPDATE
   ensure_commands curl sqlite3
   if [[ $MODE == docker ]]; then
     local previous
@@ -887,6 +1002,7 @@ do_update() {
       die rollback
     fi
   fi
+  setup_auto_update
   write_state
   ok updated "$VERSION"
 }
@@ -896,6 +1012,7 @@ do_uninstall() {
   . "$STATE"
   # --unattended --uninstall is explicit enough; interactively, ask once more.
   $UNATTENDED || confirm uninstall_confirm n || die aborted
+  remove_auto_update
   local keep=${QUESTHOLD_KEEP_DATA:-yes} default=y
   [[ $keep == no ]] && default=n
   if [[ $MODE == docker ]]; then
@@ -935,6 +1052,10 @@ main() {
   for arg in "$@"; do
     case $arg in
       --update) action=update ;;
+      --auto-update)
+        action=auto-update
+        UNATTENDED=true
+        ;;
       --uninstall) action=uninstall ;;
       --unattended) UNATTENDED=true ;;
       --help | -h)
@@ -973,6 +1094,7 @@ main() {
   case $action in
     install) do_install ;;
     update) do_update ;;
+    auto-update) do_auto_update ;;
     uninstall) do_uninstall ;;
   esac
 }

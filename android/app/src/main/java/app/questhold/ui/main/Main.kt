@@ -48,6 +48,7 @@ import app.questhold.ui.hero.HeroProfileScreen
 import app.questhold.ui.hero.RewardsScreen
 import app.questhold.ui.hero.ShopScreen
 import app.questhold.ui.hero.SwapsScreen
+import app.questhold.ui.profile.BackupScreen
 import app.questhold.ui.profile.ProfileTab
 import app.questhold.ui.profile.StyleScreen
 import app.questhold.ui.quests.EditQuestScreen
@@ -121,6 +122,9 @@ data object RewardsKey : NavKey
 @Serializable
 data object SwapsKey : NavKey
 
+@Serializable
+data object BackupKey : NavKey
+
 /** Signed in: party setup until the user has a party, then the tabs and their detail screens. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -172,6 +176,7 @@ private fun PartyNavigation(me: Me) {
                 entry<ShopKey> { ShopScreen(onBack = back) }
                 entry<RewardsKey> { RewardsScreen(onBack = back) }
                 entry<SwapsKey> { SwapsScreen(onBack = back) }
+                entry<BackupKey> { BackupScreen(onBack = back) }
             },
     )
 }

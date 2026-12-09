@@ -284,6 +284,17 @@ interface Api {
     suspend fun undoRedemption(
         @Path("id") id: String,
     )
+
+    @GET("api/v1/admin/backup")
+    suspend fun backup(): Backup
+
+    @PUT("api/v1/admin/backup")
+    suspend fun updateBackup(
+        @Body body: BackupInput,
+    ): Backup
+
+    @POST("api/v1/admin/backup/run")
+    suspend fun runBackup(): Backup
 }
 
 const val API_VERSION = 1

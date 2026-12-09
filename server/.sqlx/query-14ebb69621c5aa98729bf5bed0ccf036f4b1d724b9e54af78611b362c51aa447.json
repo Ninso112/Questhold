@@ -1,0 +1,129 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT webdav_enabled AS \"enabled: bool\", webdav_url, webdav_username,\n                  webdav_password IS NOT NULL AS \"password_set!: bool\", keep,\n                  last_run_at, last_ok AS \"last_ok: bool\", last_uploaded AS \"last_uploaded: bool\",\n                  last_error, last_size\n           FROM backup_settings WHERE id = 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "enabled: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "webdav_enabled"
+          }
+        }
+      },
+      {
+        "name": "webdav_url",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "webdav_url"
+          }
+        }
+      },
+      {
+        "name": "webdav_username",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "webdav_username"
+          }
+        }
+      },
+      {
+        "name": "password_set!: bool",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "keep",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "keep"
+          }
+        }
+      },
+      {
+        "name": "last_run_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "last_run_at"
+          }
+        }
+      },
+      {
+        "name": "last_ok: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "last_ok"
+          }
+        }
+      },
+      {
+        "name": "last_uploaded: bool",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "last_uploaded"
+          }
+        }
+      },
+      {
+        "name": "last_error",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "last_error"
+          }
+        }
+      },
+      {
+        "name": "last_size",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "backup_settings",
+            "name": "last_size"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "14ebb69621c5aa98729bf5bed0ccf036f4b1d724b9e54af78611b362c51aa447"
+}

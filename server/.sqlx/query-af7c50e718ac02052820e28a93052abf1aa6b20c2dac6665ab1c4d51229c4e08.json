@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE backup_settings SET webdav_enabled = ?, webdav_url = ?, webdav_username = ?,\n                webdav_password = CASE WHEN ? THEN webdav_password ELSE ? END, keep = ?\n         WHERE id = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "af7c50e718ac02052820e28a93052abf1aa6b20c2dac6665ab1c4d51229c4e08"
+}

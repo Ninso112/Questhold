@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT u.username, u.email, u.locale, u.party_id, u.party_role, u.created_at, u.shields,\n                  notify_quest_assigned AS \"quest_assigned: bool\", notify_quest_completed AS \"quest_completed: bool\",\n                  notify_level_up AS \"level_up: bool\", notify_chronicle AS \"chronicle: bool\",\n                  notify_reminders AS \"reminders: bool\", notify_party AS \"party: bool\",\n                  a.status AS \"avatar_status?\", p.time_zone AS \"time_zone?\"\n           FROM users u LEFT JOIN avatars a ON a.user_id = u.id LEFT JOIN parties p ON p.id = u.party_id\n           WHERE u.id = ?",
+  "query": "SELECT u.username, u.email, u.locale, u.party_id, u.party_role, u.created_at, u.shields,\n                  u.server_admin AS \"server_admin: bool\",\n                  notify_quest_assigned AS \"quest_assigned: bool\", notify_quest_completed AS \"quest_completed: bool\",\n                  notify_level_up AS \"level_up: bool\", notify_chronicle AS \"chronicle: bool\",\n                  notify_reminders AS \"reminders: bool\", notify_party AS \"party: bool\",\n                  a.status AS \"avatar_status?\", p.time_zone AS \"time_zone?\"\n           FROM users u LEFT JOIN avatars a ON a.user_id = u.id LEFT JOIN parties p ON p.id = u.party_id\n           WHERE u.id = ?",
   "describe": {
     "columns": [
       {
@@ -81,8 +81,19 @@
         }
       },
       {
-        "name": "quest_assigned: bool",
+        "name": "server_admin: bool",
         "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "server_admin"
+          }
+        }
+      },
+      {
+        "name": "quest_assigned: bool",
+        "ordinal": 8,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -93,7 +104,7 @@
       },
       {
         "name": "quest_completed: bool",
-        "ordinal": 8,
+        "ordinal": 9,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -104,7 +115,7 @@
       },
       {
         "name": "level_up: bool",
-        "ordinal": 9,
+        "ordinal": 10,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -115,7 +126,7 @@
       },
       {
         "name": "chronicle: bool",
-        "ordinal": 10,
+        "ordinal": 11,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -126,7 +137,7 @@
       },
       {
         "name": "reminders: bool",
-        "ordinal": 11,
+        "ordinal": 12,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -137,7 +148,7 @@
       },
       {
         "name": "party: bool",
-        "ordinal": 12,
+        "ordinal": 13,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -148,7 +159,7 @@
       },
       {
         "name": "avatar_status?",
-        "ordinal": 13,
+        "ordinal": 14,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -159,7 +170,7 @@
       },
       {
         "name": "time_zone?",
-        "ordinal": 14,
+        "ordinal": 15,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -186,9 +197,10 @@
       false,
       false,
       false,
+      false,
       true,
       true
     ]
   },
-  "hash": "e7d0e817758540385db4b584cda5649da26626a905b92a7504888b1e26b2b1fb"
+  "hash": "35ce12c5fef60b9892e8648e79abfaee8d486cb7fb7ae2cb8afe25e8df2a5291"
 }

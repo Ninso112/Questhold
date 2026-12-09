@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT server_admin AS \"a: bool\" FROM users WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "a: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "server_admin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "18ac573ceb01946543ef1b98b5789535b0a99bdd08c92d00afe2e94cfb499ba6"
+}

@@ -34,3 +34,4 @@ pet_full = Dein Haustier ist für die ganze Woche satt.
 too_many_shields = Du hast schon so viele Schilde, wie du halten kannst.
 swap_closed = Dieses Tauschangebot ist nicht mehr offen.
 swap_outdated = Eine der Quests hat sich geändert, deshalb wurde der Tausch zurückgezogen.
+backup_running = Es läuft schon ein Backup.

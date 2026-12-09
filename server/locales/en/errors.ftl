@@ -35,3 +35,4 @@ pet_full = Your pet is full for the whole week.
 too_many_shields = You already hold the most shields you can.
 swap_closed = This swap offer is no longer open.
 swap_outdated = One of the quests has changed, so the swap was withdrawn.
+backup_running = A backup is already running.

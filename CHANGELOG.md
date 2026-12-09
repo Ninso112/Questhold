@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Automatic updates: the installer sets up a daily timer that updates the server when a new
+  version of its channel is out, with backup and rollback (`QUESTHOLD_AUTO_UPDATE`).
+- Daily database backups on the server, optionally uploaded to a WebDAV folder; the server admin
+  sets them up in the app and can back up at once.
+
 ### Fixed
 
 - Uploading a profile picture with an image model configured hung until the database gave up,

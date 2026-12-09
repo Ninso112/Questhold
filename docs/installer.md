@@ -39,6 +39,7 @@ with `QUESTHOLD_VERSION=nightly`.
    language and time zone, and writes `/etc/questhold/questhold.env` (mode 600).
 8. Starts the server, waits for `/healthz`, and creates the first admin with a party, or prints
    the setup code to register in the app.
+9. Asks whether to update automatically (default: yes), see [below](#automatic-updates).
 
 | Path | Content |
 |------|---------|
@@ -46,7 +47,8 @@ with `QUESTHOLD_VERSION=nightly`.
 | `/etc/questhold/install.conf` | the installer's answers, used by update and uninstall |
 | `/opt/questhold/questhold-server` | the binary (native) |
 | `/etc/questhold/compose.yaml` | the Compose file (Docker) |
-| `/var/lib/questhold/` | the database, `backups/` with the last five update backups |
+| `/var/lib/questhold/` | the database, `backups/` with the last five update backups, `auto-backups/` with the daily ones |
+| `/usr/local/lib/questhold/installer.sh` | the installer copy the update timer runs |
 
 Logs: `journalctl -u questhold` (native) or `docker logs questhold` (Docker).
 
@@ -58,10 +60,29 @@ waits for the health check. If it fails, the previous binary or image and the da
 are restored. Choose the version with `QUESTHOLD_VERSION` (`latest`, `nightly` or a tag such as
 `v0.1.0`); the version installed last is kept otherwise.
 
+### Automatic updates
+
+With automatic updates on, the systemd timer `questhold-update.timer` runs
+`installer.sh --auto-update` every day around 04:00 (random delay up to an hour). It compares
+the installed binary (or image) with the release of the installation's channel and does nothing
+when they match; otherwise it is the update above, with backup and rollback. A fixed tag never
+changes, so pin one to stay on it. The run is logged to `/var/log/questhold-install.log` and
+`journalctl -u questhold-update`. Installations from before this feature are asked on their next
+`--update`; to switch later, run `sudo QUESTHOLD_AUTO_UPDATE=no bash installer.sh --update`
+(or `yes`). See [ADR 0015](decisions/0015-self-updates-and-backups.md).
+
+## Backups
+
+The server copies its database every day after 03:00 UTC to `auto-backups/` next to it and keeps
+the newest seven. In the app the server admin (whoever registered with the setup code) changes
+how many are kept and can add a WebDAV folder (Nextcloud, ownCloud, a NAS …) that receives every
+copy; "Back up now" tests the connection. To restore: stop the server, copy a backup over
+`questhold.db` (remove `questhold.db-wal` and `-shm`), make it owned by `questhold`, start it.
+
 ## Uninstalling
 
-`--uninstall` stops and removes the service, the binary or container and the reverse-proxy site
-the installer added. It asks whether to keep the database and configuration; without them the
+`--uninstall` stops and removes the service, the update timer, the binary or container and the
+reverse-proxy site the installer added. It asks whether to keep the database and configuration; without them the
 system user is removed too. Installed packages (Caddy, Docker, …) and firewall rules stay.
 
 ## Unattended installation
@@ -86,6 +107,7 @@ default. The AI and style variables have the same names as in the server configu
 | `QUESTHOLD_TIME_ZONE` | system time zone | time zone of the first party and the server |
 | `QUESTHOLD_ADMIN_USERNAME`, `QUESTHOLD_ADMIN_PASSWORD` | empty | create the first admin; without them the setup code is printed |
 | `QUESTHOLD_PARTY_NAME` | `Home` | name of the admin's party |
+| `QUESTHOLD_AUTO_UPDATE` | `yes` | update automatically every night (`yes`/`no`) |
 | `QUESTHOLD_KEEP_DATA` | `yes` | on `--uninstall`: keep database and configuration |
 | `QUESTHOLD_RELEASE_URL` | GitHub releases | where to download binaries and `SHA256SUMS` (mirrors, tests) |
 | `QUESTHOLD_IMAGE` | `ghcr.io/ninso112/questhold-server:<version>` | Docker image |

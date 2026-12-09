@@ -424,4 +424,24 @@
     <string name="theme_royal">Königlich</string>
     <string name="theme_starlight">Sternenlicht</string>
     <string name="unlock_at_level">%1$s (Stufe %2$d)</string>
+    <string name="backup_title">Server-Backups</string>
+    <string name="backup_hint">Der Server kopiert seine Datenbank jede Nacht. Mit einem WebDAV-Ordner (Nextcloud, ownCloud, ein NAS …) liegen die Kopien zusätzlich woanders.</string>
+    <string name="backup_webdav">Auf WebDAV hochladen</string>
+    <string name="backup_url">WebDAV-Ordner</string>
+    <string name="backup_username">Benutzername</string>
+    <string name="backup_password">Passwort oder App-Passwort</string>
+    <string name="backup_password_kept">Gespeichert. Leer lassen, um es zu behalten.</string>
+    <string name="backup_password_remove">Passwort entfernen</string>
+    <string name="backup_keep">Aufbewahrte Kopien</string>
+    <string name="backup_save">Speichern</string>
+    <string name="backup_run">Jetzt sichern</string>
+    <string name="backup_local">Auf dem Server</string>
+    <string name="backup_copy">%1$s · %2$s</string>
+    <string name="backup_never">Noch kein Backup.</string>
+    <string name="backup_uploaded">Letztes Backup %1$s, auf WebDAV hochgeladen.</string>
+    <string name="backup_local_only">Letztes Backup %1$s, nur auf dem Server.</string>
+    <string name="backup_failed">Das Backup %1$s ist fehlgeschlagen: %2$s</string>
+    <string name="backup_keep_invalid">Zwischen 1 und 90 Kopien aufbewahren.</string>
+    <string name="backup_url_missing">Gib den WebDAV-Ordner an.</string>
+    <string name="backup_url_invalid">Die Adresse muss mit https:// oder http:// beginnen.</string>
 </resources>

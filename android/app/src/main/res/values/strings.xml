@@ -426,4 +426,24 @@
     <string name="theme_royal">Royal</string>
     <string name="theme_starlight">Starlight</string>
     <string name="unlock_at_level">%1$s (level %2$d)</string>
+    <string name="backup_title">Server backups</string>
+    <string name="backup_hint">The server copies its database every night. Add a WebDAV folder (Nextcloud, ownCloud, a NAS …) to keep the copies somewhere else too.</string>
+    <string name="backup_webdav">Upload to WebDAV</string>
+    <string name="backup_url">WebDAV folder</string>
+    <string name="backup_username">User name</string>
+    <string name="backup_password">Password or app password</string>
+    <string name="backup_password_kept">Stored. Leave empty to keep it.</string>
+    <string name="backup_password_remove">Remove password</string>
+    <string name="backup_keep">Copies to keep</string>
+    <string name="backup_save">Save</string>
+    <string name="backup_run">Back up now</string>
+    <string name="backup_local">On the server</string>
+    <string name="backup_copy">%1$s · %2$s</string>
+    <string name="backup_never">No backup yet.</string>
+    <string name="backup_uploaded">Last backup %1$s, uploaded to WebDAV.</string>
+    <string name="backup_local_only">Last backup %1$s, on the server only.</string>
+    <string name="backup_failed">The backup %1$s failed: %2$s</string>
+    <string name="backup_keep_invalid">Keep between 1 and 90 copies.</string>
+    <string name="backup_url_missing">Enter the WebDAV folder.</string>
+    <string name="backup_url_invalid">The address must start with https:// or http://.</string>
 </resources>

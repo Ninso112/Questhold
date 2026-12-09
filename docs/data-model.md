@@ -72,6 +72,7 @@ erDiagram
         int notify_party "0/1"
         text party_id FK "null until joined"
         text party_role "admin | member"
+        int server_admin "ADR 0015"
         int xp "cached sum of xp_award"
         int notify_quest_assigned "and quest_completed, level_up, chronicle, reminders: 0/1"
         text created_at
@@ -274,6 +275,19 @@ erDiagram
         text fed_until
         text adopted_at
     }
+    backup_settings {
+        int id PK "always 1"
+        int webdav_enabled
+        text webdav_url
+        text webdav_username
+        text webdav_password "never returned"
+        int keep "1-90"
+        text last_run_at
+        int last_ok
+        int last_uploaded
+        text last_error
+        int last_size
+    }
 ```
 
 ## Rules
@@ -288,6 +302,8 @@ erDiagram
   password-reset codes. A party always keeps at least one admin; the last member leaving deletes it.
 - Level and title are not stored: they are derived from `xp` through the XP curve, so a curve change
   needs no migration.
+- `server_admin` marks who may change server-wide settings (backups): whoever registered with the
+  setup code, on older servers the oldest account ([ADR 0015](decisions/0015-self-updates-and-backups.md)).
 
 ### Heroes
 
@@ -364,6 +380,12 @@ erDiagram
   the app's own notifications both follow these settings. See [notifications](notifications.md).
 - A push token belongs to one device and one user: registering it again moves it to the current
   user. Tokens the push service reports as invalid are deleted.
+
+### Backups
+
+- One `backup_settings` row. A daily copy (`VACUUM INTO`) goes to `auto-backups/` next to the
+  database, the newest `keep` stay; with WebDAV enabled each copy is uploaded and older Questhold
+  copies there beyond `keep` are deleted. The last run's result is stored for the app.
 
 ### Difficulty and XP ranges
 

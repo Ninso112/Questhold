@@ -49,6 +49,8 @@ tags:
     description: Party play, the weekly boss, quest swaps and streak shields
   - name: items
     description: Collectible items, the shop and pets (all cosmetic)
+  - name: admin
+    description: Server administration (server admin only), such as backups
 
 paths:
   /healthz:
@@ -1477,6 +1479,58 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/QuestCompleted" }
 
+  /api/v1/admin/backup:
+    get:
+      tags: [admin]
+      operationId: getBackup
+      summary: Backup settings, the last run and the local copies (server admin)
+      responses:
+        "200":
+          description: Backup state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Backup" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [admin]
+      operationId: updateBackup
+      summary: Change the backup settings (server admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupInput" }
+      responses:
+        "200":
+          description: The new backup state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Backup" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/admin/backup/run:
+    post:
+      tags: [admin]
+      operationId: runBackup
+      summary: Back up now, uploading to WebDAV if enabled (server admin); also a connection test
+      responses:
+        "200":
+          description: The backup state after the run; `last_run.ok` says whether it worked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Backup" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "`backup_running`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /api/v1/devices:
     post:
       tags: [devices]
@@ -1866,13 +1920,84 @@ components:
         level_xp_next:
           type: integer
           description: Total XP needed for the next level
+    Backup:
+      type: object
+      required: [webdav, keep, last_run, local]
+      properties:
+        webdav:
+          type: object
+          required: [enabled, url, username, password_set]
+          properties:
+            enabled: { type: boolean }
+            url:
+              type: [string, "null"]
+              format: uri
+              description: WebDAV folder, e.g. `https://cloud.example.org/remote.php/dav/files/me/Questhold/`
+            username: { type: [string, "null"] }
+            password_set:
+              type: boolean
+              description: The password itself is never returned
+        keep:
+          type: integer
+          minimum: 1
+          maximum: 90
+          description: Copies kept locally and on WebDAV
+        last_run:
+          description: The last daily or manual run, `null` before the first
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [at, ok, uploaded, error, size_bytes]
+              properties:
+                at: { type: string, format: date-time }
+                ok: { type: boolean }
+                uploaded:
+                  type: boolean
+                  description: The copy reached WebDAV
+                error:
+                  type: [string, "null"]
+                  description: What went wrong, in English as the server saw it
+                size_bytes: { type: [integer, "null"] }
+        local:
+          type: array
+          description: Copies next to the database, newest first
+          items:
+            type: object
+            required: [name, size_bytes, created_at]
+            properties:
+              name: { type: string }
+              size_bytes: { type: integer }
+              created_at: { type: string, format: date-time }
+    BackupInput:
+      type: object
+      required: [webdav_enabled, keep]
+      properties:
+        webdav_enabled: { type: boolean }
+        url:
+          type: [string, "null"]
+          format: uri
+          description: "`http` or `https`; required while WebDAV is enabled"
+        username:
+          type: [string, "null"]
+          maxLength: 200
+        password:
+          type: [string, "null"]
+          maxLength: 500
+          description: Left out or `null` keeps the stored password; `""` removes it
+        keep:
+          type: integer
+          minimum: 1
+          maximum: 90
     Me:
       allOf:
         - $ref: "#/components/schemas/Character"
         - type: object
-          required: [username, email, locale, party_id, party_role, notifications, avatar_status, shields, created_at]
+          required: [username, email, locale, party_id, party_role, server_admin, notifications, avatar_status, shields, created_at]
           properties:
             username: { $ref: "#/components/schemas/Username" }
+            server_admin:
+              type: boolean
+              description: May change server-wide settings such as backups (ADR 0015)
             shields:
               type: object
               required: [held, free_available]
