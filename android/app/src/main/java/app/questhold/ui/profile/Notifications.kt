@@ -89,17 +89,9 @@ fun NotificationSection(
         style = MaterialTheme.typography.bodySmall,
     )
     if (!allowed) NotificationPermissionCard(onDismiss = null)
-    val features = LocalFeatures.current
-    // What a party without these systems is never told about.
-    val shown =
-        TYPES.filter { (key, _) ->
-            when (key) {
-                "chronicle" -> features.chronicle
-                "party" -> with(features) { gold || boss || swaps || duels || adventure }
-                else -> true
-            }
-        }
-    shown.forEach { (key, label) ->
+    // "party" also carries thank-you cards, which are always on; only the chronicle can be off.
+    val chronicle = LocalFeatures.current.chronicle
+    TYPES.filter { (key, _) -> key != "chronicle" || chronicle }.forEach { (key, label) ->
         val checked = settings.get(key)
         Row(
             Modifier
