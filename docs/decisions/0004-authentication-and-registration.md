@@ -16,7 +16,9 @@ internet by default, and the Android app must stay signed in for months.
   apply immediately.
 - **Refresh token:** opaque random 256-bit value, stored as SHA-256 hash, lifetime 90 days,
   **rotated on every use**. Tokens of one sign-in form a family; reusing an already rotated token
-  revokes the whole family (theft detection). Logout revokes the family.
+  revokes the whole family (theft detection), except within 30 seconds of the rotation while the
+  new token is still unused: a client whose answer got lost then gets a new pair and the unused token
+  is revoked. Logout revokes the family.
 - **Registration** requires one of:
   - an invite code: the new user joins that party as `member`;
   - the one-time **setup code** printed by the installer, valid only while the server has no users:

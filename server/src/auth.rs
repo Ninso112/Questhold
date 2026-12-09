@@ -34,6 +34,8 @@ use crate::{
 
 const ACCESS_TOKEN_SECS: i64 = 15 * 60;
 const REFRESH_TOKEN_DAYS: i64 = 90;
+/// Seconds a rotated refresh token still works once, for a client whose answer got lost.
+const REUSE_GRACE_SECS: i64 = 30;
 const MIN_PASSWORD_LEN: usize = 10;
 const MAX_PASSWORD_LEN: usize = 256;
 
@@ -609,7 +611,30 @@ async fn refresh(
     else {
         return Err(invalid());
     };
-    if row.revoked_at.is_some() || row.replaced_by.is_some() {
+    // A client whose answer got lost retries with the token it still has: within a short grace
+    // period it gets a new pair, and the unused one it never saw is revoked (audit SEC6).
+    let retry = match (&row.revoked_at, &row.replaced_by) {
+        (None, Some(next)) => sqlx::query_scalar!(
+            "SELECT id FROM refresh_tokens WHERE id = ? AND revoked_at IS NULL AND replaced_by IS NULL
+               AND created_at >= ?",
+            next,
+            time::fmt(time::now() - SignedDuration::from_secs(REUSE_GRACE_SECS))
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        .is_some(),
+        _ => false,
+    };
+    if retry {
+        let now = time::now_str();
+        sqlx::query!(
+            "UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?",
+            now,
+            row.replaced_by
+        )
+        .execute(&mut *tx)
+        .await?;
+    } else if row.revoked_at.is_some() || row.replaced_by.is_some() {
         // Reuse of a rotated token: someone else may hold the session, so end it.
         let now = time::now_str();
         sqlx::query!(

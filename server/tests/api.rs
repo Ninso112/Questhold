@@ -514,15 +514,32 @@ async fn refresh_tokens_rotate_and_detect_reuse() {
     let r2 = res["refresh_token"].as_str().unwrap().to_owned();
     assert_ne!(r1, r2);
 
-    // Reusing r1 revokes the whole session, including r2.
+    // Right after the rotation r1 works once more (the answer may have been lost); r2, never
+    // seen by that client, is revoked, and r3 takes over.
+    let (status, res) = api
+        .post("/api/v1/auth/refresh", None, json!({ "refresh_token": r1 }))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let r3 = res["refresh_token"].as_str().unwrap().to_owned();
+    // Later reuse of r1 revokes the whole session, including r3.
+    sqlx::query("UPDATE refresh_tokens SET created_at = '2020-01-01T00:00:00Z'")
+        .execute(&api.state.db)
+        .await
+        .unwrap();
     let (status, _) = api
         .post("/api/v1/auth/refresh", None, json!({ "refresh_token": r1 }))
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = api
-        .post("/api/v1/auth/refresh", None, json!({ "refresh_token": r2 }))
-        .await;
-    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    for token in [r2, r3] {
+        let (status, _) = api
+            .post(
+                "/api/v1/auth/refresh",
+                None,
+                json!({ "refresh_token": token }),
+            )
+            .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
 
     let (status, res) = api
         .post(
