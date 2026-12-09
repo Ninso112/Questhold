@@ -10,6 +10,7 @@ mod auth;
 mod clients;
 mod features;
 mod game;
+mod idempotency;
 mod migrations;
 mod quests;
 mod stories;
