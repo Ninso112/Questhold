@@ -14,8 +14,8 @@ use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
 use crate::{
-    AppState,
-    auth::{self, AuthUser},
+    AppState, activity,
+    auth::AuthUser,
     error::{AppError, AppResult, Json},
     game::{self, Difficulty},
     i18n, me,
@@ -261,10 +261,10 @@ pub async fn grant(
         earn(tx, user_id, rarity.value()).await?;
     }
     if rarity != Common {
-        auth::add_activity(
+        activity::add(
             tx,
             party_id,
-            user_id,
+            Some(user_id),
             "item_found",
             None,
             json!({ "item_key": found.key, "rarity": rarity.as_str(), "duplicate": !new }),

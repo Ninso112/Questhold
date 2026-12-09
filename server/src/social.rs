@@ -17,8 +17,8 @@ use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
 use crate::{
-    AppState,
-    auth::{self, AuthUser},
+    AppState, activity,
+    auth::AuthUser,
     error::{AppError, AppResult, Json},
     push,
     rewards::{earn, spend},
@@ -218,10 +218,10 @@ async fn thanks(
         Duration::from_secs(24 * 3600),
     )?;
     let data = json!({ "to": req.to, "emoji": emoji, "message": message });
-    let id = auth::add_activity(
+    let id = activity::add(
         &mut tx,
         party_id,
-        &user.id,
+        Some(&user.id),
         "thanks",
         req.quest_id.as_deref(),
         data,

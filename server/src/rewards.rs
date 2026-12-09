@@ -14,8 +14,8 @@ use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
 use crate::{
-    AppState,
-    auth::{self, AuthUser},
+    AppState, activity,
+    auth::AuthUser,
     error::{AppError, AppResult, Json, Query},
     game, new_id,
     paging::{check_limit, page},
@@ -295,10 +295,10 @@ pub async fn redeem(
     )
     .execute(&mut *tx)
     .await?;
-    let activity = auth::add_activity(
+    let activity = activity::add(
         &mut tx,
         party_id,
-        &user.id,
+        Some(&user.id),
         "reward_redeemed",
         None,
         json!({ "reward_id": reward_id, "title": r.title, "cost": r.cost }),

@@ -17,9 +17,9 @@ use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
 use crate::{
-    AppState,
+    AppState, activity,
     ai::Prompt,
-    auth::{self, AuthUser},
+    auth::AuthUser,
     error::{AppError, AppResult, Json},
     i18n, new_id,
     play::{self, party_locales, party_tz, texts_for},
@@ -97,27 +97,6 @@ async fn pay_all(db: &mut SqliteConnection, party_id: &str, amount: i64) -> AppR
 }
 
 /// A feed entry nobody in particular caused.
-async fn party_activity(
-    db: &mut SqliteConnection,
-    party_id: &str,
-    kind: &str,
-    data: Value,
-) -> AppResult<String> {
-    let (id, data, now) = (new_id(), data.to_string(), time::now_str());
-    sqlx::query!(
-        "INSERT INTO activities (id, party_id, actor_id, type, quest_id, data, created_at)
-         VALUES (?, ?, NULL, ?, NULL, ?, ?)",
-        id,
-        party_id,
-        kind,
-        data,
-        now
-    )
-    .execute(db)
-    .await?;
-    Ok(id)
-}
-
 fn hash(seed: &str) -> u64 {
     seed.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
@@ -229,7 +208,7 @@ async fn check_season(
         if new {
             pay_all(tx, party_id, reward).await?;
             let data = json!({ "season": key, "tier": tier, "reward": reward });
-            party_activity(tx, party_id, "season_tier", data).await?;
+            activity::add(tx, party_id, None, "season_tier", None, data).await?;
         }
     }
     Ok(())
@@ -321,7 +300,7 @@ async fn advance_campaign(
         .await?;
         pay_all(tx, party_id, CHAPTER_REWARD).await?;
         let data = json!({ "chapter": chapter, "reward": CHAPTER_REWARD });
-        party_activity(tx, party_id, "chapter_completed", data).await?;
+        activity::add(tx, party_id, None, "chapter_completed", None, data).await?;
         if ai {
             written.push(chapter + 1);
         }
@@ -568,7 +547,7 @@ async fn check_orders(
         .await?;
         pay_all(tx, party_id, ORDER_REWARD).await?;
         let data = json!({ "key": key, "reward": ORDER_REWARD });
-        party_activity(tx, party_id, "order_fulfilled", data).await?;
+        activity::add(tx, party_id, None, "order_fulfilled", None, data).await?;
     }
     Ok(())
 }
@@ -648,7 +627,15 @@ async fn donate(
         level += 1;
         funds -= BUILDING_COST * level;
         let data = json!({ "key": key, "level": level });
-        auth::add_activity(&mut tx, party_id, &user.id, "building_raised", None, data).await?;
+        activity::add(
+            &mut tx,
+            party_id,
+            Some(&user.id),
+            "building_raised",
+            None,
+            data,
+        )
+        .await?;
     }
     sqlx::query!(
         "INSERT INTO buildings (party_id, key, level, funds) VALUES (?1, ?2, ?3, ?4)
@@ -708,10 +695,12 @@ pub async fn start_event(
     )
     .execute(&mut *db)
     .await?;
-    party_activity(
+    activity::add(
         db,
         party_id,
+        None,
         "event_started",
+        None,
         json!({ "kind": kind, "ends_at": ends }),
     )
     .await
@@ -906,7 +895,15 @@ async fn accept(
     .execute(&mut *tx)
     .await?;
     let data = json!({ "duel_id": id, "opponent_id": opponent, "stake": stake, "ends_at": ends });
-    auth::add_activity(&mut tx, party_id, &challenger, "duel_started", None, data).await?;
+    activity::add(
+        &mut tx,
+        party_id,
+        Some(&challenger),
+        "duel_started",
+        None,
+        data,
+    )
+    .await?;
     let body = duel_json(&mut tx, party_id, &id).await?;
     tx.commit().await?;
     push::notify(&state, vec![challenger], push::Kind::Party, ("duel_id", id));
@@ -986,7 +983,7 @@ pub async fn settle_duels(state: &AppState, now: Timestamp) -> AppResult<usize> 
         }
         let data =
             json!({ "duel_id": d.id, "winner_id": winner, "loser_id": loser, "pot": 2 * d.stake });
-        let activity = party_activity(&mut tx, &d.party_id, "duel_ended", data).await?;
+        let activity = activity::add(&mut tx, &d.party_id, None, "duel_ended", None, data).await?;
         tx.commit().await?;
         let both = vec![d.challenger_id.clone(), d.opponent_id.clone()];
         push::notify(state, both, push::Kind::Party, ("activity_id", activity));

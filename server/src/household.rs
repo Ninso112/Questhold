@@ -20,8 +20,8 @@ use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
 use crate::{
-    AppState,
-    auth::{self, AuthUser},
+    AppState, activity,
+    auth::AuthUser,
     error::{AppError, AppResult, Json},
     game, i18n, me, new_id, time,
 };
@@ -1053,7 +1053,7 @@ async fn errand(
     .await?;
     if after > before {
         let data = json!({ "level": after, "title_key": game::title_key(after) });
-        auth::add_activity(conn, party_id, user_id, "level_up", None, data).await?;
+        activity::add(conn, party_id, Some(user_id), "level_up", None, data).await?;
     }
     Ok(())
 }
