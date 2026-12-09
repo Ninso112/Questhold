@@ -330,6 +330,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "409":
           description: "`not_enough_gold`, `too_many_shields`"
           content:
@@ -356,6 +357,7 @@ paths:
         "204":
           description: Changed
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`showcase_full`: at most three items are shown"
@@ -377,6 +379,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`not_for_sale`, `already_owned`, `not_enough_gold`"
@@ -404,6 +407,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "409":
           description: "`pet_species_fixed`: the pet already has another species"
@@ -424,6 +428,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404":
           description: "`not_found`: no pet yet"
           content:
@@ -797,6 +802,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Boss" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
 
   /api/v1/party/swaps:
@@ -817,6 +823,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Swap" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
     post:
       tags: [play]
@@ -838,6 +845,7 @@ paths:
               schema: { $ref: "#/components/schemas/Swap" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
 
   /api/v1/party/swaps/{swap_id}:
@@ -851,7 +859,7 @@ paths:
         "204":
           description: Withdrawn
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`swap_closed`"
@@ -877,7 +885,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Swap" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`swap_closed`, `swap_outdated`"
@@ -899,7 +907,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Swap" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`swap_closed`"
@@ -929,6 +937,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Reward" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
     post:
       tags: [rewards]
@@ -947,7 +956,7 @@ paths:
               schema: { $ref: "#/components/schemas/Reward" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
 
   /api/v1/party/rewards/{reward_id}:
     parameters:
@@ -972,7 +981,7 @@ paths:
               schema: { $ref: "#/components/schemas/Reward" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [rewards]
@@ -982,7 +991,7 @@ paths:
         "204":
           description: Archived
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/party/rewards/{reward_id}/redeem:
@@ -1002,6 +1011,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Redemption" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`not_enough_gold`, `level_too_low` or `archived`"
@@ -1031,6 +1041,7 @@ paths:
                     items: { $ref: "#/components/schemas/Redemption" }
                   next_cursor: { $ref: "#/components/schemas/NextCursor" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
 
   /api/v1/party/redemptions/{redemption_id}:
@@ -1047,7 +1058,7 @@ paths:
         "204":
           description: Undone
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/party/members/{user_id}/password-reset:
@@ -1275,7 +1286,7 @@ paths:
               schema: { $ref: "#/components/schemas/ChroniclePreview" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { $ref: "#/components/responses/ForbiddenOrFeatureDisabled" }
         "429":
           description: "`ai_limit_reached`: the party's AI limit is used up for now"
           content:
@@ -1310,6 +1321,7 @@ paths:
                   next_cursor: { $ref: "#/components/schemas/NextCursor" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
 
   /api/v1/party/style/retell:
@@ -1461,6 +1473,7 @@ paths:
               schema: { $ref: "#/components/schemas/Quest" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`not_enough_gold`, `quest_already_completed`"
@@ -1478,6 +1491,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Quest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/QuestCompleted" }
 
@@ -1737,6 +1751,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/Room" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
     post:
       tags: [quests]
@@ -1755,6 +1770,7 @@ paths:
               schema: { $ref: "#/components/schemas/Room" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
         "409":
           description: "`too_many`"
@@ -1785,6 +1801,7 @@ paths:
               schema: { $ref: "#/components/schemas/Room" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [quests]
@@ -1793,6 +1810,7 @@ paths:
       responses:
         "204": { description: Removed }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/party/shopping:
@@ -1813,6 +1831,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/ShoppingItem" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
     post:
       tags: [quests]
@@ -1835,6 +1854,7 @@ paths:
               schema: { $ref: "#/components/schemas/ShoppingItem" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
         "409":
           description: "`too_many`"
@@ -1850,6 +1870,7 @@ paths:
       responses:
         "204": { description: Cleared }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
 
   /api/v1/party/shopping/{item_id}:
@@ -1878,6 +1899,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ShoppingItem" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [quests]
@@ -1886,6 +1908,7 @@ paths:
       responses:
         "204": { description: Removed }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/v1/me/link:
@@ -2023,6 +2046,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "409":
           description: "`no_talent_points` or `talent_maxed`"
           content:
@@ -2040,6 +2064,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "409":
           description: "`not_enough_gold`"
           content:
@@ -2059,6 +2084,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`not_enough_gold`"
@@ -2079,6 +2105,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "409":
           description: "`none_left` or `already_active`"
           content:
@@ -2101,6 +2128,7 @@ paths:
                   prize: { $ref: "#/components/schemas/Prize" }
                   me: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
         "409":
           description: "`wheel_not_ready`"
@@ -2119,6 +2147,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Adventure" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NoParty" }
   /api/v1/party/buildings/{building_key}/donate:
     parameters:
@@ -2152,12 +2181,33 @@ paths:
               schema: { $ref: "#/components/schemas/Adventure" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "409":
           description: "`not_enough_gold` or `building_maxed`"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
   /api/v1/party/duels:
+    get:
+      tags: [party]
+      operationId: listDuels
+      summary: Running duels and the last 10 ended ones
+      description: The `duels` of `GET /party/adventure`, for parties that play without `adventure`.
+      responses:
+        "200":
+          description: Running duels first, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Duel" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
+        "404": { $ref: "#/components/responses/NoParty" }
     post:
       tags: [party]
       operationId: challengeDuel
@@ -2187,6 +2237,7 @@ paths:
               schema: { $ref: "#/components/schemas/Duel" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "409":
           description: "`not_enough_gold` or `duel_running` (these two already duel)"
           content:
@@ -2202,6 +2253,7 @@ paths:
       responses:
         "204": { description: Withdrawn }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/party/duels/{duel_id}/accept:
     parameters:
@@ -2217,6 +2269,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Duel" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: "`not_enough_gold` (either side)"
@@ -2233,6 +2286,7 @@ paths:
       responses:
         "204": { description: Declined }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/FeatureDisabled" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/party/thanks:
     post:
@@ -2303,7 +2357,9 @@ paths:
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: "`own_activity`: nobody reacts to their own entry"
+          description: |
+            `own_activity`: nobody reacts to their own entry; `feature_disabled` (`gold`): a tip
+            while the party plays without gold
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -2451,6 +2507,20 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
     NoParty:
       description: "`no_party`: the caller has not created or joined a party yet"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    FeatureDisabled:
+      description: |
+        `feature_disabled`: the party turned this game system off (ADR 0019); `details.feature`
+        names it (see `Features`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ForbiddenOrFeatureDisabled:
+      description: |
+        `forbidden` (the caller is not a party admin) or `feature_disabled` (the party turned this
+        game system off; `details.feature` names it)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -2956,10 +3026,11 @@ components:
         party_role: { $ref: "#/components/schemas/PartyRole" }
     Party:
       type: object
-      required: [id, name, time_zone, chronicle, members, level, title_key, xp, level_xp_start, level_xp_next, created_at]
+      required: [id, name, time_zone, chronicle, members, level, title_key, xp, level_xp_start, level_xp_next, features, created_at]
       properties:
         id: { $ref: "#/components/schemas/Id" }
         name: { type: string }
+        features: { $ref: "#/components/schemas/Features" }
         level:
           type: integer
           description: Party level from all XP earned in the party (a third of it counts)
@@ -2989,6 +3060,7 @@ components:
           minLength: 1
           maxLength: 60
         time_zone: { $ref: "#/components/schemas/TimeZone" }
+        profile: { $ref: "#/components/schemas/FeatureProfile" }
     PartyUpdate:
       type: object
       minProperties: 1
@@ -3005,6 +3077,62 @@ components:
           properties:
             time: { $ref: "#/components/schemas/LocalTime" }
             when_empty: { $ref: "#/components/schemas/ChronicleWhenEmpty" }
+        features:
+          description: |
+            Admins only. The systems to turn on (`true`) or off (`false`); missing ones stay as
+            they are. Turning one on also turns on what it needs, turning one off also turns off
+            what needs it (see `Features`).
+          type: object
+          additionalProperties: false
+          properties:
+            gold: { type: boolean }
+            boss: { type: boolean }
+            curses: { type: boolean }
+            swaps: { type: boolean }
+            drops: { type: boolean }
+            pets: { type: boolean }
+            perks: { type: boolean }
+            duels: { type: boolean }
+            adventure: { type: boolean }
+            rooms: { type: boolean }
+            shopping: { type: boolean }
+            achievements: { type: boolean }
+            portraits: { type: boolean }
+            chronicle: { type: boolean }
+    Features:
+      type: object
+      description: |
+        Which optional game systems are on in the party (ADR 0019). `gold`: gold, the shop, rewards, bounties
+        and tips. `boss`: the weekly boss. `curses`: cursed quests. `swaps`: quest swaps. `drops`:
+        item drops (needs `gold`). `pets`: pets (needs `gold`). `perks`: talents, consumables and
+        the wheel (needs `gold`). `duels`: duels (needs `gold`). `adventure`: seasons, campaign,
+        guild orders, buildings and rare events (needs `gold`). `rooms`: rooms. `shopping`: the
+        shopping list. `achievements`: badges. `portraits`: AI portraits of profile pictures.
+        `chronicle`: the nightly chronicle and the weekly review. Quests, stories, XP, levels,
+        streaks and the feed are always on.
+      required: [gold, boss, curses, swaps, drops, pets, perks, duels, adventure, rooms, shopping, achievements, portraits, chronicle]
+      properties:
+        gold: { type: boolean }
+        boss: { type: boolean }
+        curses: { type: boolean }
+        swaps: { type: boolean }
+        drops: { type: boolean }
+        pets: { type: boolean }
+        perks: { type: boolean }
+        duels: { type: boolean }
+        adventure: { type: boolean }
+        rooms: { type: boolean }
+        shopping: { type: boolean }
+        achievements: { type: boolean }
+        portraits: { type: boolean }
+        chronicle: { type: boolean }
+    FeatureProfile:
+      type: string
+      enum: [simple, standard, all]
+      default: all
+      description: |
+        The systems a new party starts with; changeable afterwards. `simple`: none, only the core.
+        `standard`: `gold`, `boss`, `achievements` and `chronicle`. `all`: every system.
     ChronicleWhenEmpty:
       type: string
       enum: [encourage, skip]
