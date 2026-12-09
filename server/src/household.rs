@@ -460,7 +460,7 @@ async fn put_photo(
     body: Bytes,
 ) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
-    let (kind, image) = crate::upload::picture(&headers, &body, MAX_PHOTO)?;
+    let (kind, image) = crate::upload::picture(&state, &user.id, &headers, &body, MAX_PHOTO)?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     open_quest_tz(&mut tx, party_id, &quest_id).await?;
     let now = time::now_str();

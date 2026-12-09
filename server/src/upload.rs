@@ -3,16 +3,28 @@
 
 //! Uploaded pictures (hero pictures and proof photos): size, type and metadata.
 
+use std::time::Duration;
+
 use axum::http::{HeaderMap, StatusCode, header};
 
 use crate::{
+    AppState,
     ai::image_type,
     error::{AppError, AppResult},
 };
 
 /// Checks an uploaded JPEG or PNG of at most `max` bytes and returns its type and its bytes without
 /// metadata (EXIF with the location, XMP, comments, text chunks).
-pub fn picture(headers: &HeaderMap, body: &[u8], max: usize) -> AppResult<(&'static str, Vec<u8>)> {
+pub fn picture(
+    state: &AppState,
+    user_id: &str,
+    headers: &HeaderMap,
+    body: &[u8],
+    max: usize,
+) -> AppResult<(&'static str, Vec<u8>)> {
+    state
+        .limiter
+        .check(&format!("upload:{user_id}"), 30, Duration::from_secs(3600))?;
     if body.len() > max {
         return Err(AppError::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large"));
     }

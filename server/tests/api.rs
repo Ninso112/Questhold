@@ -2598,3 +2598,26 @@ async fn sunday_brings_the_weekly_review() {
         .await;
     assert_eq!(older["items"][0]["kind"], "day", "{older}");
 }
+
+#[tokio::test]
+async fn password_guessing_and_link_polling_are_rate_limited() {
+    let api = Api::new().await;
+    let ((alice, _), _) = api.party_of_two().await;
+    let guess =
+        json!({ "current_password": "wrong password!", "new_password": "a brand new password" });
+    for _ in 0..10 {
+        let (status, _) = api
+            .post("/api/v1/me/password", Some(&alice), guess.clone())
+            .await;
+        assert_ne!(status, StatusCode::TOO_MANY_REQUESTS);
+    }
+    let (status, _) = api.post("/api/v1/me/password", Some(&alice), guess).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+
+    for _ in 0..60 {
+        let (status, _) = api.call(Method::GET, "/board/unknown", None, None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+    let (status, _) = api.call(Method::GET, "/board/unknown", None, None).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+}

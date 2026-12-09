@@ -591,8 +591,12 @@ struct RefreshRequest {
 
 async fn refresh(
     State(state): State<AppState>,
+    ClientIp(ip): ClientIp,
     Json(req): Json<RefreshRequest>,
 ) -> AppResult<impl IntoResponse> {
+    state
+        .limiter
+        .check(&format!("refresh:{ip}"), 120, Duration::from_secs(15 * 60))?;
     let invalid = || AppError::new(StatusCode::UNAUTHORIZED, "refresh_token_invalid");
     let token_hash = sha256_hex(&req.refresh_token);
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;

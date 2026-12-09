@@ -89,6 +89,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /board/{token}:
     get:
@@ -110,6 +111,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/meta:
     get:
@@ -209,6 +211,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/auth/logout:
     post:
@@ -449,6 +452,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/me/avatar:
     put:
@@ -482,6 +486,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
     delete:
       tags: [me]
       operationId: deleteAvatar
@@ -625,6 +630,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/party/leave:
     post:
@@ -1616,6 +1622,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/QuestCompleted" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
     delete:
       tags: [quests]
       operationId: deleteQuestPhoto

@@ -29,7 +29,7 @@ pub async fn upload(
     headers: HeaderMap,
     body: Bytes,
 ) -> AppResult<impl IntoResponse> {
-    let (kind, bytes) = crate::upload::picture(&headers, &body, MAX_UPLOAD)?;
+    let (kind, bytes) = crate::upload::picture(&state, &user.id, &headers, &body, MAX_UPLOAD)?;
     let day = &time::now_str()[..10];
     // Decided before the write transaction: `story::reserve` opens its own, and SQLite has one
     // writer at a time, so reserving inside ours would wait for itself until busy_timeout.
