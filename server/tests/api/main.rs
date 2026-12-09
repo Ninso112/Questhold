@@ -9,5 +9,6 @@ mod auth;
 mod clients;
 mod features;
 mod game;
+mod migrations;
 mod quests;
 mod stories;
