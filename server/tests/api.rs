@@ -2515,6 +2515,18 @@ async fn boss_shop_pets_swaps_and_curses() {
         (StatusCode::OK, json!("baby")),
         "{me}"
     );
+    // Renaming keeps the species; a fox before shopping is not an option.
+    for (species, expected) in [("owl", StatusCode::OK), ("fox", StatusCode::CONFLICT)] {
+        let (status, _) = api
+            .call(
+                Method::PUT,
+                "/api/v1/me/pet",
+                Some(&bob),
+                Some(json!({ "species": species, "name": "Hooty" })),
+            )
+            .await;
+        assert_eq!(status, expected, "{species}");
+    }
     let (status, _) = api.post("/api/v1/me/pet/feed", Some(&bob), json!({})).await;
     assert_eq!(status, StatusCode::OK);
     let (status, me) = api

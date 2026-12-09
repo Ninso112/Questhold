@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT species FROM pets WHERE user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "species",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pets",
+            "name": "species"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d8298120120b27f9d6bf855655e363655cf961d435a967b8552908bc0ce35ac2"
+}

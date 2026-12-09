@@ -32,6 +32,7 @@ already_owned = Diesen Gegenstand hast du schon.
 not_for_sale = Diesen Gegenstand kann man nicht kaufen, nur finden.
 showcase_full = Du kannst höchstens drei Gegenstände zeigen. Blende zuerst einen aus.
 pet_full = Dein Haustier ist für die ganze Woche satt.
+pet_species_fixed = Dein Haustier behält die Art, mit der du es adoptiert hast.
 too_many_shields = Du hast schon so viele Schilde, wie du halten kannst.
 swap_closed = Dieses Tauschangebot ist nicht mehr offen.
 swap_outdated = Eine der Quests hat sich geändert, deshalb wurde der Tausch zurückgezogen.
