@@ -8,6 +8,7 @@ pub mod adventure;
 pub mod ai;
 pub mod auth;
 pub mod avatar;
+pub mod award;
 pub mod backup;
 pub mod chronicle;
 pub mod clients;
