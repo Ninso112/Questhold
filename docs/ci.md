@@ -6,7 +6,7 @@ the version as a comment; Dependabot keeps them up to date.
 | Workflow | Runs on | What it does |
 |----------|---------|--------------|
 | `ci-server.yml` | pull requests, pushes to `main` (changes under `server/`) | fmt, clippy, tests, `cargo deny`, sqlx metadata check, static musl builds (x86_64, aarch64), Docker build |
-| `ci-android.yml` | pull requests, pushes to `main` (changes under `android/`) | wrapper validation, translation check, ktlint, detekt, unit tests, Android Lint (SARIF), debug APK artifact (14 days); Compose UI tests on an emulator on `main` only |
+| `ci-android.yml` | pull requests, pushes to `main` (changes under `android/`) | wrapper validation, translation check, ktlint, detekt, unit tests, Android Lint (SARIF), debug APK artifact (14 days); Compose UI tests, a cold start of the minified build and the Baseline Profile on an emulator on `main` only |
 | `ci-repo.yml` | pull requests, pushes to `main` | ShellCheck, REUSE, OpenAPI lint, gitleaks, Conventional Commits PR title |
 | `codeql.yml` | pull requests, pushes to `main`, weekly | CodeQL for Rust and the workflows; Kotlin follows once CodeQL supports Kotlin 2.5 (it stops below 2.4.30) |
 | `ci-installer.yml` | pull requests, pushes to `main` (changes to `installer.sh` or `server/`) | `installer.sh --unattended` in systemd containers (Debian, Ubuntu, Fedora, Arch) and in Docker mode on the runner: install, health check, first admin, update, uninstall |
@@ -14,6 +14,14 @@ the version as a comment; Dependabot keeps them up to date.
 
 Jobs skipped by a path filter count as successful, so a documentation-only change still passes
 every required check.
+
+## Baseline Profile
+
+The emulator job generates the app's Baseline Profile (module `android/baselineprofile`) and
+uploads it as the artifact `baseline-profile`. To ship a new one, download it after a change to the
+start-up path and commit it as `android/app/src/release/generated/baselineProfiles/`; release
+builds pick it up from there. The same job installs the minified `benchmarkRelease` build and
+starts it, so an R8 rule that breaks the start fails the job.
 
 ## Version numbers
 
