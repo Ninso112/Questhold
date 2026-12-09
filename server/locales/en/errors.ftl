@@ -20,6 +20,7 @@ password_incorrect = The password is wrong.
 reset_code_invalid = This reset code is invalid or has expired.
 already_in_party = You are already in a party.
 last_admin = Make another member admin first.
+server_admin_protected = The server admin resets their password on the server, not with a code.
 quest_already_completed = This quest has already been completed.
 not_assignee = This quest is assigned to someone else.
 ai_limit_reached = The AI limit for your party has been reached. Try again later.

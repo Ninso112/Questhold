@@ -534,10 +534,31 @@ async fn refresh_tokens_rotate_and_detect_reuse() {
 #[tokio::test]
 async fn admin_reset_code_sets_new_password() {
     let api = Api::new().await;
-    let ((alice, _), (bob, bob_id)) = api.party_of_two().await;
+    let ((alice, alice_id), (bob, bob_id)) = api.party_of_two().await;
     let uri = format!("/api/v1/party/members/{bob_id}/password-reset");
     let (status, _) = api.post(&uri, Some(&bob), json!({})).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+    // Even as admin, bob gets no reset code for alice, the server admin.
+    let (status, _) = api
+        .call(
+            Method::PATCH,
+            &format!("/api/v1/party/members/{bob_id}"),
+            Some(&alice),
+            Some(json!({ "party_role": "admin" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, res) = api
+        .post(
+            &format!("/api/v1/party/members/{alice_id}/password-reset"),
+            Some(&bob),
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        (status, res["error"]["code"].as_str()),
+        (StatusCode::FORBIDDEN, Some("server_admin_protected"))
+    );
     let (status, reset) = api.post(&uri, Some(&alice), json!({})).await;
     assert_eq!(status, StatusCode::CREATED);
     let body =

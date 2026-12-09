@@ -107,3 +107,18 @@ The app and the server check each other: `/api/v1/meta` tells the app the API ve
 oldest app it supports (`QUESTHOLD_MIN_APP_VERSION_CODE`). An app that is too old asks the user to
 update, one that is newer than the server tells them the server is out of date. The app updates
 itself from GitHub releases ([updates](updates.md)).
+
+## Forgotten passwords
+
+Party admins issue reset codes for their members in the app. Nobody can do that for the server
+admin (the account that holds the backup settings); create their code on the server, with the same
+settings the server runs with:
+
+```sh
+docker compose exec questhold questhold-server reset-code <username>   # Docker Compose
+docker exec questhold questhold-server reset-code <username>           # installer, Docker mode
+sudo systemd-run --uid=questhold -p EnvironmentFile=/etc/questhold/questhold.env --pipe --wait \
+  /opt/questhold/questhold-server reset-code <username>               # installer, binary mode
+```
+
+The code is valid for a day and is redeemed in the app under "Forgot password".
