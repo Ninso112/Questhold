@@ -21,7 +21,7 @@ use crate::{
     ai::Prompt,
     auth::AuthUser,
     error::{AppError, AppResult, Json},
-    i18n, new_id,
+    game, i18n, new_id,
     play::{self, party_locales, texts_for},
     push,
     rewards::{earn, spend},
@@ -30,31 +30,9 @@ use crate::{
 
 const PROMPT: &str = include_str!("../prompts/campaign.v1.md");
 const TEMPLATE_CHAPTERS: i64 = 5;
-const CHAPTER_XP_PER_MEMBER: i64 = 400;
-const CHAPTER_REWARD: i64 = 100;
-const ORDER_REWARD: i64 = 60;
-/// Season tiers: name, XP per member, gold for every member.
-pub const TIERS: [(&str, i64, i64); 3] = [
-    ("bronze", 300, 50),
-    ("silver", 1000, 150),
-    ("gold", 2500, 400),
-];
 const ORDER_KEYS: [&str; 8] = [
     "quests", "hard", "helped", "rooms", "kitchen", "cleaning", "laundry", "garden",
 ];
-/// Buildings and their highest level.
-pub const BUILDINGS: [(&str, i64); 3] = [("library", 5), ("tavern", 5), ("watchtower", 2)];
-const BUILDING_COST: i64 = 500;
-/// Rare events and how long they last, in minutes.
-pub const EVENTS: [(&str, i64); 4] = [
-    ("blessing", 120),
-    ("golden_hour", 60),
-    ("meteor_shower", 1440),
-    ("wandering_merchant", 1440),
-];
-/// One chance in this many per party and scheduler minute: about every two days.
-const EVENT_ODDS: u32 = 2880;
-const MAX_STAKE: i64 = 500;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -79,7 +57,7 @@ async fn pay_all(db: &mut SqliteConnection, party_id: &str, amount: i64) -> AppR
     Ok(())
 }
 
-/// A feed entry nobody in particular caused.
+/// A stable hash (FNV-1a) of a seed, for picks that must not change between runs.
 fn hash(seed: &str) -> u64 {
     seed.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
@@ -148,7 +126,7 @@ async fn season_json(
     let to = time::day_start(ends.tomorrow().expect("valid date"), tz);
     let xp = party_xp(db, party_id, &time::day_start(starts, tz), &to).await?;
     let members = crate::party::member_count(db, party_id).await?.max(1);
-    let tiers: Vec<Value> = TIERS
+    let tiers: Vec<Value> = game::TIERS
         .iter()
         .map(|(tier, per, reward)| {
             json!({ "tier": tier, "xp": per * members, "reward": reward, "reached": xp >= per * members })
@@ -168,7 +146,7 @@ async fn check_season(
     let season = season_json(tx, party_id, tz, now).await?;
     let key = season["key"].as_str().unwrap_or_default().to_owned();
     let at = time::fmt(now);
-    for (tier, _, reward) in TIERS {
+    for (tier, _, reward) in game::TIERS {
         let reached = season["tiers"]
             .as_array()
             .into_iter()
@@ -234,7 +212,7 @@ async fn current_chapter(
     )
     .fetch_one(&mut *db)
     .await?;
-    let goal = CHAPTER_XP_PER_MEMBER * crate::party::member_count(db, party_id).await?.max(1);
+    let goal = game::CHAPTER_XP_PER_MEMBER * crate::party::member_count(db, party_id).await?.max(1);
     let texts = template_chapter(&party_locales(db, party_id).await?, chapter).to_string();
     let status = if ai { "pending" } else { "ready" };
     sqlx::query!(
@@ -281,8 +259,8 @@ async fn advance_campaign(
         )
         .execute(&mut *tx)
         .await?;
-        pay_all(tx, party_id, CHAPTER_REWARD).await?;
-        let data = json!({ "chapter": chapter, "reward": CHAPTER_REWARD });
+        pay_all(tx, party_id, game::CHAPTER_REWARD).await?;
+        let data = json!({ "chapter": chapter, "reward": game::CHAPTER_REWARD });
         activity::add(tx, party_id, None, "chapter_completed", None, data).await?;
         if ai {
             written.push(chapter + 1);
@@ -501,7 +479,7 @@ async fn orders_json(
     .into_iter()
     .map(|o| {
         let done = progress[&o.key].as_i64().unwrap_or(0).min(o.target);
-        json!({ "key": o.key, "target": o.target, "progress": done, "reward": ORDER_REWARD, "done_at": o.done_at })
+        json!({ "key": o.key, "target": o.target, "progress": done, "reward": game::ORDER_REWARD, "done_at": o.done_at })
     })
     .collect())
 }
@@ -528,8 +506,8 @@ async fn check_orders(
         )
         .execute(&mut *tx)
         .await?;
-        pay_all(tx, party_id, ORDER_REWARD).await?;
-        let data = json!({ "key": key, "reward": ORDER_REWARD });
+        pay_all(tx, party_id, game::ORDER_REWARD).await?;
+        let data = json!({ "key": key, "reward": game::ORDER_REWARD });
         activity::add(tx, party_id, None, "order_fulfilled", None, data).await?;
     }
     Ok(())
@@ -554,7 +532,7 @@ pub async fn building_level(
 
 async fn buildings_json(db: &mut SqliteConnection, party_id: &str) -> AppResult<Vec<Value>> {
     let mut out = vec![];
-    for (key, max) in BUILDINGS {
+    for (key, max) in game::BUILDINGS {
         let (level, funds) = sqlx::query!(
             "SELECT level, funds FROM buildings WHERE party_id = ? AND key = ?",
             party_id,
@@ -563,7 +541,7 @@ async fn buildings_json(db: &mut SqliteConnection, party_id: &str) -> AppResult<
         .fetch_optional(&mut *db)
         .await?
         .map_or((0, 0), |b| (b.level, b.funds));
-        let next_cost = (level < max).then_some(BUILDING_COST * (level + 1));
+        let next_cost = (level < max).then_some(game::BUILDING_COST * (level + 1));
         out.push(json!({ "key": key, "level": level, "max_level": max, "funds": funds, "next_cost": next_cost }));
     }
     Ok(out)
@@ -582,7 +560,7 @@ async fn donate(
     Json(req): Json<Donation>,
 ) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
-    let max = BUILDINGS
+    let max = game::BUILDINGS
         .iter()
         .find(|(k, _)| *k == key)
         .map(|(_, m)| *m)
@@ -599,16 +577,19 @@ async fn donate(
     .fetch_optional(&mut *tx)
     .await?
     .map_or((0, 0), |b| (b.level, b.funds));
-    let needed: i64 = (level + 1..=max).map(|l| BUILDING_COST * l).sum::<i64>() - funds;
+    let needed: i64 = (level + 1..=max)
+        .map(|l| game::BUILDING_COST * l)
+        .sum::<i64>()
+        - funds;
     if needed <= 0 {
         return Err(AppError::conflict("building_maxed"));
     }
     let amount = req.amount.min(needed);
     spend(&mut tx, &user.id, amount).await?;
     funds += amount;
-    while level < max && funds >= BUILDING_COST * (level + 1) {
+    while level < max && funds >= game::BUILDING_COST * (level + 1) {
         level += 1;
-        funds -= BUILDING_COST * level;
+        funds -= game::BUILDING_COST * level;
         let data = json!({ "key": key, "level": level });
         activity::add(
             &mut tx,
@@ -662,7 +643,7 @@ pub async fn start_event(
     kind: &str,
     now: Timestamp,
 ) -> AppResult<String> {
-    let minutes = EVENTS
+    let minutes = game::EVENTS
         .iter()
         .find(|(k, _)| *k == kind)
         .map_or(60, |(_, m)| *m);
@@ -701,10 +682,10 @@ pub async fn run_events(state: &AppState, now: Timestamp) -> AppResult<usize> {
     .await?;
     let mut started = 0;
     for party_id in parties {
-        if rand::random_range(0..EVENT_ODDS) != 0 {
+        if rand::random_range(0..game::EVENT_ODDS) != 0 {
             continue;
         }
-        let kind = EVENTS[rand::random_range(0..EVENTS.len())].0;
+        let kind = game::EVENTS[rand::random_range(0..game::EVENTS.len())].0;
         let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
         let activity = start_event(&mut tx, &party_id, kind, now).await?;
         tx.commit().await?;
@@ -772,7 +753,7 @@ async fn challenge(
     Json(req): Json<Challenge>,
 ) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
-    if !(0..=MAX_STAKE).contains(&req.stake) {
+    if !(0..=game::MAX_STAKE).contains(&req.stake) {
         return Err(AppError::invalid("stake", "out_of_range"));
     }
     if !(1..=7).contains(&req.days) {
