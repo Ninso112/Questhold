@@ -252,6 +252,9 @@ async fn create_party(
     user: AuthUser,
     Json(req): Json<PartyCreate>,
 ) -> AppResult<impl IntoResponse> {
+    state
+        .limiter
+        .check(&format!("join:{}", user.id), 10, Duration::from_secs(3600))?;
     if user.party_id.is_some() {
         return Err(AppError::conflict("already_in_party"));
     }

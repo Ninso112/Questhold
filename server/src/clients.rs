@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::time::Duration;
 
 use axum::{
     Router,
@@ -23,7 +24,7 @@ use sqlx::SqliteConnection;
 use crate::{
     AppState,
     adventure::active_event,
-    auth::{AuthUser, random_token, sha256_hex},
+    auth::{AuthUser, ClientIp, random_token, sha256_hex},
     error::{AppError, AppResult},
     i18n,
     play::{iso_week, party_tz, texts_for},
@@ -121,8 +122,12 @@ async fn open_link(db: &mut SqliteConnection, token: &str) -> AppResult<(String,
 
 async fn calendar(
     State(state): State<AppState>,
+    ClientIp(ip): ClientIp,
     Path(file): Path<String>,
 ) -> AppResult<impl IntoResponse> {
+    state
+        .limiter
+        .check(&format!("link:{ip}"), 60, Duration::from_secs(60))?;
     let token = file.strip_suffix(".ics").ok_or_else(AppError::not_found)?;
     let mut conn = state.db.acquire().await?;
     let (party_id, _) = open_link(&mut conn, token).await?;
@@ -208,8 +213,12 @@ fn fold(line: &str) -> String {
 
 async fn board(
     State(state): State<AppState>,
+    ClientIp(ip): ClientIp,
     Path(token): Path<String>,
 ) -> AppResult<impl IntoResponse> {
+    state
+        .limiter
+        .check(&format!("link:{ip}"), 60, Duration::from_secs(60))?;
     let mut conn = state.db.acquire().await?;
     let (party_id, lang) = open_link(&mut conn, &token).await?;
     let tz = party_tz(&mut conn, &party_id).await?;

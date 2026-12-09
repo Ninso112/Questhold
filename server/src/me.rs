@@ -3,6 +3,8 @@
 
 //! `/me`: the signed-in user's profile, settings, password and account.
 
+use std::time::Duration;
+
 use axum::{
     Router,
     extract::State,
@@ -335,6 +337,11 @@ async fn change_password(
     user: AuthUser,
     Json(req): Json<PasswordChange>,
 ) -> AppResult<impl IntoResponse> {
+    state.limiter.check(
+        &format!("password:{}", user.id),
+        10,
+        Duration::from_secs(15 * 60),
+    )?;
     auth::validate_password("new_password", &req.new_password)?;
     check_password(&state, &user.id, req.current_password).await?;
     let hash = auth::hash_password(req.new_password).await?;
