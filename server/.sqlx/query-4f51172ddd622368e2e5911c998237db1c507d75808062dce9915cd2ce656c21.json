@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO xp_awards (id, user_id, quest_id, reason, amount, level_before, level_after, created_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "4f51172ddd622368e2e5911c998237db1c507d75808062dce9915cd2ce656c21"
+}

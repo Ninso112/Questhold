@@ -17,6 +17,7 @@ use sqlx::{Sqlite, SqliteExecutor, Transaction};
 use crate::{
     AppState, activity,
     auth::AuthUser,
+    award::{self, Award},
     error::{AppError, AppResult, Json, OptionalJson, Query},
     game::{self, Difficulty},
     household::{self, WindowInput},
@@ -929,52 +930,20 @@ async fn complete_quest(
     let mut leveled = Vec::new();
     for (recipient, reason, amount) in &shares {
         let (recipient, reason, amount) = (recipient.as_str(), *reason, *amount);
-        let xp_before = sqlx::query_scalar!("SELECT xp FROM users WHERE id = ?", recipient)
-            .fetch_one(&mut *tx)
-            .await?;
-        let xp_after = xp_before + amount;
-        let (level_before, level_after) =
-            (game::level_for_xp(xp_before), game::level_for_xp(xp_after));
         let gold = if recipient == user.id {
             completer_gold
         } else {
             game::award_gold(amount, reason == "helped")
         };
-        sqlx::query!(
-            "UPDATE users SET xp = ?, gold = gold + ? WHERE id = ?",
-            xp_after,
-            gold,
-            recipient
-        )
-        .execute(&mut *tx)
-        .await?;
-        let award_id = new_id();
-        sqlx::query!(
-            "INSERT INTO xp_awards (id, user_id, quest_id, reason, amount, level_before, level_after, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            award_id,
-            recipient,
-            quest_id,
+        let award = Award {
+            user_id: recipient,
+            quest_id: Some(&quest_id),
             reason,
-            amount,
-            level_before,
-            level_after,
-            now
-        )
-        .execute(&mut *tx)
-        .await?;
-        if level_after > level_before {
+            xp: amount,
+            gold,
+        };
+        if award::give(&mut tx, party_id, award, &now).await? {
             leveled.push(recipient.to_owned());
-            let data = json!({ "level": level_after, "title_key": game::title_key(level_after) });
-            activity::add(
-                &mut tx,
-                party_id,
-                Some(recipient),
-                "level_up",
-                Some(&quest_id),
-                data,
-            )
-            .await?;
         }
     }
     let total: i64 = shares.iter().map(|(.., xp)| xp).sum();

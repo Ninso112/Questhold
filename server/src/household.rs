@@ -20,8 +20,9 @@ use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
 use crate::{
-    AppState, activity,
+    AppState,
     auth::AuthUser,
+    award,
     error::{AppError, AppResult, Json},
     game, i18n, me, new_id, time,
 };
@@ -1025,36 +1026,14 @@ async fn errand(
     if today >= ERRAND_XP_PER_DAY {
         return Ok(());
     }
-    let xp_before = sqlx::query_scalar!("SELECT xp FROM users WHERE id = ?", user_id)
-        .fetch_one(&mut *conn)
-        .await?;
-    let xp_after = xp_before + ERRAND_XP;
-    let (before, after) = (game::level_for_xp(xp_before), game::level_for_xp(xp_after));
-    sqlx::query!(
-        "UPDATE users SET xp = ?, gold = gold + ? WHERE id = ?",
-        xp_after,
-        ERRAND_GOLD,
-        user_id
-    )
-    .execute(&mut *conn)
-    .await?;
-    let id = new_id();
-    sqlx::query!(
-        "INSERT INTO xp_awards (id, user_id, quest_id, reason, amount, level_before, level_after, created_at)
-         VALUES (?, ?, NULL, 'errand', ?, ?, ?, ?)",
-        id,
+    let award = award::Award {
         user_id,
-        ERRAND_XP,
-        before,
-        after,
-        now
-    )
-    .execute(&mut *conn)
-    .await?;
-    if after > before {
-        let data = json!({ "level": after, "title_key": game::title_key(after) });
-        activity::add(conn, party_id, Some(user_id), "level_up", None, data).await?;
-    }
+        quest_id: None,
+        reason: "errand",
+        xp: ERRAND_XP,
+        gold: ERRAND_GOLD,
+    };
+    award::give(conn, party_id, award, now).await?;
     Ok(())
 }
 
