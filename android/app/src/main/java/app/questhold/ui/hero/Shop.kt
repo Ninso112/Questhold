@@ -217,13 +217,16 @@ private fun PetSection(
     pet?.let { PetCard(it) }
     var species by remember(pet) { mutableStateOf(pet?.species ?: meta.petSpecies.firstOrNull().orEmpty()) }
     var name by remember(pet) { mutableStateOf(pet?.name.orEmpty()) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        meta.petSpecies.forEach { key ->
-            FilterChip(
-                selected = species == key,
-                onClick = { species = key },
-                label = { Text(PET_EMOJI[key] ?: key) },
-            )
+    // The species is fixed once adopted.
+    if (pet == null) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            meta.petSpecies.forEach { key ->
+                FilterChip(
+                    selected = species == key,
+                    onClick = { species = key },
+                    label = { Text(PET_EMOJI[key] ?: key) },
+                )
+            }
         }
     }
     OutlinedTextField(
@@ -234,7 +237,7 @@ private fun PetSection(
         modifier = Modifier.fillMaxWidth(),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (pet == null || species != pet.species || name != pet.name) {
+        if (pet == null || name != pet.name) {
             OutlinedButton(onClick = { viewModel.adopt(species, name) }, enabled = !busy) {
                 Text(stringResource(if (pet == null) R.string.pet_adopt else R.string.action_save))
             }

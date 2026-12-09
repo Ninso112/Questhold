@@ -22,7 +22,8 @@ All of it is cosmetic: nothing here changes XP or makes chores harder for anyone
   legendary items drop only from epic quests. An item already owned turns into its value in gold.
   Shop items are bought with gold. Each member shows up to three items in their profile. A rare
   or better find appears in the feed (`item_found`).
-- **Pets.** A member can adopt one companion (species and name, renaming allowed). It grows with
+- **Pets.** A member can adopt one companion (species and name, renaming allowed; *since v0.2.0
+  the species is fixed once adopted, audit B5, as species bonuses invited switching*). It grows with
   the member's level (baby, young, adult, legendary). Its mood follows the party: how many days
   since anyone in the party completed a quest (happy, content, sad, neglected); feeding it for
   gold keeps it one mood better for two days, at most a week ahead. A sad pet is a nudge, never a

@@ -388,8 +388,10 @@ paths:
     put:
       tags: [items]
       operationId: adoptPet
-      summary: Adopt a pet, or rename it or change its species
-      description: The pet grows with its owner's level; its mood follows the party's activity.
+      summary: Adopt a pet, or rename it
+      description: |
+        The pet grows with its owner's level; its mood follows the party's activity. Its species is
+        fixed once adopted: renaming sends the same species.
       requestBody:
         required: true
         content:
@@ -403,6 +405,11 @@ paths:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "400": { $ref: "#/components/responses/ValidationError" }
+        "409":
+          description: "`pet_species_fixed`: the pet already has another species"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /api/v1/me/pet/feed:
     post:

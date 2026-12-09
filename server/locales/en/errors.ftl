@@ -33,6 +33,7 @@ already_owned = You already own this item.
 not_for_sale = This item can't be bought, only found.
 showcase_full = You can show at most three items. Hide one first.
 pet_full = Your pet is full for the whole week.
+pet_species_fixed = Your pet keeps the species you adopted.
 too_many_shields = You already hold the most shields you can.
 swap_closed = This swap offer is no longer open.
 swap_outdated = One of the quests has changed, so the swap was withdrawn.

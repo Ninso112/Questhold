@@ -21,7 +21,7 @@ pub struct PetInput {
     name: String,
 }
 
-/// `PUT /me/pet`: adopts a pet, or renames it (and changes its species).
+/// `PUT /me/pet`: adopts a pet, or renames it. The species is fixed once adopted (audit B5).
 pub async fn adopt(
     State(state): State<AppState>,
     user: AuthUser,
@@ -35,10 +35,16 @@ pub async fn adopt(
         return Err(AppError::invalid("name", "invalid_length"));
     }
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    let species = sqlx::query_scalar!("SELECT species FROM pets WHERE user_id = ?", user.id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if species.is_some_and(|s| s != req.species) {
+        return Err(AppError::conflict("pet_species_fixed"));
+    }
     let now = time::now_str();
     sqlx::query!(
         "INSERT INTO pets (user_id, species, name, adopted_at) VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT (user_id) DO UPDATE SET species = ?2, name = ?3",
+         ON CONFLICT (user_id) DO UPDATE SET name = ?3",
         user.id,
         req.species,
         name,
