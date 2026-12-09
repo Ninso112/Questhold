@@ -7,6 +7,7 @@ mod common;
 
 mod access;
 mod auth;
+mod balance;
 mod clients;
 mod features;
 mod game;
