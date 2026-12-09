@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Uploading a profile picture with an image model configured hung until the database gave up,
+  and the app reported no connection: the AI quota is now reserved before the upload's write
+  transaction.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

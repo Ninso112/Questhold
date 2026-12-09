@@ -41,13 +41,14 @@ pub async fn upload(
         .filter(|k| *k != "image/webp" && declared.starts_with(k))
         .ok_or_else(|| AppError::invalid("image", "not_jpeg_or_png"))?;
     let day = &time::now_str()[..10];
-    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
+    // Decided before the write transaction: `story::reserve` opens its own, and SQLite has one
+    // writer at a time, so reserving inside ours would wait for itself until busy_timeout.
     let painted_today = sqlx::query_scalar!(
         "SELECT portraits FROM avatars WHERE user_id = ? AND portrait_day = ?",
         user.id,
         day
     )
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&state.db)
     .await?
     .unwrap_or(0);
     let paint = state.ai.can_paint()
@@ -56,6 +57,7 @@ pub async fn upload(
             Some(party) => story::reserve(&state, party).await?,
             None => false,
         };
+    let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     let status = if paint { "painting" } else { "photo" };
     let now = time::now_str();
     let bytes = body.to_vec();

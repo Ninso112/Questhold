@@ -20,7 +20,7 @@ use questhold_server::{
     AppState,
     ai::{Ai, AiError, MockFn},
     app, chronicle,
-    config::{AiConfig, Config, StyleConfig},
+    config::{AiConfig, Config, ProviderKind, StyleConfig},
     connect,
     push::{BoxFuture, Delivery, PushSender},
     series,
@@ -757,6 +757,40 @@ async fn failing_or_missing_ai_falls_back_to_templates() {
         .await;
     let quest = api.settled(&alice, quest["id"].as_str().unwrap()).await;
     assert_eq!(quest["story_status"], "fallback");
+}
+
+#[tokio::test]
+async fn a_photo_is_painted_in_the_background() {
+    // The painter is unreachable: the upload must still answer at once, then fall back to the photo.
+    let ai = AiConfig {
+        provider: ProviderKind::OpenAi,
+        base_url: "http://127.0.0.1:9".into(),
+        image_model: Some("painter".into()),
+        max_retries: 0,
+        ..AiConfig::default()
+    };
+    let api = Api::with_ai(None, ai).await;
+    let ((alice, _), _) = api.party_of_two().await;
+    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+    let (status, me) = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        api.upload_avatar(&alice, png, "image/png"),
+    )
+    .await
+    .expect("the upload waited for something");
+    assert_eq!(
+        (status, me["avatar_status"].clone()),
+        (StatusCode::OK, json!("painting")),
+        "{me}"
+    );
+    for _ in 0..50 {
+        let (_, me) = api.get("/api/v1/me", &alice).await;
+        if me["avatar_status"] == "photo" {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    panic!("the portrait never fell back to the photo");
 }
 
 #[tokio::test]
