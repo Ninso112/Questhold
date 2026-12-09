@@ -57,6 +57,10 @@ cd android
 ./gradlew connectedDebugAndroidTest   # Compose UI tests, needs a running emulator or device
 ```
 
+Which classes Compose treats as stable is set in `app/compose-stability.conf` (API models, lists,
+`java.time`). `./gradlew :app:compileDebugKotlin --rerun -Pquesthold.composeReports` writes the
+compiler's stability reports to `app/build/compose-reports`.
+
 Release builds only talk to servers over HTTPS. Debug builds also accept plain HTTP, so the
 emulator can reach a local server at `http://10.0.2.2:8080`.
 
