@@ -132,7 +132,7 @@ The numbers of [ADR 0017](decisions/0017-adventure.md), kept in `server/src/perk
   completion in the last 2 hours (max. 5), talents (diligence +2 % XP, fortune +4 % gold per rank),
   library +2 % XP and tavern +3 % gold per level, the pet (dog XP, cat gold +5 % per power),
   consumables (XP potion +50 % XP, gold charm +50 % gold), events (blessing +50 % XP, golden hour
-  +100 % gold).
+  +100 % gold). The two are separate: gold is the award before any XP bonus, plus the gold bonus.
 - **Drop chance** plus: luck talent 3 points per rank, owl 3 per power, lucky clover 20, meteor
   shower 15.
 - **Pet power**: young 1, adult 2, legendary 3, only while content or happy. Dragon +10 % boss
