@@ -38,6 +38,13 @@ pub struct Api {
     pub path: std::path::PathBuf,
 }
 
+/// A fresh database file in a folder of its own: backups land next to it.
+pub fn temp_db() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("questhold-test-{}", uuid::Uuid::now_v7()));
+    std::fs::create_dir(&dir).unwrap();
+    dir.join("questhold.db")
+}
+
 impl Drop for Api {
     fn drop(&mut self) {
         for suffix in ["", "-wal", "-shm"] {
@@ -53,10 +60,11 @@ impl Api {
 
     /// A server whose AI answers through `mock`.
     pub async fn with_ai(mock: Option<MockFn>, ai: AiConfig) -> Self {
-        // A folder per test: backups land next to the database.
-        let dir = std::env::temp_dir().join(format!("questhold-test-{}", uuid::Uuid::now_v7()));
-        std::fs::create_dir(&dir).unwrap();
-        let path = dir.join("questhold.db");
+        Self::open(temp_db(), mock, ai).await
+    }
+
+    /// A server on the database at `path`, which it migrates to the current schema.
+    pub async fn open(path: std::path::PathBuf, mock: Option<MockFn>, ai: AiConfig) -> Self {
         let db = connect(&format!("sqlite://{}", path.display()))
             .await
             .unwrap();
