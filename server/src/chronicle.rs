@@ -16,7 +16,7 @@ use crate::{
     auth::AuthUser,
     error::{AppError, AppResult, Query},
     i18n,
-    quests::{check_limit, page},
+    paging::{check_limit, page},
     story::{self, Source},
     style::Style,
     time,

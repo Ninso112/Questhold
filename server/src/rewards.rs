@@ -17,9 +17,9 @@ use crate::{
     AppState,
     auth::{self, AuthUser},
     error::{AppError, AppResult, Json, Query},
-    game, new_id, push,
-    quests::{check_limit, page},
-    time,
+    game, new_id,
+    paging::{check_limit, page},
+    push, time,
 };
 
 pub async fn earn(db: &mut SqliteConnection, user_id: &str, amount: i64) -> AppResult<()> {

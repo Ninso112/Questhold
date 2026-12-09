@@ -22,7 +22,7 @@ use crate::{
     auth::AuthUser,
     error::{AppError, AppResult, Query},
     game, i18n, me,
-    quests::{check_limit, page},
+    paging::{check_limit, page},
     story, time,
 };
 

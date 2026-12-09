@@ -18,6 +18,7 @@ pub mod household;
 pub mod i18n;
 pub mod items;
 pub mod me;
+pub mod paging;
 pub mod party;
 pub mod perks;
 pub mod play;
