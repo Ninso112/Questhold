@@ -3,7 +3,7 @@
 
 //! Steps, rooms and other household fields of a quest, and how a completion is shared.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use axum::{
     extract::{Path, State},
@@ -23,55 +23,77 @@ use crate::{
 
 use super::*;
 
-/// The household fields of a quest's JSON.
+/// The household fields of each quest's JSON, by quest id; `ids` is a JSON array of quest ids.
 pub async fn quest_fields(
     conn: &mut SqliteConnection,
-    quest_id: &str,
-) -> AppResult<serde_json::Map<String, Value>> {
-    let q = sqlx::query!(
-        r#"SELECT q.room_id, q.window_start, q.window_end, q.window_days, p.time_zone,
+    ids: &str,
+) -> AppResult<HashMap<String, serde_json::Map<String, Value>>> {
+    let rows = sqlx::query!(
+        r#"SELECT q.id, q.room_id, q.window_start, q.window_end, q.window_days, p.time_zone,
                   (SELECT b.id FROM quests b WHERE b.id = q.blocked_by AND b.status = 'open') AS "blocked_by?: String"
-           FROM quests q JOIN parties p ON p.id = q.party_id WHERE q.id = ?"#,
-        quest_id
+           FROM quests q JOIN parties p ON p.id = q.party_id
+           WHERE q.id IN (SELECT value FROM json_each(?))"#,
+        ids
     )
-    .fetch_one(&mut *conn)
+    .fetch_all(&mut *conn)
     .await?;
-    let tz = TimeZone::get(&q.time_zone).unwrap_or(TimeZone::UTC);
-    let in_window = match (&q.window_start, &q.window_end, q.window_days) {
-        (Some(s), Some(e), Some(d)) => in_window(s, e, d, &tz, time::now()),
-        _ => true,
-    };
-    let steps: Vec<Value> = sqlx::query!(
-        "SELECT id, title, done_by, done_at FROM quest_steps WHERE quest_id = ? ORDER BY position",
-        quest_id
+    let mut steps: HashMap<String, Vec<Value>> = HashMap::new();
+    for s in sqlx::query!(
+        "SELECT quest_id, id, title, done_by, done_at FROM quest_steps
+         WHERE quest_id IN (SELECT value FROM json_each(?)) ORDER BY quest_id, position",
+        ids
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    {
+        steps.entry(s.quest_id).or_default().push(
+            json!({ "id": s.id, "title": s.title, "done_by": s.done_by, "done_at": s.done_at }),
+        );
+    }
+    let mut photos: HashMap<String, Value> = sqlx::query!(
+        "SELECT quest_id, user_id, created_at FROM quest_photos
+         WHERE quest_id IN (SELECT value FROM json_each(?))",
+        ids
     )
     .fetch_all(&mut *conn)
     .await?
     .into_iter()
-    .map(|s| json!({ "id": s.id, "title": s.title, "done_by": s.done_by, "done_at": s.done_at }))
+    .map(|p| {
+        (
+            p.quest_id,
+            json!({ "user_id": p.user_id, "created_at": p.created_at }),
+        )
+    })
     .collect();
-    let photo = sqlx::query!(
-        "SELECT user_id, created_at FROM quest_photos WHERE quest_id = ?",
-        quest_id
-    )
-    .fetch_optional(&mut *conn)
-    .await?
-    .map(|p| json!({ "user_id": p.user_id, "created_at": p.created_at }));
-    let mut map = serde_json::Map::new();
-    map.insert("room_id".into(), json!(q.room_id));
-    map.insert("blocked_by".into(), json!(q.blocked_by));
-    map.insert(
-        "window".into(),
-        window_json(
-            q.window_start.as_deref(),
-            q.window_end.as_deref(),
-            q.window_days,
-        ),
-    );
-    map.insert("in_window".into(), json!(in_window));
-    map.insert("steps".into(), json!(steps));
-    map.insert("photo".into(), json!(photo));
-    Ok(map)
+    let now = time::now();
+    Ok(rows
+        .into_iter()
+        .map(|q| {
+            let tz = TimeZone::get(&q.time_zone).unwrap_or(TimeZone::UTC);
+            let in_window = match (&q.window_start, &q.window_end, q.window_days) {
+                (Some(s), Some(e), Some(d)) => in_window(s, e, d, &tz, now),
+                _ => true,
+            };
+            let mut map = serde_json::Map::new();
+            map.insert("room_id".into(), json!(q.room_id));
+            map.insert("blocked_by".into(), json!(q.blocked_by));
+            map.insert(
+                "window".into(),
+                window_json(
+                    q.window_start.as_deref(),
+                    q.window_end.as_deref(),
+                    q.window_days,
+                ),
+            );
+            map.insert("in_window".into(), json!(in_window));
+            map.insert(
+                "steps".into(),
+                json!(steps.remove(&q.id).unwrap_or_default()),
+            );
+            map.insert("photo".into(), photos.remove(&q.id).unwrap_or(Value::Null));
+            (q.id, map)
+        })
+        .collect())
 }
 
 /// 400 unless `room_id` is a room of the party.

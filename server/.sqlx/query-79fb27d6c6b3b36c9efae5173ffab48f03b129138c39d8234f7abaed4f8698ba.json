@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT q.id, q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by,\n                  q.due_date, q.due_time, q.due_at, q.status, q.story_status, q.story_title, q.story_text,\n                  q.completion_story, q.story_locale, q.created_by, q.created_at, q.updated_at, q.series_id,\n                  q.style_preset, q.cursed_at, q.category,\n                  s.rrule AS \"rrule?\", s.active AS \"active?\", s.streak AS \"streak?\", s.best_streak AS \"best_streak?\"\n           FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id\n           WHERE q.id = ? AND q.party_id = ?",
+  "query": "SELECT q.id, q.title, q.description, q.difficulty, q.xp_reward, q.assignee_id, q.accepted_by,\n                  q.due_date, q.due_time, q.due_at, q.status, q.story_status, q.story_title, q.story_text,\n                  q.completion_story, q.story_locale, q.created_by, q.created_at, q.updated_at, q.series_id,\n                  q.style_preset, q.cursed_at, q.category,\n                  s.rrule AS \"rrule?\", s.active AS \"active?\", s.streak AS \"streak?\", s.best_streak AS \"best_streak?\"\n           FROM quests q LEFT JOIN quest_series s ON s.id = q.series_id\n           WHERE q.party_id = ? AND q.id IN (SELECT value FROM json_each(?))",
   "describe": {
     "columns": [
       {
@@ -334,5 +334,5 @@
       true
     ]
   },
-  "hash": "07c7a66eaf7a0263255d6439590838cee1783fdd2b8db6279c2827e12a2d0641"
+  "hash": "79fb27d6c6b3b36c9efae5173ffab48f03b129138c39d8234f7abaed4f8698ba"
 }
