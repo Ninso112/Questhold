@@ -73,7 +73,7 @@ On Sundays the chronicle is joined by a review of the week
 chore that waited longest and the weekly boss. Each week's boss is invented once, in all
 the party's languages in one request, from the open chores ([`boss.v1.md`](../server/prompts/boss.v1.md)). A hero's profile gets a short
 description at most once a day per hero and language ([`hero.v1.md`](../server/prompts/hero.v1.md)),
-built from their statistics, class and recent deeds. Quests nobody claimed for three days are
+built from their statistics, class and recent deeds. Quests nobody claimed for three days past their due date are
 cursed and retold more dramatically. All of these count as AI requests and fall back to templates
 from `server/locales/*/stories.ftl`.
 

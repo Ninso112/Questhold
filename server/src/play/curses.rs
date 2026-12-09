@@ -24,7 +24,8 @@ pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
         "UPDATE quests SET cursed_at = ?, story_status = 'pending', story_rev = story_rev + 1
          WHERE party_id = ? AND status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL
            -- A watchtower holds the curse off a day per level (ADR 0017).
-           AND created_at <= strftime('%Y-%m-%dT%H:%M:%SZ', ?, '-' || (SELECT COALESCE(MAX(b.level), 0)
+           -- Counted from the due date, or from creation without one (audit B4).
+           AND COALESCE(due_at, created_at) <= strftime('%Y-%m-%dT%H:%M:%SZ', ?, '-' || (SELECT COALESCE(MAX(b.level), 0)
                FROM buildings b WHERE b.party_id = quests.party_id AND b.key = 'watchtower') || ' days')
            -- Nobody curses the chores of someone resting (ADR 0016).
            AND NOT EXISTS (SELECT 1 FROM rests r WHERE r.user_id = quests.assignee_id
