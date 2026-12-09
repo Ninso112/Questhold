@@ -4,7 +4,10 @@
 //! Game systems a party turns on and off (ADR 0019).
 
 use axum::http::{Method, StatusCode};
-use questhold_server::chronicle;
+use questhold_server::{
+    chronicle,
+    config::{AiConfig, ProviderKind},
+};
 use serde_json::json;
 
 use crate::common::*;
@@ -266,5 +269,107 @@ async fn new_parties_start_from_a_profile() {
     assert_eq!(
         (status, res["error"]["details"]["feature"].as_str()),
         (StatusCode::FORBIDDEN, Some("shopping"))
+    );
+}
+
+/// Which prompt a recorded AI call used.
+fn kinds(prompts: &Prompts) -> Vec<&'static str> {
+    let kinds = [
+        ("playful boss", "boss"),
+        ("never-ending campaign", "campaign"),
+        ("chronicle of the day", "chronicle"),
+        ("look back on the party's week", "weekly"),
+        ("one chore into a short quest story", "story"),
+        ("describe one hero", "hero"),
+    ];
+    prompts
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(system, _)| {
+            kinds
+                .iter()
+                .find(|(phrase, _)| system.contains(phrase))
+                .map_or("other", |(_, kind)| *kind)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn systems_that_are_off_ask_the_ai_nothing() {
+    let reply = json!({ "title": "A Tale", "story": "Once upon a chore.", "completion_story": "Done!", "text": "A day.", "name": "Dustlord" });
+    let (mock, prompts) = recording(Ok(reply));
+    let api = Api::with_ai(Some(mock), AiConfig::default()).await;
+    let ((alice, _), (bob, _)) = api.party_of_two().await;
+    let (status, _) = toggle(
+        &api,
+        &alice,
+        json!({ "boss": false, "adventure": false, "curses": false, "chronicle": false }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    // The chronicle would be due all day long.
+    api.call(
+        Method::PATCH,
+        "/api/v1/party",
+        Some(&alice),
+        Some(json!({ "chronicle": { "time": "00:00" } })),
+    )
+    .await;
+
+    // Stories are core: a new quest gets one.
+    let quest = api
+        .quest(&bob, json!({ "title": "Fridge", "difficulty": "medium" }))
+        .await;
+    api.settled(&bob, quest["id"].as_str().unwrap()).await;
+    let forgotten = api
+        .quest(&bob, json!({ "title": "Oven", "difficulty": "hard" }))
+        .await;
+    api.settled(&bob, forgotten["id"].as_str().unwrap()).await;
+    api.complete(&bob, &quest, json!({})).await;
+    let now = jiff::Timestamp::now();
+    let later = now + jiff::SignedDuration::from_hours(24 * 4);
+    questhold_server::play::curse_due(&api.state, later)
+        .await
+        .unwrap();
+    chronicle::run_due(&api.state, now).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let off = kinds(&prompts);
+    assert!(off.iter().all(|k| *k == "story"), "{off:?}");
+    let stories = off.len();
+
+    // Switched on again, the same day asks for the chronicle and retells the cursed quest.
+    toggle(&api, &alice, json!({ "curses": true, "chronicle": true })).await;
+    questhold_server::play::curse_due(&api.state, later)
+        .await
+        .unwrap();
+    api.settled(&bob, forgotten["id"].as_str().unwrap()).await;
+    chronicle::run_due(&api.state, now).await.unwrap();
+    let on = kinds(&prompts);
+    assert!(on[stories..].contains(&"chronicle"), "{on:?}");
+    assert!(
+        on[stories..].contains(&"story"),
+        "the curse retells: {on:?}"
+    );
+}
+
+#[tokio::test]
+async fn portraits_off_keeps_the_photo() {
+    // A painter is configured, but the party does not want portraits.
+    let ai = AiConfig {
+        provider: ProviderKind::OpenAi,
+        base_url: "http://127.0.0.1:9".into(),
+        image_model: Some("painter".into()),
+        max_retries: 0,
+        ..AiConfig::default()
+    };
+    let api = Api::with_ai(None, ai).await;
+    let ((alice, _), _) = api.party_of_two().await;
+    toggle(&api, &alice, json!({ "portraits": false })).await;
+    let (status, me) = api.upload_avatar(&alice, tiny_png(), "image/png").await;
+    assert_eq!(
+        (status, me["avatar_status"].clone()),
+        (StatusCode::OK, json!("photo")),
+        "{me}"
     );
 }
