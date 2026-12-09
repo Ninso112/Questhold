@@ -19,6 +19,10 @@ The member who completes a quest receives the full reward; every helper they nam
 base XP (at least 1), or their share of the quest's steps if that is more
 (see [ADR 0005](decisions/0005-quest-completion-and-helpers.md)).
 
+The first 600 quest XP of a member's day pay in full, everything beyond pays 25 % (at least 1), and
+the gold of that award shrinks alike. The day is the party's local day. Honest households rarely
+reach it; it keeps self-made epic quests from paying without end.
+
 ## Levels
 
 Total XP needed to reach a level:

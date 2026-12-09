@@ -129,6 +129,13 @@ pub fn award_xp(xp_reward: i64, cursed: bool) -> i64 {
     }
 }
 
+/// What a member keeps of a quest award of `xp` after `earned` quest XP today: the full rate up
+/// to [`DAILY_FULL_XP`], [`OVER_CAP_PCT`] beyond it, at least 1 (audit B3).
+pub fn soft_cap(earned: i64, xp: i64) -> i64 {
+    let full = xp.min((DAILY_FULL_XP - earned).max(0));
+    (full + (xp - full) * OVER_CAP_PCT / 100).max(xp.min(1))
+}
+
 /// XP for a helper the completer names: a share of the base award, at least 1 (audit B2).
 pub fn helper_xp(base: i64) -> i64 {
     (base * HELPER_SHARE_PCT / 100).max(1)
@@ -235,6 +242,10 @@ pub fn pet_mood(idle_days: i64, fed: bool) -> &'static str {
 
 // ---------- game values (docs/game-mechanics.md lists them; a test checks it) ----------
 
+/// Quest XP a member earns at the full rate each (party-local) day.
+pub const DAILY_FULL_XP: i64 = 600;
+/// The rate beyond [`DAILY_FULL_XP`], in percent; gold follows XP.
+pub const OVER_CAP_PCT: i64 = 25;
 /// A named helper's share of the base XP, in percent; gold follows XP.
 pub const HELPER_SHARE_PCT: i64 = 50;
 /// Extra XP for a quest completed with a proof photo, in percent (at least 1).
@@ -375,6 +386,10 @@ mod tests {
         assert_eq!(award_xp(15, true), 23);
         assert_eq!(helper_xp(40), 20);
         assert_eq!(helper_xp(1), 1);
+        assert_eq!(soft_cap(0, 175), 175);
+        assert_eq!(soft_cap(500, 175), 100 + 75 / 4);
+        assert_eq!(soft_cap(900, 100), 25);
+        assert_eq!(soft_cap(900, 2), 1);
         assert!(unlocked(&FRAMES, "bronze", 5) && !unlocked(&FRAMES, "silver", 9));
         assert!(!unlocked(&FRAMES, "nope", 99));
         assert_eq!(boss_hp(2, 0), 300);
@@ -433,6 +448,10 @@ mod tests {
         );
         let expected = [
             format!("every helper they name gets {HELPER_SHARE_PCT} % of the base XP"),
+            format!(
+                "first {DAILY_FULL_XP} quest XP of a member's day pay in full, everything beyond \
+                 pays {OVER_CAP_PCT} %"
+            ),
             format!("A proof photo adds {PHOTO_BONUS_PCT} % XP"),
             format!(
                 "A checked shopping item pays {ERRAND_XP} XP and {ERRAND_GOLD} gold, up to \

@@ -2756,3 +2756,31 @@ async fn the_daily_cleanup_deletes_only_what_nothing_reads_again() {
             .unwrap();
     assert!(live >= 2, "the members' current refresh tokens stay");
 }
+
+#[tokio::test]
+async fn quest_xp_beyond_the_daily_soft_cap_pays_a_quarter() {
+    let api = Api::new().await;
+    let ((alice, _), _) = api.party_of_two().await;
+    // Four epic quests: the fourth crosses 600 XP.
+    let mut amounts = vec![];
+    for i in 0..4 {
+        let quest = api
+            .quest(
+                &alice,
+                json!({ "title": format!("Epic {i}"), "difficulty": "epic" }),
+            )
+            .await;
+        let done = api.complete(&alice, &quest, json!({})).await;
+        amounts.push(done["awards"][0]["amount"].as_i64().unwrap());
+    }
+    // The combo adds 5 % per completion in a row (183, 192, 201), before the cap.
+    assert_eq!(amounts[..3], [175, 183, 192], "{amounts:?}");
+    let earned: i64 = amounts[..3].iter().sum();
+    assert_eq!(
+        amounts[3],
+        questhold_server::game::soft_cap(earned, 201),
+        "{amounts:?}"
+    );
+    // 50 XP left at the full rate, 151 at 25 %.
+    assert_eq!(amounts[3], 50 + 151 / 4);
+}
