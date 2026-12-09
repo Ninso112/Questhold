@@ -53,5 +53,10 @@ pub async fn run(state: &AppState, now: Timestamp) -> AppResult<u64> {
         .await?
         .rows_affected();
     tx.commit().await?;
+    // Fresh table statistics, so period queries (season, orders) use the date indexes once the
+    // history is long. 0x10000: check every table, not only those this connection has read.
+    sqlx::query("PRAGMA optimize = 0x10002")
+        .execute(&state.db)
+        .await?;
     Ok(deleted)
 }
