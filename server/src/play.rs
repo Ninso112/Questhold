@@ -14,9 +14,9 @@ use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
 use crate::{
-    AppState,
+    AppState, activity,
     ai::Prompt,
-    auth::{self, AuthUser},
+    auth::AuthUser,
     error::{AppError, AppResult, Json},
     game, hero, i18n, me, new_id, push,
     rewards::{earn, spend},
@@ -168,10 +168,10 @@ pub async fn damage(
         .flatten()
         .map(|(locale, t)| (locale.clone(), t["name"].clone()))
         .collect();
-    let activity = auth::add_activity(
+    let activity = activity::add(
         tx,
         party_id,
-        actor,
+        Some(actor),
         "boss_defeated",
         None,
         json!({ "week": week, "reward": reward, "names": names }),
@@ -476,17 +476,16 @@ pub async fn curse_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
     .await?);
     }
     for q in &cursed {
-        let (id, data) = (new_id(), json!({ "title": q.title }).to_string());
-        sqlx::query!(
-            "INSERT INTO activities (id, party_id, actor_id, type, quest_id, data, created_at)
-             VALUES (?, ?, NULL, 'quest_cursed', ?, ?, ?)",
-            id,
-            q.party_id,
-            q.id,
+        let data = json!({ "title": q.title });
+        activity::add_at(
+            &mut tx,
+            &at,
+            &q.party_id,
+            None,
+            "quest_cursed",
+            Some(&q.id),
             data,
-            at
         )
-        .execute(&mut *tx)
         .await?;
     }
     tx.commit().await?;
@@ -688,14 +687,12 @@ pub async fn accept_swap(
     hand_over(&mut tx, &take, &to, &from).await?;
     close_swap(&mut tx, &swap_id, "accepted").await?;
     let swap = swap_json(&mut tx, party_id, &swap_id).await?;
-    let activity = auth::add_activity(
+    let activity = activity::add(
         &mut tx,
-        party_id,
-        &to,
+        party_id, Some(&to),
         "quest_swapped",
         None,
-        json!({ "with_user_id": from, "gave": swap["take"]["title"], "got": swap["give"]["title"] }),
-    )
+        json!({ "with_user_id": from, "gave": swap["take"]["title"], "got": swap["give"]["title"] }))
     .await?;
     tx.commit().await?;
     push::notify(

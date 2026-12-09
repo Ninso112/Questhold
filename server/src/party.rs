@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use sqlx::{Sqlite, Transaction};
 
 use crate::{
-    AppState,
+    AppState, activity,
     auth::{self, AuthUser},
     error::{AppError, AppResult, Json, OptionalJson},
     game, me, new_id, time,
@@ -160,7 +160,15 @@ async fn add_member(
     )
     .execute(&mut **tx)
     .await?;
-    auth::add_activity(tx, party_id, user_id, "member_joined", None, json!({})).await?;
+    activity::add(
+        tx,
+        party_id,
+        Some(user_id),
+        "member_joined",
+        None,
+        json!({}),
+    )
+    .await?;
     Ok(())
 }
 
@@ -215,7 +223,7 @@ async fn remove_from_party(
     )
     .execute(&mut **tx)
     .await?;
-    auth::add_activity(tx, party_id, user_id, "member_left", None, json!({})).await?;
+    activity::add(tx, party_id, Some(user_id), "member_left", None, json!({})).await?;
     Ok(())
 }
 

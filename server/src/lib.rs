@@ -3,6 +3,7 @@
 
 //! Questhold server: HTTP API for the household quest RPG.
 
+pub mod activity;
 pub mod adventure;
 pub mod ai;
 pub mod auth;

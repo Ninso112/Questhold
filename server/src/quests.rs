@@ -15,8 +15,8 @@ use serde_json::{Value, json};
 use sqlx::{Sqlite, SqliteExecutor, Transaction};
 
 use crate::{
-    AppState,
-    auth::{self, AuthUser},
+    AppState, activity,
+    auth::AuthUser,
     error::{AppError, AppResult, Json, OptionalJson, Query},
     game::{self, Difficulty},
     household::{self, WindowInput},
@@ -453,10 +453,10 @@ async fn create_quest(
     .execute(&mut *tx)
     .await?;
     household::set_steps(&mut tx, &id, &steps).await?;
-    auth::add_activity(
+    activity::add(
         &mut tx,
         party_id,
-        &user.id,
+        Some(&user.id),
         "quest_created",
         Some(&id),
         json!({ "title": title, "story_title": null }),
@@ -907,15 +907,13 @@ async fn complete_quest(
     let amount = shares[0].2;
     let helper_ids: Vec<&str> = shares[1..].iter().map(|(id, ..)| id.as_str()).collect();
     let bounty = crate::rewards::bounty_of(&mut tx, &quest_id).await?;
-    auth::add_activity(
+    activity::add(
         &mut tx,
-        party_id,
-        &user.id,
+        party_id, Some(&user.id),
         "quest_completed",
         Some(&quest_id),
         json!({ "title": q.title, "story_title": q.story_title, "xp": amount, "helper_ids": helper_ids,
-                "streak": streak, "cursed": cursed, "bounty": bounty }),
-    )
+                "streak": streak, "cursed": cursed, "bounty": bounty }))
     .await?;
     if bounty > 0 {
         crate::rewards::earn(&mut tx, &user.id, bounty).await?;
@@ -968,10 +966,10 @@ async fn complete_quest(
         if level_after > level_before {
             leveled.push(recipient.to_owned());
             let data = json!({ "level": level_after, "title_key": game::title_key(level_after) });
-            auth::add_activity(
+            activity::add(
                 &mut tx,
                 party_id,
-                recipient,
+                Some(recipient),
                 "level_up",
                 Some(&quest_id),
                 data,
@@ -987,7 +985,15 @@ async fn complete_quest(
     if party_level.1 > party_level.0 {
         let data =
             json!({ "level": party_level.1, "title_key": game::party_title_key(party_level.1) });
-        auth::add_activity(&mut tx, party_id, &user.id, "party_level_up", None, data).await?;
+        activity::add(
+            &mut tx,
+            party_id,
+            Some(&user.id),
+            "party_level_up",
+            None,
+            data,
+        )
+        .await?;
     }
     let hit = total + total * boost.boss_pct / 100;
     let defeated = crate::play::damage(&mut tx, party_id, &user.id, hit).await?;

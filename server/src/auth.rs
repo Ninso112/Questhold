@@ -27,7 +27,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Sqlite, Transaction};
 
 use crate::{
-    AppState,
+    AppState, activity,
     error::{AppError, AppResult, Json},
     i18n, me, new_id, time,
 };
@@ -352,32 +352,6 @@ pub async fn redeem_invite(tx: &mut Transaction<'_, Sqlite>, code: &str) -> AppR
         .ok_or_else(|| AppError::forbidden_because("invite_invalid"))
 }
 
-pub async fn add_activity(
-    tx: &mut sqlx::SqliteConnection,
-    party_id: &str,
-    actor_id: &str,
-    kind: &str,
-    quest_id: Option<&str>,
-    data: Value,
-) -> AppResult<String> {
-    let id = new_id();
-    let data = data.to_string();
-    let now = time::now_str();
-    sqlx::query!(
-        "INSERT INTO activities (id, party_id, actor_id, type, quest_id, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        id,
-        party_id,
-        actor_id,
-        kind,
-        quest_id,
-        data,
-        now
-    )
-    .execute(tx)
-    .await?;
-    Ok(id)
-}
-
 // ---------- handlers ----------
 
 #[derive(Deserialize)]
@@ -535,7 +509,15 @@ async fn register(
     .execute(&mut *tx)
     .await?;
     if let Some(party_id) = &party_id {
-        add_activity(&mut tx, party_id, &id, "member_joined", None, json!({})).await?;
+        activity::add(
+            &mut tx,
+            party_id,
+            Some(&id),
+            "member_joined",
+            None,
+            json!({}),
+        )
+        .await?;
     }
     let (body, _) = issue_tokens(&state, &mut tx, &id, None).await?;
     tx.commit().await?;
