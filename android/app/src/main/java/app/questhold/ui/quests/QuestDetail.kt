@@ -52,6 +52,7 @@ import app.questhold.data.Quest
 import app.questhold.data.QuestItem
 import app.questhold.ui.BusyButton
 import app.questhold.ui.ErrorText
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.ReadAloud
 import app.questhold.ui.SubScreen
 import app.questhold.ui.adventure.eventName
@@ -106,7 +107,8 @@ private fun QuestBody(
     val quest = item.quest
     val names = members.associate { it.userId to it.displayName }
     Text(quest.displayTitle, style = MaterialTheme.typography.headlineMedium)
-    if (quest.cursedAt != null) {
+    val features = LocalFeatures.current
+    if (quest.cursedAt != null && features.curses) {
         Text(
             stringResource(R.string.quest_cursed),
             style = MaterialTheme.typography.titleSmall,
@@ -131,7 +133,9 @@ private fun QuestBody(
             Text(
                 stringResource(R.string.quest_reward, stringResource(difficultyName(quest.difficulty)), quest.xpAward),
             )
-            if (quest.bounty.total > 0) Text(stringResource(R.string.quest_bounty, quest.bounty.total))
+            if (quest.bounty.total > 0 && features.gold) {
+                Text(stringResource(R.string.quest_bounty, quest.bounty.total))
+            }
             Text(
                 stringResource(
                     R.string.quest_assignee,
@@ -224,7 +228,7 @@ private fun QuestActions(
     BusyButton(stringResource(R.string.quest_complete), busy) {
         if (members.size > 1) completing = true else viewModel.complete(quest, me, emptyList())
     }
-    if (members.size > 1) BountyRow(quest, me, busy, viewModel::bounty)
+    if (members.size > 1 && LocalFeatures.current.gold) BountyRow(quest, me, busy, viewModel::bounty)
     if (!busy) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when (quest.acceptedBy) {

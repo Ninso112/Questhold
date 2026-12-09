@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import app.questhold.R
 import app.questhold.data.NotificationSettings
 import app.questhold.notify.canNotify
+import app.questhold.ui.LocalFeatures
 
 /** Settings key on the server and the label of each notification type. */
 private val TYPES =
@@ -88,7 +89,17 @@ fun NotificationSection(
         style = MaterialTheme.typography.bodySmall,
     )
     if (!allowed) NotificationPermissionCard(onDismiss = null)
-    TYPES.forEach { (key, label) ->
+    val features = LocalFeatures.current
+    // What a party without these systems is never told about.
+    val shown =
+        TYPES.filter { (key, _) ->
+            when (key) {
+                "chronicle" -> features.chronicle
+                "party" -> with(features) { gold || boss || swaps || duels || adventure }
+                else -> true
+            }
+        }
+    shown.forEach { (key, label) ->
         val checked = settings.get(key)
         Row(
             Modifier

@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
 import app.questhold.data.Api
+import app.questhold.data.Features
 import app.questhold.data.MaintenanceTask
 import app.questhold.data.Room
 import app.questhold.data.RoomInput
@@ -49,6 +50,7 @@ import app.questhold.data.ShoppingItem
 import app.questhold.data.Template
 import app.questhold.data.outcome
 import app.questhold.ui.ErrorText
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.UiError
 import app.questhold.ui.error
 import app.questhold.ui.quests.Prefill
@@ -80,10 +82,11 @@ class HouseholdViewModel
         private val mutableState = MutableStateFlow(HouseholdState())
         val state = mutableState.asStateFlow()
 
-        fun refresh() =
+        /** Loads what the party has: no shopping list or rooms where they are off. */
+        fun refresh(features: Features) =
             act {
-                val shopping = api.shopping().items
-                val rooms = api.rooms().items
+                val shopping = if (features.shopping) api.shopping().items else emptyList()
+                val rooms = if (features.rooms) api.rooms().items else emptyList()
                 val templates = api.templates().items
                 val maintenance = api.maintenance().items
                 mutableState.update {
@@ -167,7 +170,8 @@ fun HouseholdTab(
     newQuest: (Prefill) -> Unit,
     viewModel: HouseholdViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    val features = LocalFeatures.current
+    LaunchedEffect(features) { viewModel.refresh(features) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Lazy: the shopping list alone may hold 200 items.
     LazyColumn(
@@ -178,10 +182,14 @@ fun HouseholdTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { ErrorText(state.error) }
-        shopping(state, viewModel)
-        item { HorizontalDivider() }
-        rooms(state, viewModel)
-        item { HorizontalDivider() }
+        if (features.shopping) {
+            shopping(state, viewModel)
+            item { HorizontalDivider() }
+        }
+        if (features.rooms) {
+            rooms(state, viewModel)
+            item { HorizontalDivider() }
+        }
         item { Text(stringResource(R.string.templates_title), style = MaterialTheme.typography.titleMedium) }
         if (state.templates.isEmpty()) {
             item {

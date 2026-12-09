@@ -252,7 +252,12 @@ private fun Resources.partyEvent(
                     ?.jsonPrimitive
                     ?.contentOrNull
                     .orEmpty()
-            getString(R.string.feed_boss_defeated, actor, boss, data.int("reward"))
+            val reward = data.int("reward")
+            if (reward > 0) {
+                getString(R.string.feed_boss_defeated, actor, boss, reward)
+            } else {
+                getString(R.string.feed_boss_defeated_plain, actor, boss)
+            }
         }
         "quest_cursed" -> getString(R.string.feed_quest_cursed, title)
         "quest_swapped" -> {

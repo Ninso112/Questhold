@@ -49,6 +49,7 @@ import app.questhold.data.QuestItem
 import app.questhold.data.QuestRepository
 import app.questhold.notify.canNotify
 import app.questhold.ui.ErrorText
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.UiError
 import app.questhold.ui.difficultyName
 import app.questhold.ui.error
@@ -238,13 +239,14 @@ private fun QuestCard(
                 quest.recurrence?.let {
                     Text(stringResource(R.string.quest_streak, it.streak), style = MaterialTheme.typography.labelLarge)
                 }
-                if (quest.bounty.total > 0) {
+                val features = LocalFeatures.current
+                if (quest.bounty.total > 0 && features.gold) {
                     Text(
                         stringResource(R.string.gold_short, quest.bounty.total),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
-                if (quest.cursedAt != null) {
+                if (quest.cursedAt != null && features.curses) {
                     Text(
                         stringResource(R.string.quest_cursed_short),
                         style = MaterialTheme.typography.labelLarge,

@@ -37,6 +37,7 @@ import app.questhold.data.OwnedItem
 import app.questhold.data.PartyRepository
 import app.questhold.ui.ErrorText
 import app.questhold.ui.ListRowCard
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.PET_EMOJI
 import app.questhold.ui.SubScreen
 import app.questhold.ui.UiError
@@ -140,7 +141,7 @@ fun ShopScreen(
         val current = me ?: return@SubScreen
         Text(stringResource(R.string.gold_amount, current.gold), style = MaterialTheme.typography.titleLarge)
         ErrorText(state.error)
-        meta?.let { PetSection(current, it, state.busy, viewModel) }
+        if (LocalFeatures.current.pets) meta?.let { PetSection(current, it, state.busy, viewModel) }
         val owned = state.owned.associateBy { it.key }
         Text(stringResource(R.string.shop_for_sale), style = MaterialTheme.typography.titleMedium)
         state.catalog.filter { it.price != null }.forEach { item ->

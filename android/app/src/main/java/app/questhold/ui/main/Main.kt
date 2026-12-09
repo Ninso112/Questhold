@@ -14,9 +14,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.questhold.R
+import app.questhold.data.Features
 import app.questhold.data.Me
 import app.questhold.data.Outcome
 import app.questhold.data.Party
@@ -42,6 +44,7 @@ import app.questhold.data.supportedLanguage
 import app.questhold.notify.Notifier
 import app.questhold.notify.NotifyScheduler
 import app.questhold.notify.PushRegistration
+import app.questhold.ui.LocalFeatures
 import app.questhold.ui.adventure.AdventureScreen
 import app.questhold.ui.adventure.PerksScreen
 import app.questhold.ui.feed.ChronicleTab
@@ -51,6 +54,7 @@ import app.questhold.ui.hero.RewardsScreen
 import app.questhold.ui.hero.ShopScreen
 import app.questhold.ui.hero.SwapsScreen
 import app.questhold.ui.home.HouseholdTab
+import app.questhold.ui.party.FeaturesScreen
 import app.questhold.ui.profile.BackupScreen
 import app.questhold.ui.profile.LinkScreen
 import app.questhold.ui.profile.ProfileTab
@@ -144,6 +148,9 @@ data object LinkKey : NavKey
 @Serializable
 data object BackupKey : NavKey
 
+@Serializable
+data object FeaturesKey : NavKey
+
 /** Signed in: party setup until the user has a party, then the tabs and their detail screens. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -155,7 +162,12 @@ fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
         current == null ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
         current.partyId == null -> PartySetupScreen()
-        else -> PartyNavigation(current)
+        else -> {
+            val party by viewModel.currentParty.collectAsStateWithLifecycle()
+            CompositionLocalProvider(LocalFeatures provides (party?.features ?: Features())) {
+                PartyNavigation(current)
+            }
+        }
     }
 }
 
@@ -200,6 +212,7 @@ private fun PartyNavigation(me: Me) {
                 entry<StatsKey> { StatsScreen(onBack = back) }
                 entry<LinkKey> { LinkScreen(onBack = back) }
                 entry<BackupKey> { BackupScreen(onBack = back) }
+                entry<FeaturesKey> { FeaturesScreen(onBack = back) }
             },
     )
 }
@@ -222,14 +235,17 @@ private fun Tabs(
     newQuest: () -> Unit,
     open: (NavKey) -> Unit,
 ) {
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val chronicle = LocalFeatures.current.chronicle
+    val tabs = Tab.entries.filter { it != Tab.Chronicle || chronicle }
+    var selectedName by rememberSaveable { mutableStateOf(Tab.Quests.name) }
+    val selected = tabs.firstOrNull { it.name == selectedName } ?: Tab.Quests
     Scaffold(
         bottomBar = {
             NavigationBar {
-                Tab.entries.forEachIndexed { index, tab ->
+                tabs.forEach { tab ->
                     NavigationBarItem(
-                        selected = selected == index,
-                        onClick = { selected = index },
+                        selected = selected == tab,
+                        onClick = { selectedName = tab.name },
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(stringResource(tab.label)) },
                     )
@@ -238,7 +254,7 @@ private fun Tabs(
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            when (Tab.entries[selected]) {
+            when (selected) {
                 Tab.Quests -> QuestLogTab(me = me, openQuest = openQuest, newQuest = newQuest)
                 Tab.Home -> HouseholdTab(newQuest = { open(EditQuestKey(null, it)) })
                 Tab.Feed -> FeedTab()
