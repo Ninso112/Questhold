@@ -32,13 +32,6 @@ pub fn iso_week(date: Date) -> String {
     format!("{}-W{:02}", w.year(), w.week())
 }
 
-pub async fn party_tz(db: &mut SqliteConnection, party_id: &str) -> AppResult<TimeZone> {
-    let name = sqlx::query_scalar!("SELECT time_zone FROM parties WHERE id = ?", party_id)
-        .fetch_one(db)
-        .await?;
-    Ok(TimeZone::get(&name).unwrap_or(TimeZone::UTC))
-}
-
 // ---------- boss ----------
 
 /// Template texts for a boss, per language spoken in the party.
@@ -73,7 +66,7 @@ pub async fn party_locales(db: &mut SqliteConnection, party_id: &str) -> AppResu
 
 /// Creates this week's boss if the party has none yet; returns its week.
 async fn ensure_boss(db: &mut SqliteConnection, party_id: &str, ai: bool) -> AppResult<String> {
-    let tz = party_tz(db, party_id).await?;
+    let tz = crate::party::time_zone(db, party_id).await?;
     let today = time::now().to_zoned_datetime(tz).date();
     let week = iso_week(today);
     let exists = sqlx::query_scalar!(
@@ -87,12 +80,7 @@ async fn ensure_boss(db: &mut SqliteConnection, party_id: &str, ai: bool) -> App
     if exists {
         return Ok(week);
     }
-    let members = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "n!: i64" FROM users WHERE party_id = ?"#,
-        party_id
-    )
-    .fetch_one(&mut *db)
-    .await?;
+    let members = crate::party::member_count(&mut *db, party_id).await?;
     let since = time::fmt(time::now() - jiff::SignedDuration::from_hours(24 * 28));
     let recent = sqlx::query_scalar!(
         r#"SELECT COALESCE(SUM(a.amount), 0) AS "xp!: i64" FROM xp_awards a JOIN quests q ON q.id = a.quest_id

@@ -16,13 +16,12 @@ use sqlx::SqliteConnection;
 
 use crate::{
     AppState,
-    adventure::{active_event, building_level, day_start},
+    adventure::{active_event, building_level},
     auth::AuthUser,
     error::{AppError, AppResult},
     game, hero,
     items::{self, Rarity},
     me,
-    play::party_tz,
     rewards::{earn, spend},
     time,
 };
@@ -142,7 +141,7 @@ pub async fn completion_boost(
     now: Timestamp,
 ) -> AppResult<Boost> {
     let mut boost = Boost::default();
-    let tz = party_tz(tx, party_id).await?;
+    let tz = crate::party::time_zone(tx, party_id).await?;
     let ranks = ranks(tx, user_id).await?;
     boost.add(
         "talent",
@@ -202,7 +201,7 @@ pub async fn completion_boost(
 pub async fn price(db: &mut SqliteConnection, user: &AuthUser, base: i64) -> AppResult<i64> {
     let mut cut = 5 * rank(&ranks(db, &user.id).await?, "thrift");
     if let Some(party_id) = &user.party_id {
-        let tz = party_tz(db, party_id).await?;
+        let tz = crate::party::time_zone(db, party_id).await?;
         let now = time::now();
         if let Some(("fox", power)) = working_pet(db, &user.id, party_id, &tz, now)
             .await?
@@ -237,7 +236,7 @@ async fn wheel_ready(
     .fetch_optional(&mut *db)
     .await?
     .is_some();
-    let start = day_start(today, tz);
+    let start = time::day_start(today, tz);
     let deeds = sqlx::query_scalar!(
         r#"SELECT COUNT(*) AS "n!: i64" FROM xp_awards WHERE user_id = ? AND quest_id IS NOT NULL AND created_at >= ?"#,
         user_id,
@@ -413,7 +412,7 @@ fn prize_for(roll: u32) -> (&'static str, i64) {
 async fn spin(State(state): State<AppState>, user: AuthUser) -> AppResult<impl IntoResponse> {
     let party_id = user.party()?;
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
-    let tz = party_tz(&mut tx, party_id).await?;
+    let tz = crate::party::time_zone(&mut tx, party_id).await?;
     let (ready, day) = wheel_ready(&mut tx, &user.id, &tz).await?;
     if !ready {
         return Err(AppError::conflict("wheel_not_ready"));

@@ -190,14 +190,7 @@ async fn thanks(
         return Err(AppError::invalid("to", "self"));
     }
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
-    let member = sqlx::query_scalar!(
-        "SELECT id FROM users WHERE id = ? AND party_id = ?",
-        req.to,
-        party_id
-    )
-    .fetch_optional(&mut *tx)
-    .await?;
-    if member.is_none() {
+    if !crate::party::is_member(&mut tx, party_id, &req.to).await? {
         return Err(AppError::invalid("to", "not_a_member"));
     }
     if let Some(q) = &req.quest_id {

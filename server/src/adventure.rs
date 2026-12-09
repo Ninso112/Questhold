@@ -22,7 +22,7 @@ use crate::{
     auth::AuthUser,
     error::{AppError, AppResult, Json},
     i18n, new_id,
-    play::{self, party_locales, party_tz, texts_for},
+    play::{self, party_locales, texts_for},
     push,
     rewards::{earn, spend},
     story, time,
@@ -68,23 +68,6 @@ pub fn routes() -> Router<AppState> {
 
 // ---------- shared helpers ----------
 
-/// The UTC instant a local day starts, as stored.
-pub fn day_start(day: Date, tz: &TimeZone) -> String {
-    time::fmt(
-        day.to_zoned_datetime(tz.clone())
-            .map_or(Timestamp::UNIX_EPOCH, |z| z.timestamp()),
-    )
-}
-
-async fn members(db: &mut SqliteConnection, party_id: &str) -> AppResult<i64> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "n!: i64" FROM users WHERE party_id = ?"#,
-        party_id
-    )
-    .fetch_one(db)
-    .await?)
-}
-
 async fn pay_all(db: &mut SqliteConnection, party_id: &str, amount: i64) -> AppResult<()> {
     sqlx::query!(
         "UPDATE users SET gold = gold + ? WHERE party_id = ?",
@@ -129,7 +112,7 @@ pub async fn after_completion(
     xp: i64,
     ai: bool,
 ) -> AppResult<Vec<i64>> {
-    let tz = party_tz(tx, party_id).await?;
+    let tz = crate::party::time_zone(tx, party_id).await?;
     let now = time::now();
     check_season(tx, party_id, &tz, now).await?;
     check_orders(tx, party_id, &tz, now).await?;
@@ -162,9 +145,9 @@ async fn season_json(
     now: Timestamp,
 ) -> AppResult<Value> {
     let (key, name, starts, ends) = season(now.to_zoned_datetime(tz.clone()).date());
-    let to = day_start(ends.tomorrow().expect("valid date"), tz);
-    let xp = party_xp(db, party_id, &day_start(starts, tz), &to).await?;
-    let members = members(db, party_id).await?.max(1);
+    let to = time::day_start(ends.tomorrow().expect("valid date"), tz);
+    let xp = party_xp(db, party_id, &time::day_start(starts, tz), &to).await?;
+    let members = crate::party::member_count(db, party_id).await?.max(1);
     let tiers: Vec<Value> = TIERS
         .iter()
         .map(|(tier, per, reward)| {
@@ -251,7 +234,7 @@ async fn current_chapter(
     )
     .fetch_one(&mut *db)
     .await?;
-    let goal = CHAPTER_XP_PER_MEMBER * members(db, party_id).await?.max(1);
+    let goal = CHAPTER_XP_PER_MEMBER * crate::party::member_count(db, party_id).await?.max(1);
     let texts = template_chapter(&party_locales(db, party_id).await?, chapter).to_string();
     let status = if ai { "pending" } else { "ready" };
     sqlx::query!(
@@ -430,8 +413,8 @@ fn week_bounds(tz: &TimeZone, now: Timestamp) -> (String, String, String) {
     let next = monday.checked_add(7.days()).expect("valid date");
     (
         play::iso_week(today),
-        day_start(monday, tz),
-        day_start(next, tz),
+        time::day_start(monday, tz),
+        time::day_start(next, tz),
     )
 }
 
@@ -452,7 +435,7 @@ fn order_target(key: &str, members: i64) -> i64 {
 }
 
 async fn ensure_orders(db: &mut SqliteConnection, party_id: &str, week: &str) -> AppResult<()> {
-    let members = members(db, party_id).await?.max(1);
+    let members = crate::party::member_count(db, party_id).await?.max(1);
     for key in pick_orders(party_id, week) {
         let target = order_target(key, members);
         sqlx::query!(
@@ -999,7 +982,7 @@ async fn adventure_json(
     user: &AuthUser,
 ) -> AppResult<Value> {
     let party_id = user.party()?;
-    let tz = party_tz(db, party_id).await?;
+    let tz = crate::party::time_zone(db, party_id).await?;
     let now = time::now();
     let locale = sqlx::query_scalar!("SELECT locale FROM users WHERE id = ?", user.id)
         .fetch_one(&mut *db)
