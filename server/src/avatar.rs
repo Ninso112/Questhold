@@ -32,7 +32,7 @@ pub async fn upload(
     let (kind, bytes) = crate::upload::picture(&state, &user.id, &headers, &body, MAX_UPLOAD)?;
     // The portrait limit counts the party's local day (UTC without a party).
     let tz = match user.party_id.as_deref() {
-        Some(party) => crate::play::party_tz(&mut *state.db.acquire().await?, party).await?,
+        Some(party) => crate::party::time_zone(&mut *state.db.acquire().await?, party).await?,
         None => jiff::tz::TimeZone::UTC,
     };
     let day = &time::now().to_zoned_datetime(tz).date().to_string();

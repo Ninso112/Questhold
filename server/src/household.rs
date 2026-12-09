@@ -1007,7 +1007,7 @@ async fn errand(
     now: &str,
 ) -> AppResult<()> {
     // The cap counts the party's local day, like streaks and the chronicle.
-    let tz = crate::play::party_tz(&mut *conn, party_id).await?;
+    let tz = crate::party::time_zone(&mut *conn, party_id).await?;
     let date = now
         .parse::<Timestamp>()
         .map_err(|_| AppError::internal())?

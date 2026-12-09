@@ -27,7 +27,7 @@ use crate::{
     auth::{AuthUser, ClientIp, random_token, sha256_hex},
     error::{AppError, AppResult},
     i18n,
-    play::{iso_week, party_tz, texts_for},
+    play::{iso_week, texts_for},
     time,
 };
 
@@ -221,7 +221,7 @@ async fn board(
         .check(&format!("link:{ip}"), 60, Duration::from_secs(60))?;
     let mut conn = state.db.acquire().await?;
     let (party_id, lang) = open_link(&mut conn, &token).await?;
-    let tz = party_tz(&mut conn, &party_id).await?;
+    let tz = crate::party::time_zone(&mut conn, &party_id).await?;
     let now = time::now();
     let today = now.to_zoned_datetime(tz.clone()).date();
     let day = today.to_string();

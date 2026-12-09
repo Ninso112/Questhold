@@ -12,7 +12,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::{Sqlite, SqliteExecutor, Transaction};
+use sqlx::{Sqlite, Transaction};
 
 use crate::{
     AppState, activity,
@@ -165,21 +165,6 @@ pub(crate) async fn load_quest(
         quest.as_object_mut().expect("object").extend(household);
         quest
     })
-}
-
-async fn is_member<'e>(
-    db: impl SqliteExecutor<'e>,
-    party_id: &str,
-    user_id: &str,
-) -> AppResult<bool> {
-    Ok(sqlx::query_scalar!(
-        "SELECT id FROM users WHERE id = ? AND party_id = ?",
-        user_id,
-        party_id
-    )
-    .fetch_optional(db)
-    .await?
-    .is_some())
 }
 
 // ---------- validation ----------
@@ -406,7 +391,7 @@ async fn create_quest(
     };
     let mut tx = state.db.begin_with("BEGIN IMMEDIATE").await?;
     if let Some(assignee) = &req.assignee_id
-        && !is_member(&mut *tx, party_id, assignee).await?
+        && !crate::party::is_member(&mut tx, party_id, assignee).await?
     {
         return Err(AppError::invalid("assignee_id", "not_a_member"));
     }
@@ -645,7 +630,7 @@ async fn update_quest(
     };
     let old_assignee = q.assignee_id.clone();
     let assignee_id = match req.assignee_id {
-        Some(Some(a)) if !is_member(&mut *tx, party_id, &a).await? => {
+        Some(Some(a)) if !crate::party::is_member(&mut tx, party_id, &a).await? => {
             return Err(AppError::invalid("assignee_id", "not_a_member"));
         }
         Some(a) => a,
@@ -874,7 +859,7 @@ async fn complete_quest(
         return Err(AppError::forbidden_because("not_assignee"));
     }
     for helper in &helpers {
-        if !is_member(&mut *tx, party_id, helper).await? {
+        if !crate::party::is_member(&mut tx, party_id, helper).await? {
             return Err(AppError::invalid("helper_ids", "not_a_member"));
         }
     }

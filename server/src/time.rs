@@ -59,6 +59,19 @@ pub fn day_bounds(date: civil::Date, tz: &TimeZone) -> Option<(String, String)> 
     Some((fmt(start.timestamp()), fmt(end.timestamp())))
 }
 
+/// The local day of a stored instant.
+pub fn local_day(stored: &str, tz: &TimeZone) -> Option<civil::Date> {
+    let ts: Timestamp = stored.parse().ok()?;
+    Some(ts.to_zoned_datetime(tz.clone()).date())
+}
+
+/// The UTC instant a local day starts, as stored.
+pub fn day_start(day: civil::Date, tz: &TimeZone) -> String {
+    fmt(day
+        .to_zoned_datetime(tz.clone())
+        .map_or(Timestamp::UNIX_EPOCH, |z| z.timestamp()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

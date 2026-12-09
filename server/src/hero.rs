@@ -11,7 +11,7 @@ use axum::{
     extract::{Path, State},
     response::IntoResponse,
 };
-use jiff::{Timestamp, civil::Date, tz::TimeZone};
+use jiff::{civil::Date, tz::TimeZone};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::SqliteConnection;
@@ -56,11 +56,6 @@ pub async fn deeds_of(
     .await?)
 }
 
-pub fn local_day(stored: &str, tz: &TimeZone) -> Option<Date> {
-    let ts: Timestamp = stored.parse().ok()?;
-    Some(ts.to_zoned_datetime(tz.clone()).date())
-}
-
 /// Days with a deed or a streak shield, in the party's time zone.
 pub async fn streak_days(
     db: &mut SqliteConnection,
@@ -68,7 +63,10 @@ pub async fn streak_days(
     deeds: &[Deed],
     tz: &TimeZone,
 ) -> AppResult<BTreeSet<Date>> {
-    let mut days: BTreeSet<Date> = deeds.iter().filter_map(|d| local_day(&d.at, tz)).collect();
+    let mut days: BTreeSet<Date> = deeds
+        .iter()
+        .filter_map(|d| time::local_day(&d.at, tz))
+        .collect();
     let shields = sqlx::query_scalar!("SELECT day FROM shield_uses WHERE user_id = ?", user_id)
         .fetch_all(&mut *db)
         .await?;
@@ -160,7 +158,7 @@ pub fn badges(
     let first_of_day = |day: Date| {
         deeds
             .iter()
-            .find(|d| local_day(&d.at, tz) == Some(day))
+            .find(|d| time::local_day(&d.at, tz) == Some(day))
             .map_or_else(|| format!("{day}T00:00:00Z"), |d| d.at.clone())
     };
     let mut run = 0;
@@ -199,16 +197,9 @@ pub async fn party_idle_days(
     .fetch_one(db)
     .await?;
     Ok(last
-        .and_then(|at| local_day(&at, tz))
+        .and_then(|at| time::local_day(&at, tz))
         .map(|day| i64::from((today - day).get_days()))
         .unwrap_or(0))
-}
-
-async fn party_tz(db: &mut SqliteConnection, party_id: &str) -> AppResult<TimeZone> {
-    let name = sqlx::query_scalar!("SELECT time_zone FROM parties WHERE id = ?", party_id)
-        .fetch_one(db)
-        .await?;
-    Ok(TimeZone::get(&name).unwrap_or(TimeZone::UTC))
 }
 
 /// `GET /party/members/{id}/profile`
@@ -231,7 +222,7 @@ pub async fn profile(
     let character = me::load_character(&mut *conn, &member_id)
         .await?
         .ok_or_else(AppError::not_found)?;
-    let tz = party_tz(&mut conn, party_id).await?;
+    let tz = crate::party::time_zone(&mut conn, party_id).await?;
     let today = time::now().to_zoned_datetime(tz.clone()).date();
     let deeds = deeds_of(&mut conn, &member_id, party_id).await?;
     let days = streak_days(&mut conn, &member_id, &deeds, &tz).await?;
@@ -264,13 +255,13 @@ pub async fn profile(
     // A defeated boss counts for members who dealt damage in its week.
     let deed_weeks: BTreeSet<String> = deeds
         .iter()
-        .filter_map(|d| local_day(&d.at, &tz))
+        .filter_map(|d| time::local_day(&d.at, &tz))
         .map(crate::play::iso_week)
         .collect();
     let boss_wins: Vec<String> = boss_wins
         .into_iter()
         .filter(|at| {
-            local_day(at, &tz).is_some_and(|d| deed_weeks.contains(&crate::play::iso_week(d)))
+            time::local_day(at, &tz).is_some_and(|d| deed_weeks.contains(&crate::play::iso_week(d)))
         })
         .collect();
     let inventory = sqlx::query!(
@@ -618,7 +609,10 @@ mod tests {
             ));
         }
         let tz = TimeZone::UTC;
-        let days: BTreeSet<Date> = deeds.iter().filter_map(|x| local_day(&x.at, &tz)).collect();
+        let days: BTreeSet<Date> = deeds
+            .iter()
+            .filter_map(|x| time::local_day(&x.at, &tz))
+            .collect();
         let keys: Vec<String> = badges(&deeds, &days, &tz, &[], &[])
             .iter()
             .map(|b| b["key"].as_str().unwrap().to_owned())

@@ -12,10 +12,10 @@ use axum::{
     response::IntoResponse,
     routing::{delete, get, patch, post},
 };
-use jiff::SignedDuration;
+use jiff::{SignedDuration, tz::TimeZone};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::{Sqlite, Transaction};
+use sqlx::{Sqlite, SqliteConnection, Transaction};
 
 use crate::{
     AppState, activity,
@@ -620,4 +620,40 @@ async fn revoke_invite(
         return Err(AppError::not_found());
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+// ---------- helpers for every game system ----------
+
+/// The party's time zone; UTC if the stored name is unknown.
+pub async fn time_zone(db: &mut SqliteConnection, party_id: &str) -> AppResult<TimeZone> {
+    let name = sqlx::query_scalar!("SELECT time_zone FROM parties WHERE id = ?", party_id)
+        .fetch_one(db)
+        .await?;
+    Ok(TimeZone::get(&name).unwrap_or(TimeZone::UTC))
+}
+
+/// Whether `user_id` belongs to the party.
+pub async fn is_member(
+    db: &mut SqliteConnection,
+    party_id: &str,
+    user_id: &str,
+) -> AppResult<bool> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM users WHERE id = ? AND party_id = ?",
+        user_id,
+        party_id
+    )
+    .fetch_optional(db)
+    .await?
+    .is_some())
+}
+
+/// How many members the party has.
+pub async fn member_count(db: &mut SqliteConnection, party_id: &str) -> AppResult<i64> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT COUNT(*) AS "n!: i64" FROM users WHERE party_id = ?"#,
+        party_id
+    )
+    .fetch_one(db)
+    .await?)
 }
