@@ -122,7 +122,7 @@ async fn react(
     .await?
     .ok_or_else(AppError::not_found)?;
     if actor.as_deref() == Some(user.id.as_str()) {
-        return Err(AppError::new(StatusCode::FORBIDDEN, "own_activity"));
+        return Err(AppError::forbidden_because("own_activity"));
     }
     let tipped = sqlx::query_scalar!(
         "SELECT tip FROM reactions WHERE activity_id = ? AND user_id = ?",

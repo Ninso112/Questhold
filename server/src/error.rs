@@ -56,6 +56,16 @@ impl AppError {
         Self::new(StatusCode::FORBIDDEN, "forbidden")
     }
 
+    /// 403 with a reason the app can show.
+    pub fn forbidden_because(code: &'static str) -> Self {
+        Self::new(StatusCode::FORBIDDEN, code)
+    }
+
+    /// 404 for a user who is in no party.
+    pub fn no_party() -> Self {
+        Self::new(StatusCode::NOT_FOUND, "no_party")
+    }
+
     pub fn not_found() -> Self {
         Self::new(StatusCode::NOT_FOUND, "not_found")
     }

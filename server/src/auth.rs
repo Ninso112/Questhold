@@ -176,9 +176,7 @@ pub struct AuthUser {
 
 impl AuthUser {
     pub fn party(&self) -> AppResult<&str> {
-        self.party_id
-            .as_deref()
-            .ok_or_else(|| AppError::new(StatusCode::NOT_FOUND, "no_party"))
+        self.party_id.as_deref().ok_or_else(AppError::no_party)
     }
 
     /// The party id, if the user is its admin.
@@ -351,7 +349,7 @@ pub async fn redeem_invite(tx: &mut Transaction<'_, Sqlite>, code: &str) -> AppR
     .await?;
     invite
         .map(|i| i.party_id)
-        .ok_or_else(|| AppError::new(StatusCode::FORBIDDEN, "invite_invalid"))
+        .ok_or_else(|| AppError::forbidden_because("invite_invalid"))
 }
 
 pub async fn add_activity(
@@ -504,14 +502,14 @@ async fn register(
                 .as_deref()
                 .is_some_and(|s| normalize_code(s) == normalize_code(code));
         if !valid {
-            return Err(AppError::new(StatusCode::FORBIDDEN, "setup_code_invalid"));
+            return Err(AppError::forbidden_because("setup_code_invalid"));
         }
         server_admin = true;
         None
     } else if state.config.open_registration {
         None
     } else {
-        return Err(AppError::new(StatusCode::FORBIDDEN, "invite_required"));
+        return Err(AppError::forbidden_because("invite_required"));
     };
     ensure_unique(&mut tx, "", Some(&req.username), email.as_deref()).await?;
 
@@ -700,7 +698,7 @@ async fn reset_password(
         window,
     )?;
     validate_password("new_password", &req.new_password)?;
-    let invalid = || AppError::new(StatusCode::FORBIDDEN, "reset_code_invalid");
+    let invalid = || AppError::forbidden_because("reset_code_invalid");
     let password_hash = hash_password(req.new_password).await?;
     let code_hash = sha256_hex(&normalize_code(&req.code));
     let now = time::now_str();
