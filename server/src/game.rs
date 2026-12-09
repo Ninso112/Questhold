@@ -129,13 +129,9 @@ pub fn award_xp(xp_reward: i64, cursed: bool) -> i64 {
     }
 }
 
-/// Gold for one award: helpers get 10 % more, rounded up.
-pub fn award_gold(xp: i64, helped: bool) -> i64 {
-    if helped {
-        xp + (xp * HELPER_GOLD_PCT + 99) / 100
-    } else {
-        xp
-    }
+/// XP for a helper the completer names: a share of the base award, at least 1 (audit B2).
+pub fn helper_xp(base: i64) -> i64 {
+    (base * HELPER_SHARE_PCT / 100).max(1)
 }
 
 pub fn unlocked(table: &[(&str, u32)], key: &str, level: u32) -> bool {
@@ -239,8 +235,8 @@ pub fn pet_mood(idle_days: i64, fed: bool) -> &'static str {
 
 // ---------- game values (docs/game-mechanics.md lists them; a test checks it) ----------
 
-/// Helpers' extra gold on their share, in percent (rounded up).
-pub const HELPER_GOLD_PCT: i64 = 10;
+/// A named helper's share of the base XP, in percent; gold follows XP.
+pub const HELPER_SHARE_PCT: i64 = 50;
 /// Extra XP for a quest completed with a proof photo, in percent (at least 1).
 pub const PHOTO_BONUS_PCT: i64 = 10;
 /// A checked shopping item: XP, gold, and the XP cap per member and day.
@@ -377,8 +373,8 @@ mod tests {
     fn rewards_and_unlocks() {
         assert_eq!(award_xp(40, true), 60);
         assert_eq!(award_xp(15, true), 23);
-        assert_eq!(award_gold(40, true), 44);
-        assert_eq!(award_gold(41, true), 46);
+        assert_eq!(helper_xp(40), 20);
+        assert_eq!(helper_xp(1), 1);
         assert!(unlocked(&FRAMES, "bronze", 5) && !unlocked(&FRAMES, "silver", 9));
         assert!(!unlocked(&FRAMES, "nope", 99));
         assert_eq!(boss_hp(2, 0), 300);
@@ -436,7 +432,7 @@ mod tests {
             "the page gives one value for both"
         );
         let expected = [
-            format!("helpers get {HELPER_GOLD_PCT} % more"),
+            format!("every helper they name gets {HELPER_SHARE_PCT} % of the base XP"),
             format!("A proof photo adds {PHOTO_BONUS_PCT} % XP"),
             format!(
                 "A checked shopping item pays {ERRAND_XP} XP and {ERRAND_GOLD} gold, up to \

@@ -10,7 +10,9 @@ requests, so completing must never award XP twice.
 ## Decision
 
 - A quest is completed **exactly once**. The completer may list **helpers** (other party members);
-  the completer and each helper receive the **full** `xp_reward`.
+  the completer and each helper receive the **full** `xp_reward`. *Amended in v0.2.0 (audit B2):
+  naming every member as helper multiplied the rewards, so a helper now gets half the base XP
+  (at least 1, or their share of the steps if more) and the same amount in gold.*
 - Completing is idempotent: repeating the same request from the same user returns the existing
   completion with HTTP 200. A completion by someone else after the quest is done returns 409.
 - If the quest is assigned to a person, only that person may complete it (they may still name

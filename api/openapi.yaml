@@ -1519,7 +1519,8 @@ paths:
       operationId: completeQuest
       summary: Complete a quest
       description: |
-        Completes the quest once. The caller and every helper receive the full `xp_reward`.
+        Completes the quest once. The caller receives the full `xp_reward`; every helper half the
+        base XP (at least 1), or their share of the quest's steps if that is more.
         Repeating the request as the same user returns the existing completion (200).
         If the quest is assigned, only the assignee may complete it.
       requestBody:
@@ -2684,7 +2685,7 @@ components:
         gold:
           type: integer
           description: |
-            Gold balance. Earned with XP (helpers get 10 % extra), bounties, defeated bosses and
+            Gold balance. Earned with XP, bounties, defeated bosses and
             duplicate items; spent on rewards, bounties, shields, shop items and pet food.
         pet:
           oneOf:
@@ -3202,7 +3203,7 @@ components:
           description: The quest's XP within the difficulty's range
         xp_award:
           type: integer
-          description: XP the completer and each helper get (half again as much if cursed)
+          description: XP the completer gets (half again as much if cursed); helpers get half the base
         cursed_at:
           type: [string, "null"]
           format: date-time
@@ -3629,7 +3630,7 @@ components:
         amount: { type: integer }
         gold:
           type: integer
-          description: Gold earned with the XP (helpers 10 % more), without bounties
+          description: Gold earned with the XP, without bounties
         level_before: { type: integer }
         level_after:
           type: integer

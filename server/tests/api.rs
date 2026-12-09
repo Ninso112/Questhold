@@ -351,7 +351,8 @@ async fn completing_with_helpers_awards_xp_once() {
     );
     assert_eq!(
         (awards[1]["user_id"].as_str(), awards[1]["amount"].clone()),
-        (Some(alice_id.as_str()), json!(40))
+        (Some(alice_id.as_str()), json!(20)),
+        "a helper gets half the base XP"
     );
 
     // Offline retry by the completer is idempotent, others get a conflict.
@@ -371,9 +372,9 @@ async fn completing_with_helpers_awards_xp_once() {
         .await;
     assert_eq!(status, StatusCode::CONFLICT);
 
-    for token in [&alice, &bob] {
+    for (token, xp) in [(&alice, 20), (&bob, 40)] {
         let (_, me) = api.get("/api/v1/me", token).await;
-        assert_eq!(me["xp"], 40);
+        assert_eq!(me["xp"], xp);
     }
     let (_, open) = api.get("/api/v1/quests", &bob).await;
     assert_eq!(open["items"].as_array().unwrap().len(), 0);
@@ -2292,13 +2293,13 @@ async fn heroes_gold_rewards_and_bounties() {
         (StatusCode::CONFLICT, Some("not_enough_gold"))
     );
 
-    // Alice completes with bob's help: 40 gold for her, 44 for the helper.
+    // Alice completes with bob's help: 40 gold for her, 20 (half the XP) for the helper.
     api.complete(&alice, &dishes, json!({ "helper_ids": [bob_id] }))
         .await;
     let (_, me) = api.get("/api/v1/me", &bob).await;
     assert_eq!(
         (me["xp"].clone(), me["gold"].clone()),
-        (json!(40), json!(44))
+        (json!(20), json!(20))
     );
 
     // A bounty goes to whoever completes the quest; deleting refunds it.
@@ -2337,7 +2338,7 @@ async fn heroes_gold_rewards_and_bounties() {
         .post(
             "/api/v1/party/rewards",
             Some(&alice),
-            json!({ "title": "Film night", "cost": 30 }),
+            json!({ "title": "Film night", "cost": 10 }),
         )
         .await;
     assert_eq!(status, StatusCode::CREATED, "{reward}");
@@ -2348,7 +2349,7 @@ async fn heroes_gold_rewards_and_bounties() {
     let (status, redemption) = api.post(&redeem, Some(&bob), json!({})).await;
     assert_eq!(status, StatusCode::CREATED, "{redemption}");
     let (_, me) = api.get("/api/v1/me", &bob).await;
-    assert_eq!(me["gold"], 4);
+    assert_eq!(me["gold"], 0);
     let (status, _) = api
         .call(
             Method::DELETE,
@@ -2362,7 +2363,7 @@ async fn heroes_gold_rewards_and_bounties() {
         .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, me) = api.get("/api/v1/me", &bob).await;
-    assert_eq!(me["gold"], 34);
+    assert_eq!(me["gold"], 10);
 
     // Epithets and frames wait for their level.
     let (status, res) = api
@@ -2443,21 +2444,31 @@ async fn boss_shop_pets_swaps_and_curses() {
     );
     assert!(boss["name"].is_string());
 
-    // An epic quest with a helper hits the boss for both awards.
+    // A quest with a helper hits the boss for both awards.
     let epic = api
         .quest(
             &alice,
             json!({ "title": "Clean the attic", "difficulty": "epic" }),
         )
         .await;
+    // 175 for alice and 87 for bob hit the boss for 262; a medium quest finishes it.
     api.complete(&alice, &epic, json!({ "helper_ids": [bob_id] }))
         .await;
+    let (_, boss) = api.get("/api/v1/party/boss", &bob).await;
+    assert_eq!(boss["damage"], 262);
+    let medium = api
+        .quest(
+            &bob,
+            json!({ "title": "Sort the mail", "difficulty": "medium" }),
+        )
+        .await;
+    api.complete(&bob, &medium, json!({})).await;
     let (_, boss) = api.get("/api/v1/party/boss", &bob).await;
     assert_eq!(boss["damage"], 300);
     assert!(boss["defeated_at"].is_string(), "{boss}");
     let (_, me) = api.get("/api/v1/me", &bob).await;
     let reward = boss["reward"].as_i64().unwrap();
-    assert!(me["gold"].as_i64().unwrap() >= 165 + reward);
+    assert!(me["gold"].as_i64().unwrap() >= 87 + 40 + reward);
     let (_, feed) = api.get("/api/v1/feed?limit=10", &bob).await;
     assert!(
         feed["items"]
