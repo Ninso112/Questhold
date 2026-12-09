@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE quests SET cursed_at = ?, story_status = 'pending', story_rev = story_rev + 1\n         WHERE party_id = ? AND status = 'open' AND accepted_by IS NULL AND cursed_at IS NULL\n           -- A watchtower holds the curse off a day per level (ADR 0017).\n           AND created_at <= strftime('%Y-%m-%dT%H:%M:%SZ', ?, '-' || (SELECT COALESCE(MAX(b.level), 0)\n               FROM buildings b WHERE b.party_id = quests.party_id AND b.key = 'watchtower') || ' days')\n           -- Nobody curses the chores of someone resting (ADR 0016).\n           AND NOT EXISTS (SELECT 1 FROM rests r WHERE r.user_id = quests.assignee_id\n                           AND r.from_date <= ? AND r.until_date >= ?)\n         RETURNING id, party_id, title",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "party_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "party_id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "quests",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "63f9cdd95b4403f5bed5babf1674b5b4de9106ba50b0c182c998456a5b5fd6e7"
+}

@@ -2638,3 +2638,60 @@ async fn password_guessing_and_link_polling_are_rate_limited() {
     let (status, _) = api.call(Method::GET, "/board/unknown", None, None).await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
 }
+
+#[tokio::test]
+async fn the_errand_cap_counts_the_partys_local_day() {
+    let api = Api::new().await;
+    let ((alice, _), (bob, bob_id)) = api.party_of_two().await;
+    // A zone whose date differs from UTC right now, and an errand cap filled at a moment that is
+    // "today" by one clock and "yesterday" by the other.
+    let utc = jiff::Timestamp::now().to_zoned_datetime(jiff::tz::TimeZone::UTC);
+    let (zone, filled_at, capped) = if utc.hour() >= 12 {
+        // UTC-12: midnight UTC today is still yesterday locally, so the cap is free again.
+        ("Etc/GMT+12", format!("{}T00:00:01Z", utc.date()), false)
+    } else {
+        // UTC+12: a minute before midnight UTC yesterday is already today locally.
+        (
+            "Etc/GMT-12",
+            format!("{}T23:59:59Z", utc.date().yesterday().unwrap()),
+            true,
+        )
+    };
+    let (status, res) = api
+        .call(
+            Method::PATCH,
+            "/api/v1/party",
+            Some(&alice),
+            Some(json!({ "time_zone": zone })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{res}");
+    let (_, me) = api.get("/api/v1/me", &bob).await;
+    sqlx::query(
+        "INSERT INTO xp_awards (id, user_id, amount, reason, level_before, level_after, created_at)
+         VALUES ('cap', ?, 20, 'errand', 1, 1, ?)",
+    )
+    .bind(&bob_id)
+    .bind(&filled_at)
+    .execute(&api.state.db)
+    .await
+    .unwrap();
+    let (_, item) = api
+        .post(
+            "/api/v1/party/shopping",
+            Some(&alice),
+            json!({ "name": "Milk" }),
+        )
+        .await;
+    let uri = format!("/api/v1/party/shopping/{}", item["id"].as_str().unwrap());
+    api.call(
+        Method::PUT,
+        &uri,
+        Some(&bob),
+        Some(json!({ "checked": true })),
+    )
+    .await;
+    let (_, after) = api.get("/api/v1/me", &bob).await;
+    let gained = after["xp"].as_i64().unwrap() - me["xp"].as_i64().unwrap();
+    assert_eq!(gained, if capped { 0 } else { 2 }, "{zone} {filled_at}");
+}

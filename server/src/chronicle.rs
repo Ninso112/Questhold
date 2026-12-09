@@ -176,13 +176,6 @@ fn validate_len(v: &Value, max: usize) -> Result<String, String> {
     Ok(text.to_owned())
 }
 
-/// UTC bounds of a local day; DST days are 23 or 25 hours long.
-fn day_bounds(date: civil::Date, tz: &TimeZone) -> Option<(String, String)> {
-    let start = date.to_zoned_datetime(tz.clone()).ok()?;
-    let end = date.tomorrow().ok()?.to_zoned_datetime(tz.clone()).ok()?;
-    Some((time::fmt(start.timestamp()), time::fmt(end.timestamp())))
-}
-
 /// Writes every chronicle that is due at `now` and not written yet; returns how many were written.
 /// A day missed entirely (server down all evening) is not written afterwards.
 pub async fn run_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
@@ -239,7 +232,7 @@ async fn run_party(
     if missing.is_empty() {
         return Ok(0);
     }
-    let (from, to) = day_bounds(date, &tz).ok_or_else(AppError::internal)?;
+    let (from, to) = time::day_bounds(date, &tz).ok_or_else(AppError::internal)?;
     let day = day(state, party_id, &from, &to).await?;
     let style = crate::style::party_style(state, party_id).await?.style;
     if date.weekday() == jiff::civil::Weekday::Sunday {
@@ -316,8 +309,8 @@ async fn weekly(
     let monday = sunday
         .checked_sub(jiff::Span::new().days(6))
         .map_err(|_| AppError::internal())?;
-    let (from, _) = day_bounds(monday, tz).ok_or_else(AppError::internal)?;
-    let (_, to) = day_bounds(sunday, tz).ok_or_else(AppError::internal)?;
+    let (from, _) = time::day_bounds(monday, tz).ok_or_else(AppError::internal)?;
+    let (_, to) = time::day_bounds(sunday, tz).ok_or_else(AppError::internal)?;
     let week = crate::play::iso_week(sunday);
     let heroes = sqlx::query!(
         r#"SELECT u.display_name, u.epithet, SUM(a.amount) AS "xp!: i64",
@@ -499,7 +492,7 @@ mod tests {
     #[test]
     fn dst_days_have_23_and_25_hours() {
         let tz = TimeZone::get("Europe/Berlin").unwrap();
-        let bounds = |d| day_bounds(d, &tz).unwrap();
+        let bounds = |d| time::day_bounds(d, &tz).unwrap();
         assert_eq!(
             bounds(civil::date(2026, 3, 29)),
             ("2026-03-28T23:00:00Z".into(), "2026-03-29T22:00:00Z".into())

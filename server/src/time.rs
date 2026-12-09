@@ -52,6 +52,13 @@ pub fn valid_time(s: &str) -> bool {
     s.len() == 5 && format!("{s}:00").parse::<civil::Time>().is_ok()
 }
 
+/// UTC bounds of a local day; DST days are 23 or 25 hours long.
+pub fn day_bounds(date: civil::Date, tz: &TimeZone) -> Option<(String, String)> {
+    let start = date.to_zoned_datetime(tz.clone()).ok()?;
+    let end = date.tomorrow().ok()?.to_zoned_datetime(tz.clone()).ok()?;
+    Some((fmt(start.timestamp()), fmt(end.timestamp())))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
