@@ -489,6 +489,10 @@ mod tests {
         assert_eq!(b.sources.len(), 3);
         assert_eq!(b.xp(40), 80, "at most double");
         assert_eq!(b.gold(40), 40);
+        // Gold bonuses are capped alike, and apply to the award before the XP bonus (audit B1).
+        b.add("gold_potion", 0, 80);
+        b.add("pet", 0, 50);
+        assert_eq!(b.gold(40), 80, "at most double");
     }
 
     #[test]
