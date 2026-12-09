@@ -179,10 +179,18 @@ fn validate_len(v: &Value, max: usize) -> Result<String, String> {
 /// Writes every chronicle that is due at `now` and not written yet; returns how many were written.
 /// A day missed entirely (server down all evening) is not written afterwards.
 pub async fn run_due(state: &AppState, now: Timestamp) -> AppResult<usize> {
-    let parties =
-        sqlx::query!("SELECT id, time_zone, chronicle_time, chronicle_when_empty FROM parties")
-            .fetch_all(&state.db)
-            .await?;
+    let active_since =
+        time::fmt(now - jiff::SignedDuration::from_hours(24 * crate::game::ACTIVE_DAYS));
+    let parties = sqlx::query!(
+        "SELECT id, time_zone, chronicle_time, chronicle_when_empty FROM parties p
+         WHERE 1 = 1
+           -- Someone opened the app in the last 30 days (tokens refresh every 15 minutes).
+           AND EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id
+                       WHERE u.party_id = p.id AND r.created_at >= ?)",
+        active_since
+    )
+    .fetch_all(&state.db)
+    .await?;
     let mut written = 0;
     for p in parties {
         match run_party(

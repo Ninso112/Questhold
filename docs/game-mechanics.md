@@ -147,6 +147,7 @@ The numbers of [ADR 0017](decisions/0017-adventure.md). The values on this page 
 - **Guild orders**: quests 5 per member, hard or epic 2 per member, otherwise 3; 60 gold each.
 - **Buildings**: library and tavern up to 5, watchtower up to 2 (a day later curse per level).
 - **Events**: on average every two days; blessing 2 h, golden hour 1 h, meteor shower and
-  wandering merchant a day.
+  wandering merchant a day. Events and the nightly chronicle pause in a party where nobody has opened
+  the app for 30 days.
 - **Duels**: stake 0–500, 1–7 days. **Tips**: 1–50 per tip, 100 per entry. **Thank-you cards**: 10
   a day.
