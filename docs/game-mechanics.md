@@ -23,6 +23,30 @@ The first 600 quest XP of a member's day pay in full, everything beyond pays 25 
 the gold of that award shrinks alike. The day is the party's local day. Honest households rarely
 reach it; it keeps self-made epic quests from paying without end.
 
+## Sources and sinks at a glance
+
+Every way XP and gold come in or go out (the balance table of the
+[audit](audit-2026-12.md#6-game-balance), with its fixes B1–B5). Gold only exists while the party
+plays with gold ([ADR 0019](decisions/0019-feature-toggles.md)).
+
+| Kind | Source / sink | Value | Limit |
+|------|---------------|-------|-------|
+| XP + gold | Quest completion | trivial 10, easy 20, medium 40, hard 80, epic 175 (AI adjusts within the range) | 600 XP a day in full, 25 % beyond |
+| XP + gold | Helper named at completion | 50 % of the base XP (at least 1) or their share of the steps, gold alike | 20 helpers |
+| XP + gold | Cursed quest | +50 %, not for the quest's creator | 3 days past the due date (or creation) |
+| XP | Proof photo | +10 % (at least 1) | completer only |
+| XP, gold | Completion bonus | see [Adventure](#adventure); gold from the award before the XP bonus | +100 % each |
+| XP + gold | Shopping item checked | 2 XP, 1 gold | 20 XP a member and day |
+| gold | Boss defeated | max(25, HP ÷ (5 × members)) each | once a week |
+| gold | Season tiers, campaign chapters, guild orders | see [Adventure](#adventure) | per season / chapter / week |
+| gold + misc | Wheel of fortune | see [Adventure](#adventure) | once a day after one deed |
+| gold | Duplicate item drop | 20 / 50 / 120 / 300 by rarity | drop chance |
+| transfer | Bounties, tips, duels | 1–10 000; 1–50 a tip, 100 an entry; stake 0–500 | zero-sum |
+| sink | Party rewards | set by the admins | the open-ended sink |
+| sink | Shields, pet food, shop items, consumables, talent reset, buildings | see [Gold](#gold) | mostly one-off |
+
+The pet's species is fixed once adopted.
+
 ## Levels
 
 Total XP needed to reach a level:
