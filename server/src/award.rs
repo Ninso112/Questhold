@@ -61,6 +61,11 @@ pub async fn give(
     )
     .execute(&mut *conn)
     .await?;
+    if quest_id.is_some() {
+        sqlx::query!("UPDATE parties SET xp = xp + ? WHERE id = ?", xp, party_id)
+            .execute(&mut *conn)
+            .await?;
+    }
     let leveled = level_after > level_before;
     if leveled {
         let data = json!({ "level": level_after, "title_key": game::title_key(level_after) });

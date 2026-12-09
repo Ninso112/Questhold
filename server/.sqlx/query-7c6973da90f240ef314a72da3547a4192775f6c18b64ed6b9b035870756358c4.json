@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT xp FROM parties WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "xp",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "parties",
+            "name": "xp"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7c6973da90f240ef314a72da3547a4192775f6c18b64ed6b9b035870756358c4"
+}

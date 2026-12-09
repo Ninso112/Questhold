@@ -104,13 +104,9 @@ pub async fn party_json(db: &sqlx::SqlitePool, party_id: &str) -> AppResult<Valu
         v
     })
     .collect::<Vec<_>>();
-    let party_xp = sqlx::query_scalar!(
-        r#"SELECT COALESCE(SUM(a.amount), 0) AS "xp!: i64" FROM xp_awards a JOIN quests q ON q.id = a.quest_id
-           WHERE q.party_id = ?"#,
-        party_id
-    )
-    .fetch_one(db)
-    .await?;
+    let party_xp = sqlx::query_scalar!("SELECT xp FROM parties WHERE id = ?", party_id)
+        .fetch_one(db)
+        .await?;
     let level = game::party_level(party_xp);
     Ok(json!({
         "id": party.id,
