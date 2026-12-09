@@ -399,8 +399,15 @@ async fn preview_chronicle(
         names: vec![me.display_name],
         quests: 2,
     };
-    let (text, source) =
-        crate::chronicle::write(&state, party_id, &style, &me.locale, &day).await?;
+    let (text, source) = crate::chronicle::write(
+        &state,
+        party_id,
+        &style,
+        std::slice::from_ref(&me.locale),
+        &day,
+    )
+    .await?
+    .remove(0);
     if source == Source::LimitReached {
         return Err(AppError::new(
             axum::http::StatusCode::TOO_MANY_REQUESTS,

@@ -59,7 +59,7 @@ lists the sources (`bonuses`); it is not stored, so a repeated completion answer
 - **Campaign.** A never-ending story in chapters. Each chapter needs 400 XP per member from quests;
   the rest carries into the next one. A finished chapter pays every member 100 gold, appears in the
   feed (`chapter_completed`), and the AI writes the next chapter's title and text in the party's
-  style, once per language spoken in the party; templates otherwise.
+  style, in every language spoken in the party with one request; templates otherwise.
 - **Guild orders.** Each ISO week the party gets three orders, picked from a fixed list by party
   and week: quests completed (5 per member), hard or epic quests (2 per member), quests with
   helpers (3), different rooms (3), or 3 quests of one category (kitchen, cleaning, laundry,

@@ -17,8 +17,8 @@ for the AI: without it, templates fill in.
   deals its amount as damage. Defeated before the week ends, every member gets gold
   (hit points ÷ (5 × members), at least 25), the feed shows `boss_defeated` and members get a
   `party` notification. An undefeated boss simply escapes when the week ends. Name, description
-  and defeat text are written by the AI in the party's style, once per language spoken in the
-  party; templates otherwise.
+  and defeat text are written by the AI in the party's style, in every language spoken in the
+  party with one request; templates otherwise.
 - **Party level.** Derived from all XP the party's quests ever awarded (the same curve on a third
   of it), with a title (`camp` … `citadel`) and banners for the party view unlocked by it. A new
   party level appears in the feed (`party_level_up`).

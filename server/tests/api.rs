@@ -1879,7 +1879,9 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
         seen.lock()
             .unwrap()
             .push((system.to_owned(), user.to_owned()));
-        Ok(if system.contains("chronicle of the day") {
+        Ok(if system.contains("more than one language") {
+            json!({ "de": { "text": "Die Helden siegten." }, "en": { "text": "The heroes triumphed." } })
+        } else if system.contains("chronicle of the day") {
             json!({ "text": "The heroes triumphed." })
         } else {
             json!({ "title": "T", "story": "S.", "completion_story": "C.", "xp": 20 })
@@ -1954,12 +1956,9 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
         .filter(|p| p.0.contains("chronicle of the day"))
         .cloned()
         .collect();
-    assert_eq!(chronicle_prompts.len(), 2);
-    assert!(
-        chronicle_prompts
-            .iter()
-            .any(|p| p.0.contains("BCP 47 tag `de`"))
-    );
+    // Both languages in one request.
+    assert_eq!(chronicle_prompts.len(), 1);
+    assert!(chronicle_prompts[0].0.contains("BCP 47 tag `de`, `en`"));
     assert!(
         chronicle_prompts[0].1.contains("\"name\":\"alice\"")
             && chronicle_prompts[0].1.contains("\"xp\":20")
@@ -1968,7 +1967,7 @@ async fn nightly_chronicle_is_idempotent_and_per_language() {
     let day = first_day(&list);
     assert_eq!(day["locale"], "de", "{list}");
     assert_eq!(day["day"], json!(local_day(0)));
-    assert_eq!(day["text"], "The heroes triumphed.");
+    assert_eq!(day["text"], "Die Helden siegten.");
 
     // Without AI: template texts; an empty day either encourages or is skipped.
     let api = Api::new().await;

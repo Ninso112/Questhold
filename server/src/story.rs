@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::{
     AppState,
-    ai::Prompt,
+    ai::{AiError, Prompt},
     error::AppResult,
     game::{self, Difficulty},
     style::{Style, Styles},
@@ -121,6 +121,55 @@ pub fn quest_prompt(styles: &Styles, style: &Style, locale: &str, chore: &Chore<
 }
 
 /// JSON for a `<…_data>` block; `<` and `>` are escaped so user text cannot close the block.
+/// The `{language}` of a prompt written for `locales`: `en`, or `en`, `de` for several.
+pub fn languages(locales: &[String]) -> String {
+    locales.join("`, `")
+}
+
+/// One AI request for every language of the party (audit P6). `prompt` names them all (see
+/// [`languages`]). With one language the answer is as `prompt` describes; with several it holds
+/// that object under each BCP 47 tag. Returns the texts in the order of `locales`.
+pub async fn generate_all<T>(
+    state: &AppState,
+    mut prompt: Prompt,
+    locales: &[String],
+    validate: impl Fn(&Value) -> Result<T, String>,
+) -> Result<Vec<(String, T)>, AiError> {
+    if let [locale] = locales {
+        return Ok(vec![(
+            locale.clone(),
+            state.ai.generate(&prompt, validate).await?,
+        )]);
+    }
+    prompt.system.push_str(&format!(
+        "\n\nYou write for more than one language: answer with one JSON object whose keys are exactly \
+         the BCP 47 tags `{}`. Under each key put the object described above, written in that \
+         key's language. All languages tell the same story.\n",
+        languages(locales)
+    ));
+    let one = prompt.schema.clone();
+    prompt.schema = json!({
+        "type": "object",
+        "properties": locales.iter().map(|l| (l.clone(), one.clone())).collect::<serde_json::Map<_, _>>(),
+        "required": locales,
+        "additionalProperties": false,
+    });
+    state
+        .ai
+        .generate(&prompt, |v| {
+            locales
+                .iter()
+                .map(|l| {
+                    Ok((
+                        l.clone(),
+                        validate(&v[l]).map_err(|e| format!("`{l}`: {e}"))?,
+                    ))
+                })
+                .collect()
+        })
+        .await
+}
+
 pub fn as_data(value: &Value) -> String {
     value
         .to_string()

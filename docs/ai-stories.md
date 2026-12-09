@@ -59,18 +59,19 @@ stories and previews are refused until the limit resets.
 
 Every evening at the party's `chronicle.time` (default 20:00, party time zone) the server writes
 "the chronicle of the day": one or two sentences about what each hero finished, in the party's
-narrative style, once per language spoken in the party. The prompt
+narrative style, in every language spoken in the party. The prompt
 ([`server/prompts/chronicle.v1.md`](../server/prompts/chronicle.v1.md)) gets only a compact summary
-(quest titles, XP, helping, streaks, level-ups), never the whole stories. Each chronicle counts as one
-AI request; without AI it is a template from `server/locales/*/stories.ftl`. On a day without
+(quest titles, XP, helping, streaks, level-ups), never the whole stories. All languages come from
+one AI request (one object per language tag), so a two-language party pays the same as a one-language
+party; without AI it is a template from `server/locales/*/stories.ftl`. On a day without
 finished quests the party gets a playful sentence or, with `when_empty: skip`, nothing.
 
 ## Weekly review, boss and hero descriptions
 
 On Sundays the chronicle is joined by a review of the week
 ([`weekly.v1.md`](../server/prompts/weekly.v1.md)): who earned how much, who helped most, the
-chore that waited longest and the weekly boss. Each week's boss is invented once per language
-from the open chores ([`boss.v1.md`](../server/prompts/boss.v1.md)). A hero's profile gets a short
+chore that waited longest and the weekly boss. Each week's boss is invented once, in all
+the party's languages in one request, from the open chores ([`boss.v1.md`](../server/prompts/boss.v1.md)). A hero's profile gets a short
 description at most once a day per hero and language ([`hero.v1.md`](../server/prompts/hero.v1.md)),
 built from their statistics, class and recent deeds. Quests nobody claimed for three days are
 cursed and retold more dramatically. All of these count as AI requests and fall back to templates
