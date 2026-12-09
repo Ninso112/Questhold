@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +39,7 @@ import app.questhold.ui.ErrorText
 import app.questhold.ui.UiError
 import app.questhold.ui.error
 import app.questhold.ui.formatDay
+import app.questhold.ui.partyTitleName
 import app.questhold.ui.quests.STOP_TIMEOUT
 import app.questhold.ui.titleName
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -165,9 +167,48 @@ fun Resources.describe(
             val titleKey = data["title_key"]?.jsonPrimitive?.contentOrNull.orEmpty()
             getString(R.string.feed_level_up, actor, level, getString(titleName(titleKey)))
         }
-        else -> actor
+        else -> partyEvent(activity.type, data, names, actor, title) ?: actor
     }
 }
+
+/** Party play (ADR 0013-0014): levels, bosses, curses, swaps, finds and rewards. */
+private fun Resources.partyEvent(
+    type: String,
+    data: JsonObject,
+    names: Map<String, String>,
+    actor: String,
+    title: String,
+): String? =
+    when (type) {
+        "party_level_up" -> {
+            val level = data.int("level")
+            val titleKey = data["title_key"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            getString(R.string.feed_party_level_up, level, getString(partyTitleName(titleKey)))
+        }
+        "boss_defeated" -> {
+            val bosses = data["names"] as? JsonObject
+            val boss =
+                (bosses?.get(configuration.locales[0].language) ?: bosses?.values?.firstOrNull())
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    .orEmpty()
+            getString(R.string.feed_boss_defeated, actor, boss, data.int("reward"))
+        }
+        "quest_cursed" -> getString(R.string.feed_quest_cursed, title)
+        "quest_swapped" -> {
+            val other =
+                data["with_user_id"]?.jsonPrimitive?.contentOrNull?.let(names::get)
+                    ?: getString(R.string.feed_someone)
+            val got = data["got"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val gave = data["gave"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            getString(R.string.feed_quest_swapped, actor, got, other, gave)
+        }
+        "item_found" -> getString(R.string.feed_item_found, actor)
+        "reward_redeemed" -> getString(R.string.feed_reward_redeemed, actor, title, data.int("cost"))
+        else -> null
+    }
+
+private fun JsonObject.int(key: String) = this[key]?.jsonPrimitive?.intOrNull ?: 0
 
 private fun Resources.completed(
     data: JsonObject,
@@ -190,10 +231,29 @@ private fun Resources.completed(
 fun ChronicleTab(viewModel: FeedViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { viewModel.refreshChronicles() }
     val state by viewModel.chronicles.collectAsStateWithLifecycle()
-    RefreshList(state, state.value, R.string.chronicle_empty, viewModel::refreshChronicles, { it.day }) { chronicle ->
-        Card(Modifier.fillMaxWidth()) {
+    RefreshList(state, state.value, R.string.chronicle_empty, viewModel::refreshChronicles, { it.key }) { chronicle ->
+        val week = chronicle.kind == "week"
+        Card(
+            Modifier.fillMaxWidth(),
+            colors =
+                if (week) {
+                    CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                } else {
+                    CardDefaults.cardColors()
+                },
+        ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(formatDay(chronicle.day), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (week) {
+                        stringResource(
+                            R.string.chronicle_week,
+                            formatDay(chronicle.day),
+                        )
+                    } else {
+                        formatDay(chronicle.day)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(chronicle.text, style = MaterialTheme.typography.bodyLarge)
             }
         }

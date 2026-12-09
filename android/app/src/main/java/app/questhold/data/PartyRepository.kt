@@ -31,6 +31,15 @@ class PartyRepository
         val party: Flow<Party?> = cached("party", Party.serializer())
         val feed: Flow<List<Activity>?> = cached("feed", ListSerializer(Activity.serializer()))
         val chronicles: Flow<List<Chronicle>?> = cached("chronicles", ListSerializer(Chronicle.serializer()))
+        val meta: Flow<Meta?> = cached("meta", Meta.serializer())
+        val swaps: Flow<List<Swap>?> = cached("swaps", ListSerializer(Swap.serializer()))
+
+        suspend fun refreshMeta() = store("meta", Meta.serializer()) { api.serverMeta() }
+
+        suspend fun refreshSwaps() = store("swaps", ListSerializer(Swap.serializer())) { api.swaps().items }
+
+        /** A call that answers with the user: the cached profile follows. */
+        suspend fun storeMe(call: suspend () -> Me): Outcome<Me> = store("me", Me.serializer(), call)
 
         suspend fun refreshMe(): Outcome<Me> = store("me", Me.serializer()) { api.me() }
 

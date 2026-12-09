@@ -8,6 +8,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import app.questhold.notify.createChannels
 import app.questhold.notify.initFirebase
+import app.questhold.ui.theme.AppTheme
 import app.questhold.update.Updater
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -24,6 +25,7 @@ class QuestholdApp :
         super.onCreate()
         initFirebase(this)
         createChannels(this)
+        AppTheme.init(this)
         updater.schedule()
     }
 

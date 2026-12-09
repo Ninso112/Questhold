@@ -38,6 +38,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
+import app.questhold.data.Api
 import app.questhold.data.Member
 import app.questhold.data.Outcome
 import app.questhold.data.PartyRepository
@@ -45,6 +46,8 @@ import app.questhold.data.Quest
 import app.questhold.data.QuestDraft
 import app.questhold.data.QuestRepository
 import app.questhold.data.RecurrenceInput
+import app.questhold.data.StylePreset
+import app.questhold.data.outcome
 import app.questhold.ui.BusyButton
 import app.questhold.ui.DIFFICULTIES
 import app.questhold.ui.ErrorText
@@ -82,6 +85,8 @@ data class QuestForm(
     val dueDate: LocalDate? = null,
     val dueTime: LocalTime? = null,
     val repeat: RepeatRule? = null,
+    /** A story style of its own (unlocked by level); null follows the party's. */
+    val stylePreset: String? = null,
 ) {
     /** The first problem with the form, or null when it can be sent. */
     fun validate(): Int? =
@@ -102,6 +107,7 @@ data class QuestForm(
             dueDate = dueDate?.toString(),
             dueTime = dueTime?.takeIf { dueDate != null }?.toString(),
             recurrence = repeat?.let { RecurrenceInput(it.toRrule()) },
+            stylePreset = stylePreset,
         )
 
     companion object {
@@ -114,6 +120,7 @@ data class QuestForm(
                 dueDate = quest.dueDate?.let(LocalDate::parse),
                 dueTime = quest.dueTime?.let(LocalTime::parse),
                 repeat = quest.recurrence?.let { RepeatRule.parse(it.rrule) },
+                stylePreset = quest.stylePreset,
             )
     }
 }
@@ -131,11 +138,30 @@ class EditQuestViewModel
     @Inject
     constructor(
         private val quests: QuestRepository,
-        party: PartyRepository,
+        private val api: Api,
+        private val repository: PartyRepository,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(EditQuestState())
         val state = mutableState.asStateFlow()
-        val party = party.party.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        val party = repository.party.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        private val mutablePresets = MutableStateFlow<List<StylePreset>>(emptyList())
+
+        /** Story styles to pick from, once the player's level unlocks them. */
+        val presets = mutablePresets.asStateFlow()
+
+        init {
+            viewModelScope.launch {
+                val level = repository.me.first()?.level ?: return@launch
+                val unlocked =
+                    repository.meta
+                        .first()
+                        ?.unlocks
+                        ?.questStyleLevel ?: return@launch
+                if (level < unlocked) return@launch
+                (outcome { api.stylePresets().items } as? Outcome.Ok)?.let { mutablePresets.value = it.value }
+            }
+        }
+
         private var id: String? = null
 
         fun load(questId: String?) {
@@ -178,6 +204,7 @@ fun EditQuestScreen(
     LaunchedEffect(id) { viewModel.load(id) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val party by viewModel.party.collectAsStateWithLifecycle()
+    val presets by viewModel.presets.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) { if (state.saved) onDone() }
     SubScreen(
         title = stringResource(if (id == null) R.string.quest_new else R.string.quest_edit),
@@ -185,6 +212,7 @@ fun EditQuestScreen(
     ) {
         if (!state.loaded) return@SubScreen
         QuestFormFields(state.form, party?.members.orEmpty(), viewModel::edit)
+        if (presets.isNotEmpty()) StyleField(state.form.stylePreset, presets, viewModel::edit)
         ErrorText(state.error)
         BusyButton(stringResource(R.string.action_save), state.busy, viewModel::save)
     }
@@ -380,6 +408,28 @@ private fun RepeatFields(
                     },
                     label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StyleField(
+    selected: String?,
+    presets: List<StylePreset>,
+    edit: ((QuestForm) -> QuestForm) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val party = stringResource(R.string.quest_style_party)
+    Text(stringResource(R.string.quest_style), style = MaterialTheme.typography.titleSmall)
+    Box {
+        OutlinedButton(onClick = { open = true }) { Text(presets.firstOrNull { it.id == selected }?.name ?: party) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            (listOf(null to party) + presets.map { it.id to it.name }).forEach { (id, label) ->
+                DropdownMenuItem(text = { Text(label) }, onClick = {
+                    edit { it.copy(stylePreset = id) }
+                    open = false
+                })
             }
         }
     }

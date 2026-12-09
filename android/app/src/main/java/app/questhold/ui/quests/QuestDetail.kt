@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.questhold.R
 import app.questhold.data.CompleteResult
+import app.questhold.data.GameRepository
 import app.questhold.data.Me
 import app.questhold.data.Member
 import app.questhold.data.Outcome
@@ -72,6 +73,7 @@ import javax.inject.Inject
 /** What the player earned, shown as the completion celebration. */
 data class Reward(
     val xp: Int,
+    val gold: Int,
     /** New level and title key on a level-up. */
     val levelUp: Pair<Int, String>?,
     /** Completed offline: XP is the quest's reward, confirmed once sent. */
@@ -91,6 +93,7 @@ class QuestDetailViewModel
     constructor(
         private val quests: QuestRepository,
         private val party: PartyRepository,
+        private val game: GameRepository,
     ) : ViewModel() {
         private var id: String = ""
         private val mutableActions = MutableStateFlow(QuestActionState())
@@ -115,16 +118,23 @@ class QuestDetailViewModel
                     val award = result.completion.awards.firstOrNull { it.userId == me.userId }
                     val title = (party.refreshMe() as? Outcome.Ok)?.value?.titleKey ?: me.titleKey
                     val levelUp = award?.takeIf { it.levelAfter > it.levelBefore }?.let { it.levelAfter to title }
-                    mutableActions.update { it.copy(reward = Reward(award?.amount ?: 0, levelUp, queued = false)) }
+                    mutableActions.update {
+                        it.copy(
+                            reward = Reward(award?.amount ?: 0, award?.gold ?: 0, levelUp, queued = false),
+                        )
+                    }
                     null
                 }
                 CompleteResult.Queued -> {
-                    mutableActions.update { it.copy(reward = Reward(quest.xpReward, null, queued = true)) }
+                    mutableActions.update { it.copy(reward = Reward(quest.xpAward, 0, null, queued = true)) }
                     null
                 }
                 is CompleteResult.Failed -> result.outcome.error()
             }
         }
+
+        /** Gold on the quest; 0 withdraws the player's own stake. */
+        fun bounty(amount: Int) = act { game.bounty(id, amount).error() }
 
         fun setAccepted(accepted: Boolean) = act { quests.setAccepted(id, accepted).error() }
 
@@ -189,6 +199,13 @@ private fun QuestBody(
     val quest = item.quest
     val names = members.associate { it.userId to it.displayName }
     Text(quest.displayTitle, style = MaterialTheme.typography.headlineMedium)
+    if (quest.cursedAt != null) {
+        Text(
+            stringResource(R.string.quest_cursed),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
     Text(
         stringResource(R.string.quest_chore, quest.title),
         style = MaterialTheme.typography.titleMedium,
@@ -202,8 +219,9 @@ private fun QuestBody(
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                stringResource(R.string.quest_reward, stringResource(difficultyName(quest.difficulty)), quest.xpReward),
+                stringResource(R.string.quest_reward, stringResource(difficultyName(quest.difficulty)), quest.xpAward),
             )
+            if (quest.bounty.total > 0) Text(stringResource(R.string.quest_bounty, quest.bounty.total))
             Text(
                 stringResource(
                     R.string.quest_assignee,
@@ -252,6 +270,7 @@ private fun QuestActions(
     BusyButton(stringResource(R.string.quest_complete), busy) {
         if (members.size > 1) completing = true else viewModel.complete(quest, me, emptyList())
     }
+    if (members.size > 1) BountyRow(quest, me, busy, viewModel::bounty)
     if (!busy) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when (quest.acceptedBy) {
@@ -363,6 +382,14 @@ private fun Celebration(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.scale(scale.value),
                 )
+                if (reward.gold >
+                    0
+                ) {
+                    Text(
+                        stringResource(R.string.gold_gain, reward.gold),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
                 reward.levelUp?.let { (level, title) ->
                     Text(
                         stringResource(R.string.level_up, level, stringResource(titleName(title))),
@@ -374,4 +401,30 @@ private fun Celebration(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
     )
+}
+
+private const val BOUNTY_STEP = 10
+
+/** Put gold on the quest for whoever finishes it, or take one's stake back. */
+@Composable
+private fun BountyRow(
+    quest: Quest,
+    me: Me,
+    busy: Boolean,
+    onBounty: (Int) -> Unit,
+) {
+    val stake =
+        quest.bounty.stakes
+            .firstOrNull { it.userId == me.userId }
+            ?.amount ?: 0
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = { onBounty(BOUNTY_STEP) }, enabled = !busy && me.gold >= BOUNTY_STEP) {
+            Text(stringResource(R.string.quest_bounty_add, BOUNTY_STEP))
+        }
+        if (stake > 0) {
+            TextButton(onClick = { onBounty(0) }, enabled = !busy) {
+                Text(stringResource(R.string.quest_bounty_withdraw, stake))
+            }
+        }
+    }
 }

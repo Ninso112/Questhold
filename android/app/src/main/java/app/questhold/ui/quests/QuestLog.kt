@@ -223,9 +223,22 @@ private fun QuestCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(difficultyName(quest.difficulty)), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(R.string.xp_amount, quest.xpReward), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.xp_amount, quest.xpAward), style = MaterialTheme.typography.labelLarge)
                 quest.recurrence?.let {
                     Text(stringResource(R.string.quest_streak, it.streak), style = MaterialTheme.typography.labelLarge)
+                }
+                if (quest.bounty.total > 0) {
+                    Text(
+                        stringResource(R.string.gold_short, quest.bounty.total),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                if (quest.cursedAt != null) {
+                    Text(
+                        stringResource(R.string.quest_cursed_short),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
             val assignee = quest.assigneeId?.let { names[it] } ?: stringResource(R.string.quest_everyone)

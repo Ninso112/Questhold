@@ -4,6 +4,8 @@
 package app.questhold.data
 
 import kotlinx.serialization.json.JsonObject
+import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -163,6 +165,125 @@ interface Api {
 
     @POST("api/v1/party/style/retell")
     suspend fun retell(): Retell
+
+    @GET("api/v1/meta")
+    suspend fun serverMeta(): Meta
+
+    @PUT("api/v1/me/avatar")
+    suspend fun uploadAvatar(
+        @Body body: RequestBody,
+    ): Me
+
+    @DELETE("api/v1/me/avatar")
+    suspend fun deleteAvatar(): Me
+
+    @GET("api/v1/users/{id}/avatar")
+    suspend fun avatar(
+        @Path("id") id: String,
+        @Query("rev") rev: Int,
+    ): ResponseBody
+
+    @GET("api/v1/party/members/{id}/profile")
+    suspend fun heroProfile(
+        @Path("id") id: String,
+    ): HeroProfile
+
+    @GET("api/v1/party/members/{id}/deeds")
+    suspend fun deeds(
+        @Path("id") id: String,
+        @Query("limit") limit: Int,
+    ): Page<Deed>
+
+    @GET("api/v1/party/stats")
+    suspend fun partyStats(
+        @Query("days") days: Int,
+    ): PartyStats
+
+    @GET("api/v1/party/boss")
+    suspend fun boss(): Boss
+
+    @GET("api/v1/party/swaps")
+    suspend fun swaps(): Items<Swap>
+
+    @POST("api/v1/party/swaps")
+    suspend fun offerSwap(
+        @Body body: SwapOffer,
+    ): Swap
+
+    @DELETE("api/v1/party/swaps/{id}")
+    suspend fun withdrawSwap(
+        @Path("id") id: String,
+    )
+
+    @POST("api/v1/party/swaps/{id}/{decision}")
+    suspend fun decideSwap(
+        @Path("id") id: String,
+        @Path("decision") decision: String,
+    ): Swap
+
+    @POST("api/v1/quests/{id}/bounty")
+    suspend fun addBounty(
+        @Path("id") id: String,
+        @Body body: JsonObject,
+    ): Quest
+
+    @DELETE("api/v1/quests/{id}/bounty")
+    suspend fun withdrawBounty(
+        @Path("id") id: String,
+    ): Quest
+
+    @GET("api/v1/items")
+    suspend fun items(): Items<Item>
+
+    @POST("api/v1/me/items/{key}/buy")
+    suspend fun buyItem(
+        @Path("key") key: String,
+    ): Me
+
+    @PATCH("api/v1/me/items/{key}")
+    suspend fun showItem(
+        @Path("key") key: String,
+        @Body body: JsonObject,
+    )
+
+    @PUT("api/v1/me/pet")
+    suspend fun adoptPet(
+        @Body body: JsonObject,
+    ): Me
+
+    @POST("api/v1/me/pet/feed")
+    suspend fun feedPet(): Me
+
+    @POST("api/v1/me/shields")
+    suspend fun buyShield(): Me
+
+    @GET("api/v1/party/rewards")
+    suspend fun rewards(): Items<Reward>
+
+    @POST("api/v1/party/rewards")
+    suspend fun createReward(
+        @Body body: RewardInput,
+    ): Reward
+
+    @DELETE("api/v1/party/rewards/{id}")
+    suspend fun archiveReward(
+        @Path("id") id: String,
+    )
+
+    @POST("api/v1/party/rewards/{id}/redeem")
+    suspend fun redeem(
+        @Path("id") id: String,
+    ): Redemption
+
+    @GET("api/v1/party/redemptions")
+    suspend fun redemptions(
+        @Query("limit") limit: Int,
+    ): Page<Redemption>
+
+    @DELETE("api/v1/party/redemptions/{id}")
+    suspend fun undoRedemption(
+        @Path("id") id: String,
+    )
 }
 
 const val API_VERSION = 1

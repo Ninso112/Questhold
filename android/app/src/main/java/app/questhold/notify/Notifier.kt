@@ -45,6 +45,7 @@ enum class Channel(
     QuestCompleted("quest_completed", R.string.channel_quest_completed, R.string.channel_quest_completed_text),
     LevelUp("level_up", R.string.channel_level_up, R.string.channel_level_up_text),
     Chronicle("chronicle", R.string.channel_chronicle, R.string.channel_chronicle_text),
+    Party("party", R.string.channel_party, R.string.channel_party_text),
     Updates("updates", R.string.channel_updates, R.string.channel_updates_text),
 }
 
@@ -191,12 +192,20 @@ class Notifier
                 show(
                     context,
                     Channel.Chronicle,
-                    "chronicle-" + event.chronicle.day,
+                    "chronicle-" + event.chronicle.key,
                     res.getString(
                         R.string.notify_chronicle_title,
                         formatDay(event.chronicle.day, res.configuration.locales[0]),
                     ),
                     event.chronicle.text,
+                )
+            is Event.Party ->
+                show(
+                    context,
+                    Channel.Party,
+                    "activity-" + event.activity.id,
+                    res.getString(R.string.channel_party),
+                    res.describe(event.activity, names),
                 )
         }
     }

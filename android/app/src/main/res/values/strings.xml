@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Questhold contributors
      SPDX-License-Identifier: GPL-3.0-or-later -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Questhold</string>
 
     <string name="action_back">Back</string>
@@ -187,8 +187,6 @@
     <string name="chronicle_when_empty_skip">Skip quiet days</string>
 
     <!-- Profile -->
-    <string name="profile_avatar">Avatar</string>
-    <string name="profile_avatar_initials">Initials</string>
     <string name="profile_name_invalid">Please enter a name of up to 40 characters.</string>
 
     <!-- Narrative style -->
@@ -266,4 +264,166 @@
     <string name="compat_app_text">Your Questhold server is newer than this app and needs a newer version to work properly.</string>
     <string name="compat_server_title">The server is out of date</string>
     <string name="compat_server_text">Your Questhold server is older than this app. Some things may not work until your admin updates it, for example by running the installer again.</string>
+    <string name="badge_boss_slayer">Boss slayer</string>
+    <string name="badge_collector_10">Collector</string>
+    <string name="badge_days_30">30-day streak</string>
+    <string name="badge_days_7">7-day streak</string>
+    <string name="badge_epic_1">First epic quest</string>
+    <string name="badge_epic_10">Ten epic quests</string>
+    <string name="badge_first_quest">First quest</string>
+    <string name="badge_helper_10">Helping hand</string>
+    <string name="badge_quests_10">10 quests</string>
+    <string name="badge_quests_100">100 quests</string>
+    <string name="badge_quests_50">50 quests</string>
+    <string name="badge_quests_500">500 quests</string>
+    <string name="badge_unknown">Badge</string>
+    <string name="boss_title">Boss of the week: %1$s</string>
+    <string name="boss_hp">Hit points left: %1$d / %2$d</string>
+    <string name="boss_defeated" tools:ignore="PluralsCandidate">Defeated! Everyone got %1$d gold.</string>
+    <string name="boss_previous_defeated">Last week: %1$s was defeated.</string>
+    <string name="boss_previous_escaped">Last week: %1$s got away.</string>
+    <string name="channel_party">Party</string>
+    <string name="channel_party_text">Bosses, quest swaps and redeemed rewards.</string>
+    <string name="chronicle_week">The week up to %1$s</string>
+    <string name="class_adventurer">Adventurer</string>
+    <string name="class_alchemist">Alchemist</string>
+    <string name="class_artificer">Artificer</string>
+    <string name="class_cleric">Cleric</string>
+    <string name="class_druid">Druid</string>
+    <string name="class_merchant">Merchant</string>
+    <string name="class_paladin">Paladin</string>
+    <string name="class_scribe">Scribe</string>
+    <string name="class_weaver">Weaver</string>
+    <string name="feed_boss_defeated" tools:ignore="PluralsCandidate">%1$s dealt the final blow: %2$s is defeated! Everyone gets %3$d gold.</string>
+    <string name="feed_item_found">%1$s found something on the way.</string>
+    <string name="feed_party_level_up">The party reached level %1$d: %2$s!</string>
+    <string name="feed_quest_cursed">Nobody took on “%1$s”. The quest is cursed and now gives more XP.</string>
+    <string name="feed_quest_swapped">%1$s took “%2$s” from %3$s and gave “%4$s” in return.</string>
+    <string name="feed_reward_redeemed" tools:ignore="PluralsCandidate">%1$s redeemed “%2$s” for %3$d gold.</string>
+    <string name="frame_arcane">Arcane</string>
+    <string name="frame_bronze">Bronze</string>
+    <string name="frame_emerald">Emerald</string>
+    <string name="frame_gold">Gold</string>
+    <string name="frame_mythic">Mythic</string>
+    <string name="frame_silver">Silver</string>
+    <string name="gold_amount" tools:ignore="PluralsCandidate">%1$d gold</string>
+    <string name="gold_gain" tools:ignore="PluralsCandidate">+%1$d gold</string>
+    <string name="gold_short">%1$d 🪙</string>
+    <string name="hero_badges">Badges</string>
+    <string name="hero_deed_completed">Completed · %1$s · %2$d XP · %3$s</string>
+    <string name="hero_deed_helped">Helped · %1$s · %2$d XP · %3$s</string>
+    <string name="hero_deeds">Deeds</string>
+    <string name="hero_deeds_empty">No quests completed yet.</string>
+    <string name="hero_description_pending">The bard is still writing about this hero…</string>
+    <string name="hero_emoji">Emoji</string>
+    <string name="hero_emoji_hint">Any emoji from your keyboard; empty shows initials.</string>
+    <string name="hero_emoji_invalid">Please enter a single emoji.</string>
+    <string name="hero_epithet">Epithet</string>
+    <string name="hero_epithet_hint">Shown after your name, e.g. “the Unwashed”.</string>
+    <string name="hero_epithet_invalid">Please use at most 40 characters.</string>
+    <string name="hero_epithet_locked">An epithet unlocks at level %1$d.</string>
+    <string name="hero_frame">Frame</string>
+    <string name="hero_frame_none">None</string>
+    <string name="hero_picture">Profile picture</string>
+    <string name="hero_picture_choose">Choose a photo</string>
+    <string name="hero_picture_remove">Remove picture</string>
+    <string name="hero_picture_hint">The photo is cropped to a square and stored on your Questhold server.</string>
+    <string name="hero_picture_portrait_hint">The photo is stored on your Questhold server, and its AI provider paints a fantasy portrait of it.</string>
+    <string name="hero_picture_painting">Your portrait is being painted…</string>
+    <string name="hero_picture_unreadable">This picture could not be read.</string>
+    <string name="hero_profile">Hero</string>
+    <string name="hero_showcase">Showcase</string>
+    <string name="hero_stats_favorites">Favourite chores: %1$s</string>
+    <string name="hero_stats_quests">Quests completed: %1$d · helped with: %2$d</string>
+    <string name="hero_stats_streak">Day streak: %1$d (best %2$d)</string>
+    <string name="hero_theme">App theme</string>
+    <string name="hero_theme_system">System</string>
+    <string name="party_level">Party level %1$d: %2$s</string>
+    <string name="party_load">Recent days (%1$d)</string>
+    <string name="party_load_member">%1$s: %2$d XP · quests: %3$d · helped: %4$d</string>
+    <string name="party_title_camp">Camp</string>
+    <string name="party_title_castle">Castle</string>
+    <string name="party_title_citadel">Citadel</string>
+    <string name="party_title_cottage">Cottage</string>
+    <string name="party_title_hut">Hut</string>
+    <string name="party_title_keep">Keep</string>
+    <string name="party_title_manor">Manor</string>
+    <string name="pet_adopt">Adopt</string>
+    <string name="pet_feed" tools:ignore="PluralsCandidate">Feed (%1$d gold)</string>
+    <string name="pet_hint">Your pet is happy when the party is busy, and food helps on lazy days. It grows with your level.</string>
+    <string name="pet_mood_content">Content</string>
+    <string name="pet_mood_happy">Happy</string>
+    <string name="pet_mood_neglected">Neglected</string>
+    <string name="pet_mood_sad">Sad</string>
+    <string name="pet_name">Name</string>
+    <string name="pet_name_invalid">Please give your pet a name of up to 30 characters.</string>
+    <string name="pet_stage_adult">Grown up</string>
+    <string name="pet_stage_baby">Baby</string>
+    <string name="pet_stage_legendary">Legendary</string>
+    <string name="pet_stage_young">Young</string>
+    <string name="pet_title">Pet</string>
+    <string name="quest_bounty" tools:ignore="PluralsCandidate">Bounty: %1$d gold</string>
+    <string name="quest_bounty_add" tools:ignore="PluralsCandidate">+%1$d gold bounty</string>
+    <string name="quest_bounty_withdraw" tools:ignore="PluralsCandidate">Take back %1$d gold</string>
+    <string name="quest_cursed">Cursed: this quest waited too long and now gives more XP.</string>
+    <string name="quest_cursed_short">Cursed</string>
+    <string name="quest_style">Story style</string>
+    <string name="quest_style_party">Party style</string>
+    <string name="rarity_common">Common</string>
+    <string name="rarity_epic">Epic</string>
+    <string name="rarity_legendary">Legendary</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="reward_cost" tools:ignore="PluralsCandidate">%1$d gold</string>
+    <string name="reward_cost_level" tools:ignore="PluralsCandidate">%1$d gold · from level %2$d</string>
+    <string name="reward_cost_label">Cost in gold</string>
+    <string name="reward_cost_invalid">Please enter a cost of 1 to 100000 gold.</string>
+    <string name="reward_level_invalid">Please enter a level of 1 or more.</string>
+    <string name="reward_min_level">Minimum level (optional)</string>
+    <string name="reward_title">Reward</string>
+    <string name="reward_title_invalid">Please enter a title of up to 80 characters.</string>
+    <string name="rewards_archive">Remove</string>
+    <string name="rewards_confirm" tools:ignore="PluralsCandidate">Spend %1$d gold on this reward?</string>
+    <string name="rewards_create">Add reward</string>
+    <string name="rewards_empty">No rewards yet. Ask an admin of your party to add some.</string>
+    <string name="rewards_empty_admin">No rewards yet. Add real-life rewards your party can buy with gold.</string>
+    <string name="rewards_hint">Real-life rewards of your party, paid for with the gold your quests earn.</string>
+    <string name="rewards_history">Redeemed</string>
+    <string name="rewards_history_row" tools:ignore="PluralsCandidate">%1$s · %2$d gold · %3$s</string>
+    <string name="rewards_new">New reward</string>
+    <string name="rewards_redeem">Redeem</string>
+    <string name="rewards_redeemed">Redeemed: %1$s</string>
+    <string name="rewards_title">Rewards</string>
+    <string name="rewards_undo">Undo</string>
+    <string name="shields_buy" tools:ignore="PluralsCandidate">Buy a streak shield (%1$d gold)</string>
+    <string name="shields_free">You get a free shield this week.</string>
+    <string name="shields_held">Streak shields: %1$d of %2$d</string>
+    <string name="shields_hint">A shield saves your streaks on a day without quests.</string>
+    <string name="shop_buy" tools:ignore="PluralsCandidate">%1$d gold</string>
+    <string name="shop_collection">Collection</string>
+    <string name="shop_collection_hint">Shown on your profile: up to %1$d.</string>
+    <string name="shop_for_sale">For sale</string>
+    <string name="shop_owned">Owned</string>
+    <string name="shop_title">Shop</string>
+    <string name="shop_undiscovered">Still to be found on quests: %1$d.</string>
+    <string name="swaps_accept">Accept</string>
+    <string name="swaps_decline">Decline</string>
+    <string name="swaps_empty">No open swap offers.</string>
+    <string name="swaps_give">I give</string>
+    <string name="swaps_take">I take</string>
+    <string name="swaps_hint">Offer one of your quests for someone else\'s. They decide whether to swap.</string>
+    <string name="swaps_incoming">%1$s offers “%2$s” for your “%3$s”.</string>
+    <string name="swaps_outgoing">You offer %1$s “%2$s” for “%3$s”.</string>
+    <string name="swaps_new">New offer</string>
+    <string name="swaps_none_possible">You need an open quest of your own and one of someone else\'s to swap.</string>
+    <string name="swaps_offer">Offer swap</string>
+    <string name="swaps_pick">Choose a quest</string>
+    <string name="swaps_title">Swaps</string>
+    <string name="swaps_title_count">Swaps (%1$d)</string>
+    <string name="swaps_withdraw">Withdraw</string>
+    <string name="theme_ember">Ember</string>
+    <string name="theme_forest">Forest</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_royal">Royal</string>
+    <string name="theme_starlight">Starlight</string>
+    <string name="unlock_at_level">%1$s (level %2$d)</string>
 </resources>

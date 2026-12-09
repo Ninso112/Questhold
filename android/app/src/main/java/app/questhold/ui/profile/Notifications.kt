@@ -50,6 +50,7 @@ private val TYPES =
         "level_up" to R.string.channel_level_up,
         "chronicle" to R.string.channel_chronicle,
         "reminders" to R.string.channel_reminders,
+        "party" to R.string.channel_party,
     )
 
 private fun NotificationSettings.get(key: String) =
@@ -58,6 +59,7 @@ private fun NotificationSettings.get(key: String) =
         "quest_completed" -> questCompleted
         "level_up" -> levelUp
         "chronicle" -> chronicle
+        "party" -> party
         else -> reminders
     }
 

@@ -87,6 +87,7 @@ class NotifyTest {
                     is Event.Assigned -> "quest " + it.quest.id
                     is Event.Completed -> it.activity.id
                     is Event.LevelUp -> it.activity.id
+                    is Event.Party -> "party " + it.activity.id
                     is Event.ChronicleWritten -> "day " + it.chronicle.day
                 }
             },

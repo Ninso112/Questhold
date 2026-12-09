@@ -44,6 +44,10 @@ import app.questhold.notify.NotifyScheduler
 import app.questhold.notify.PushRegistration
 import app.questhold.ui.feed.ChronicleTab
 import app.questhold.ui.feed.FeedTab
+import app.questhold.ui.hero.HeroProfileScreen
+import app.questhold.ui.hero.RewardsScreen
+import app.questhold.ui.hero.ShopScreen
+import app.questhold.ui.hero.SwapsScreen
 import app.questhold.ui.profile.ProfileTab
 import app.questhold.ui.profile.StyleScreen
 import app.questhold.ui.quests.EditQuestScreen
@@ -103,6 +107,20 @@ data class EditQuestKey(
 @Serializable
 data object StyleKey : NavKey
 
+@Serializable
+data class HeroKey(
+    val id: String,
+) : NavKey
+
+@Serializable
+data object ShopKey : NavKey
+
+@Serializable
+data object RewardsKey : NavKey
+
+@Serializable
+data object SwapsKey : NavKey
+
 /** Signed in: party setup until the user has a party, then the tabs and their detail screens. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -137,7 +155,7 @@ private fun PartyNavigation(me: Me) {
                         me = me,
                         openQuest = { backStack.add(QuestKey(it)) },
                         newQuest = { backStack.add(EditQuestKey(null)) },
-                        openStyle = { backStack.add(StyleKey) },
+                        open = { backStack.add(it) },
                     )
                 }
                 entry<QuestKey> { key ->
@@ -150,6 +168,10 @@ private fun PartyNavigation(me: Me) {
                 }
                 entry<EditQuestKey> { key -> EditQuestScreen(id = key.id, onDone = back) }
                 entry<StyleKey> { StyleScreen(onBack = back) }
+                entry<HeroKey> { key -> HeroProfileScreen(id = key.id, onBack = back) }
+                entry<ShopKey> { ShopScreen(onBack = back) }
+                entry<RewardsKey> { RewardsScreen(onBack = back) }
+                entry<SwapsKey> { SwapsScreen(onBack = back) }
             },
     )
 }
@@ -169,7 +191,7 @@ private fun Tabs(
     me: Me,
     openQuest: (String) -> Unit,
     newQuest: () -> Unit,
-    openStyle: () -> Unit,
+    open: (NavKey) -> Unit,
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
@@ -191,7 +213,7 @@ private fun Tabs(
                 Tab.Quests -> QuestLogTab(me = me, openQuest = openQuest, newQuest = newQuest)
                 Tab.Feed -> FeedTab()
                 Tab.Chronicle -> ChronicleTab()
-                Tab.Profile -> ProfileTab(openStyle = openStyle)
+                Tab.Profile -> ProfileTab(open = open)
             }
         }
     }

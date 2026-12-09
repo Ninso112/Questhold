@@ -5,7 +5,6 @@ package app.questhold.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavKey
 import app.questhold.R
 import app.questhold.data.AuthRepository
 import app.questhold.data.ChronicleSettings
@@ -45,13 +42,20 @@ import app.questhold.data.PartyRepository
 import app.questhold.notify.Notifier
 import app.questhold.notify.PushRegistration
 import app.questhold.notify.Reminders
-import app.questhold.ui.AVATARS
 import app.questhold.ui.Avatar
 import app.questhold.ui.ErrorText
 import app.questhold.ui.LanguageMenu
 import app.questhold.ui.LevelProgress
 import app.questhold.ui.UiError
 import app.questhold.ui.error
+import app.questhold.ui.fullName
+import app.questhold.ui.hero.HeroEditSection
+import app.questhold.ui.hero.PartyPlaySection
+import app.questhold.ui.main.HeroKey
+import app.questhold.ui.main.RewardsKey
+import app.questhold.ui.main.ShopKey
+import app.questhold.ui.main.StyleKey
+import app.questhold.ui.main.SwapsKey
 import app.questhold.update.UpdateSection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,7 +64,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import javax.inject.Inject
@@ -111,17 +114,6 @@ class ProfileViewModel
         private val mutableStatus = MutableStateFlow(ProfileStatus())
         val status = mutableStatus.asStateFlow()
 
-        fun setAvatar(icon: String?) =
-            run {
-                repository.updateMe(
-                    JsonObject(
-                        mapOf(
-                            "avatar_icon" to (icon?.let(::JsonPrimitive) ?: JsonNull),
-                        ),
-                    ),
-                )
-            }
-
         fun setDisplayName(name: String) {
             val trimmed = name.trim()
             if (trimmed.isEmpty() || trimmed.length > MAX_DISPLAY_NAME) {
@@ -162,7 +154,7 @@ class ProfileViewModel
 
 @Composable
 fun ProfileTab(
-    openStyle: () -> Unit,
+    open: (NavKey) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val me by viewModel.me.collectAsStateWithLifecycle()
@@ -181,7 +173,7 @@ fun ProfileTab(
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(character, size = 72.dp)
             Column(Modifier.weight(1f)) {
-                Text(character.displayName, style = MaterialTheme.typography.headlineSmall)
+                Text(character.fullName(), style = MaterialTheme.typography.headlineSmall)
                 Text("@" + character.username, style = MaterialTheme.typography.bodyMedium)
             }
             LanguageMenu()
@@ -189,40 +181,16 @@ fun ProfileTab(
         LevelProgress(character)
         ErrorText(status.error)
         NameField(character.displayName, viewModel::setDisplayName)
-        Text(stringResource(R.string.profile_avatar), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = character.avatarIcon == null,
-                onClick = { viewModel.setAvatar(null) },
-                label = { Text(stringResource(R.string.profile_avatar_initials)) },
-            )
-            AVATARS.forEach { (key, emoji) ->
-                FilterChip(
-                    selected = character.avatarIcon == key,
-                    onClick = { viewModel.setAvatar(key) },
-                    label = { Text(emoji) },
-                    modifier = Modifier.semantics { contentDescription = key },
-                )
-            }
-        }
+        HeroEditSection(character)
         HorizontalDivider()
         party?.let { current ->
-            Text(current.name, style = MaterialTheme.typography.titleLarge)
-            current.members.forEach { member ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Avatar(member)
-                        Column(Modifier.weight(1f)) {
-                            Text(member.displayName, style = MaterialTheme.typography.titleMedium)
-                            LevelProgress(member)
-                        }
-                    }
-                }
-            }
+            PartyPlaySection(
+                party = current,
+                openHero = { open(HeroKey(it)) },
+                openShop = { open(ShopKey) },
+                openRewards = { open(RewardsKey) },
+                openSwaps = { open(SwapsKey) },
+            )
             OutlinedButton(onClick = viewModel::createInvite, enabled = !status.busy) {
                 Text(stringResource(R.string.party_invite))
             }
@@ -234,7 +202,7 @@ fun ProfileTab(
             if (admin) {
                 HorizontalDivider()
                 ChronicleSettingsForm(current.chronicle, status.busy, viewModel::setChronicle)
-                OutlinedButton(onClick = openStyle) { Text(stringResource(R.string.style_title)) }
+                OutlinedButton(onClick = { open(StyleKey) }) { Text(stringResource(R.string.style_title)) }
             }
         }
         HorizontalDivider()

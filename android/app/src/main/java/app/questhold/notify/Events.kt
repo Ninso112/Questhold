@@ -8,6 +8,8 @@ import app.questhold.data.Chronicle
 import app.questhold.data.Me
 import app.questhold.data.Quest
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /** What the device has already told the user about; kept in the cache between checks. */
 @Serializable
@@ -38,6 +40,11 @@ sealed interface Event {
     data class ChronicleWritten(
         val chronicle: Chronicle,
     ) : Event
+
+    /** Party play: a boss falls, someone took my swap offer, a reward was redeemed (for admins). */
+    data class Party(
+        val activity: Activity,
+    ) : Event
 }
 
 /**
@@ -56,7 +63,7 @@ fun detect(
     val next =
         NotifyState(
             feedSeen = (feed.map { it.createdAt } + listOfNotNull(state.feedSeen)).maxOrNull(),
-            chronicleSeen = (chronicles.map { it.day } + listOfNotNull(state.chronicleSeen)).maxOrNull(),
+            chronicleSeen = (chronicles.map { it.sortKey } + listOfNotNull(state.chronicleSeen)).maxOrNull(),
             mine = mine.map { it.id }.toSet(),
             series = open.mapNotNull { it.seriesId }.toSet(),
             initialized = true,
@@ -75,7 +82,7 @@ fun detect(
     if (settings.chronicle) {
         events +=
             chronicles
-                .filter { state.chronicleSeen == null || it.day > state.chronicleSeen }
+                .filter { state.chronicleSeen == null || it.sortKey > state.chronicleSeen }
                 .map(Event::ChronicleWritten)
     }
     return events to next
@@ -95,6 +102,17 @@ private fun feedEvents(
             "level_up" ->
                 Event.LevelUp(activity).takeIf {
                     (byOther || completer[activity.questId] != me.userId) && me.notifications.levelUp
+                }
+            "boss_defeated" -> Event.Party(activity).takeIf { me.notifications.party }
+            "quest_swapped" ->
+                Event.Party(activity).takeIf {
+                    me.notifications.party && activity.data["with_user_id"]?.jsonPrimitive?.contentOrNull == me.userId
+                }
+            "reward_redeemed" ->
+                Event.Party(activity).takeIf {
+                    byOther &&
+                        me.partyRole == "admin" &&
+                        me.notifications.party
                 }
             else -> null
         }

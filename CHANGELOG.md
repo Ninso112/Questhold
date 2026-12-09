@@ -45,7 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Party play: a weekly boss defeated by the party's XP, a party level with its own titles and
   banners, quests that are cursed after three unclaimed days and pay more, a weekly review on
   Sundays, quest swaps between members, item drops on completion and pets whose mood follows
-  the party's activity.
+  the party's activity. The app shows all of it in the hero tab, with its own notification
+  channel for bosses, swaps and redeemed rewards.
 - `installer.sh`: guided server setup on Debian/Ubuntu, Fedora and Arch (native with a hardened
   systemd unit and checksum-verified binary, or Docker Compose), free-port detection, DNS check,
   Caddy with HTTPS or a snippet for an existing nginx/Caddy, firewall, generated secrets, AI and

@@ -14,6 +14,34 @@ data class Meta(
     val registration: String,
     @SerialName("setup_required") val setupRequired: Boolean,
     @SerialName("push_providers") val pushProviders: List<String> = emptyList(),
+    @SerialName("avatar_portraits") val avatarPortraits: Boolean = false,
+    val unlocks: Unlocks = Unlocks(),
+    val prices: Prices = Prices(),
+    @SerialName("pet_species") val petSpecies: List<String> = emptyList(),
+)
+
+@Serializable
+data class LevelUnlock(
+    val key: String,
+    val level: Int,
+)
+
+/** What levels unlock; the rules live on the server. */
+@Serializable
+data class Unlocks(
+    val frames: List<LevelUnlock> = emptyList(),
+    val themes: List<LevelUnlock> = emptyList(),
+    val banners: List<LevelUnlock> = emptyList(),
+    @SerialName("epithet_level") val epithetLevel: Int = Int.MAX_VALUE,
+    @SerialName("quest_style_level") val questStyleLevel: Int = Int.MAX_VALUE,
+    @SerialName("free_shield_level") val freeShieldLevel: Int = Int.MAX_VALUE,
+)
+
+@Serializable
+data class Prices(
+    val shield: Int = 0,
+    @SerialName("max_shields") val maxShields: Int = 0,
+    @SerialName("pet_food") val petFood: Int = 0,
 )
 
 @Serializable
@@ -50,6 +78,11 @@ interface Character {
     val userId: String
     val displayName: String
     val avatarIcon: String?
+    val avatarRev: Int?
+    val avatarFrame: String?
+    val epithet: String?
+    val gold: Int
+    val pet: Pet?
     val level: Int
     val titleKey: String
     val xp: Int
@@ -72,7 +105,30 @@ data class Me(
     @SerialName("party_id") val partyId: String? = null,
     @SerialName("party_role") val partyRole: String? = null,
     val notifications: NotificationSettings = NotificationSettings(),
+    @SerialName("avatar_rev") override val avatarRev: Int? = null,
+    @SerialName("avatar_frame") override val avatarFrame: String? = null,
+    @SerialName("avatar_status") val avatarStatus: String? = null,
+    override val epithet: String? = null,
+    override val gold: Int = 0,
+    override val pet: Pet? = null,
+    val shields: Shields = Shields(),
 ) : Character
+
+@Serializable
+data class Shields(
+    val held: Int = 0,
+    @SerialName("free_available") val freeAvailable: Boolean = false,
+)
+
+@Serializable
+data class Pet(
+    val species: String,
+    val name: String,
+    val stage: String,
+    /** Only in a hero profile. */
+    val mood: String? = null,
+    val fed: Boolean = false,
+)
 
 /** Which notifications the user wants; stored on the server, so pushes respect them too. */
 @Serializable
@@ -82,6 +138,7 @@ data class NotificationSettings(
     @SerialName("level_up") val levelUp: Boolean = true,
     val chronicle: Boolean = true,
     val reminders: Boolean = true,
+    val party: Boolean = true,
 )
 
 @Serializable
@@ -107,6 +164,11 @@ data class Member(
     @SerialName("level_xp_start") override val levelXpStart: Int,
     @SerialName("level_xp_next") override val levelXpNext: Int,
     @SerialName("party_role") val partyRole: String,
+    @SerialName("avatar_rev") override val avatarRev: Int? = null,
+    @SerialName("avatar_frame") override val avatarFrame: String? = null,
+    override val epithet: String? = null,
+    override val gold: Int = 0,
+    override val pet: Pet? = null,
 ) : Character
 
 @Serializable
@@ -122,6 +184,11 @@ data class Party(
     @SerialName("time_zone") val timeZone: String,
     val chronicle: ChronicleSettings,
     val members: List<Member>,
+    val level: Int = 1,
+    @SerialName("title_key") val titleKey: String = "camp",
+    val xp: Int = 0,
+    @SerialName("level_xp_start") val levelXpStart: Int = 0,
+    @SerialName("level_xp_next") val levelXpNext: Int = 1,
 )
 
 @Serializable
@@ -166,6 +233,7 @@ data class XpAward(
     @SerialName("user_id") val userId: String,
     val reason: String,
     val amount: Int,
+    val gold: Int = 0,
     @SerialName("level_before") val levelBefore: Int,
     @SerialName("level_after") val levelAfter: Int,
 )
@@ -176,6 +244,19 @@ data class Completion(
     @SerialName("completed_by") val completedBy: String?,
     @SerialName("completed_at") val completedAt: String,
     val awards: List<XpAward>,
+    val bounty: Int = 0,
+)
+
+@Serializable
+data class Stake(
+    @SerialName("user_id") val userId: String,
+    val amount: Int,
+)
+
+@Serializable
+data class Bounty(
+    val total: Int = 0,
+    val stakes: List<Stake> = emptyList(),
 )
 
 @Serializable
@@ -197,6 +278,11 @@ data class Quest(
     val completion: Completion?,
     @SerialName("series_id") val seriesId: String? = null,
     @SerialName("created_by") val createdBy: String? = null,
+    @SerialName("xp_award") val xpAward: Int = xpReward,
+    @SerialName("cursed_at") val cursedAt: String? = null,
+    val category: String = "other",
+    @SerialName("style_preset") val stylePreset: String? = null,
+    val bounty: Bounty = Bounty(),
 ) {
     val isOpen get() = status == "open"
 
@@ -219,6 +305,7 @@ data class QuestDraft(
     @SerialName("due_date") val dueDate: String?,
     @SerialName("due_time") val dueTime: String?,
     val recurrence: RecurrenceInput?,
+    @SerialName("style_preset") val stylePreset: String? = null,
 )
 
 @Serializable
@@ -240,7 +327,14 @@ data class Activity(
 data class Chronicle(
     val day: String,
     val text: String,
-)
+    /** `day`, or `week` for a Sunday's review of the week. */
+    val kind: String = "day",
+) {
+    val key get() = "$kind-$day"
+
+    /** Order of entries: a Sunday's week review comes after that day's entry. */
+    val sortKey get() = if (kind == "week") day + "w" else day
+}
 
 @Serializable
 data class StylePreset(
@@ -299,4 +393,153 @@ data class ErrorDetail(
 @Serializable
 data class Retell(
     val queued: Int,
+)
+
+@Serializable
+data class Badge(
+    val key: String,
+    @SerialName("earned_at") val earnedAt: String,
+)
+
+@Serializable
+data class FavoriteChore(
+    val title: String,
+    val count: Int,
+)
+
+@Serializable
+data class HeroStats(
+    @SerialName("quests_completed") val questsCompleted: Int,
+    @SerialName("quests_helped") val questsHelped: Int,
+    @SerialName("current_day_streak") val currentDayStreak: Int,
+    @SerialName("best_day_streak") val bestDayStreak: Int,
+    @SerialName("favorite_chores") val favoriteChores: List<FavoriteChore> = emptyList(),
+)
+
+@Serializable
+data class OwnedItem(
+    val key: String,
+    val displayed: Boolean,
+    @SerialName("obtained_at") val obtainedAt: String,
+)
+
+@Serializable
+data class HeroProfile(
+    val member: Member,
+    @SerialName("class") val heroClass: String,
+    val stats: HeroStats,
+    val badges: List<Badge>,
+    val items: List<OwnedItem>,
+    val description: String?,
+    @SerialName("description_pending") val descriptionPending: Boolean,
+)
+
+@Serializable
+data class Deed(
+    @SerialName("quest_id") val questId: String,
+    val title: String,
+    @SerialName("story_title") val storyTitle: String?,
+    val difficulty: String,
+    val xp: Int,
+    val reason: String,
+    @SerialName("completed_at") val completedAt: String,
+)
+
+@Serializable
+data class MemberStats(
+    @SerialName("user_id") val userId: String,
+    val xp: Int,
+    @SerialName("quests_completed") val questsCompleted: Int,
+    @SerialName("quests_helped") val questsHelped: Int,
+)
+
+@Serializable
+data class PartyStats(
+    val days: Int,
+    val members: List<MemberStats>,
+)
+
+@Serializable
+data class PreviousBoss(
+    val week: String,
+    val name: String,
+    val defeated: Boolean,
+)
+
+@Serializable
+data class Boss(
+    val week: String,
+    val name: String,
+    val description: String,
+    @SerialName("defeat_text") val defeatText: String,
+    @SerialName("texts_pending") val textsPending: Boolean,
+    val hp: Int,
+    val damage: Int,
+    @SerialName("defeated_at") val defeatedAt: String?,
+    val reward: Int?,
+    val previous: PreviousBoss? = null,
+)
+
+@Serializable
+data class SwapQuest(
+    @SerialName("quest_id") val questId: String,
+    val title: String,
+)
+
+@Serializable
+data class Swap(
+    val id: String,
+    @SerialName("from_user_id") val fromUserId: String,
+    @SerialName("to_user_id") val toUserId: String,
+    val give: SwapQuest,
+    val take: SwapQuest,
+    val status: String,
+)
+
+@Serializable
+data class SwapOffer(
+    @SerialName("to_user_id") val toUserId: String,
+    @SerialName("give_quest_id") val giveQuestId: String,
+    @SerialName("take_quest_id") val takeQuestId: String,
+)
+
+@Serializable
+data class Item(
+    val key: String,
+    val emoji: String,
+    val rarity: String,
+    val price: Int?,
+    val name: String,
+    val description: String,
+)
+
+@Serializable
+data class Reward(
+    val id: String,
+    val title: String,
+    val description: String?,
+    val cost: Int,
+    @SerialName("min_level") val minLevel: Int?,
+)
+
+@Serializable
+data class RewardInput(
+    val title: String,
+    val description: String?,
+    val cost: Int,
+    @SerialName("min_level") val minLevel: Int?,
+)
+
+@Serializable
+data class Redemption(
+    val id: String,
+    val title: String,
+    @SerialName("user_id") val userId: String?,
+    val cost: Int,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class Items<T>(
+    val items: List<T>,
 )
