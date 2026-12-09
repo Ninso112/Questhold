@@ -110,6 +110,10 @@ sqlite3 /path/to/questhold.db ".backup '/backups/questhold-$(date +%F).db'"
 (with Docker: the volume's path from `docker volume inspect questhold-data`). To restore, stop the
 server, put the copy in place of `questhold.db` and start it again.
 
+The server admin can also turn on daily backups in the app: copies next to the database and,
+optionally, on a WebDAV server. Backups are **not encrypted**: they hold the password hashes, the
+photos and the WebDAV password itself. Only use a WebDAV server you trust as much as this one.
+
 ## Updates
 
 Pull the new image (`docker compose pull && docker compose up -d`) or replace the binary, after a
