@@ -3,6 +3,8 @@
 
 package app.questhold.ui.quests
 
+import android.content.Context
+import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -70,12 +72,15 @@ import app.questhold.ui.hero.squareJpeg
 import app.questhold.ui.isOverdue
 import app.questhold.ui.titleName
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
@@ -105,6 +110,7 @@ class QuestDetailViewModel
         private val quests: QuestRepository,
         private val party: PartyRepository,
         private val game: GameRepository,
+        @param:ApplicationContext private val context: Context,
     ) : ViewModel() {
         private var id: String = ""
         private val mutableActions = MutableStateFlow(QuestActionState())
@@ -168,9 +174,14 @@ class QuestDetailViewModel
             done: Boolean,
         ) = act { quests.change { it.checkStep(id, step, StepCheck(done)) }.error() }
 
-        /** The proof photo, as a square JPEG like a hero picture. */
-        fun uploadPhoto(jpeg: ByteArray) =
-            act { quests.change { it.putQuestPhoto(id, jpeg.toRequestBody("image/jpeg".toMediaType())) }.error() }
+        /** The proof photo, as a square JPEG like a hero picture; encoded off the main thread. */
+        fun uploadPhoto(uri: Uri) =
+            act {
+                val jpeg =
+                    withContext(Dispatchers.Default) { squareJpeg(context.contentResolver, uri) }
+                        ?: return@act UiError.Res(R.string.hero_picture_unreadable)
+                quests.change { it.putQuestPhoto(id, jpeg.toRequestBody("image/jpeg".toMediaType())) }.error()
+            }
 
         fun dismissReward() = mutableActions.update { it.copy(reward = null) }
 
@@ -317,12 +328,11 @@ private fun Steps(
 private fun PhotoProof(
     quest: Quest,
     busy: Boolean,
-    upload: (ByteArray) -> Unit,
+    upload: (Uri) -> Unit,
 ) {
-    val resolver = LocalContext.current.contentResolver
     val pick =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            uri?.let { squareJpeg(resolver, it) }?.let(upload)
+            uri?.let(upload)
         }
     Text(
         stringResource(if (quest.photo == null) R.string.quest_photo_hint else R.string.quest_photo_done),

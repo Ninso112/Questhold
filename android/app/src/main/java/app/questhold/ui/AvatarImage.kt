@@ -45,11 +45,11 @@ class AvatarLoader
             rev: Int,
         ): ImageBitmap? {
             cached(id, rev)?.let { return it }
-            val bytes =
+            val picture =
                 withContext(Dispatchers.IO) {
-                    (outcome { api.avatar(id, rev).use { it.bytes() } } as? Outcome.Ok)?.value
+                    val bytes = (outcome { api.avatar(id, rev).use { it.bytes() } } as? Outcome.Ok)?.value
+                    bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
                 } ?: return null
-            val picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() ?: return null
             cache.put("$id/$rev", picture)
             return picture
         }
